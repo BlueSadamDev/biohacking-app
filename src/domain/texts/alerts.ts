@@ -105,4 +105,24 @@ export const ALERT_UI = {
   /** Avis sur l'alerte (lot 5b) : pastilles sous l'action. */
   feedback: { useful: 'Utile', 'not-useful': 'Pas utile', 'false-alarm': 'Fausse alerte' },
   feedbackGroup: 'Ton avis sur cette alerte',
+  /** Écran Alertes et historique (lot 5b, étape 3). */
+  groupToday: 'Aujourd’hui',
+  groupWeek: 'Ces 7 derniers jours',
+  noneRecent: 'Aucune alerte ces 7 derniers jours.',
+  historyLink: (n: number) => `Historique · ${countOf(n, 'alerte')}`,
+  historyTitle: 'Historique des alertes',
+  historyNone: 'Aucune alerte dans l’historique pour l’instant.',
+  historyThemeNone: 'Aucune alerte de ce thème dans les mois chargés.',
+  historyHelp: 'Les alertes de plus de 7 jours, et celles marquées « Fausse alerte ». Rien n’est supprimé.',
+  feedbackGiven: (label: string) => `Ton avis : ${label}`,
+  noFeedback: 'Pas d’avis',
+  loadPreviousMonth: 'Charger le mois précédent',
 } as const;
+
+const MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+
+/** « 2026-11 » → « Novembre 2026 ». */
+export function monthTitle(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return `${MONTHS[m - 1]} ${y}`;
+}

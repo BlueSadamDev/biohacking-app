@@ -354,6 +354,11 @@ export const SETTINGS = {
 
   /** Alertes (cahier des charges, sections 4 F2 et 5). */
   alerts: {
+    /**
+     * Écran Alertes (lot 5b) : alertes des N derniers jours (aujourd'hui compris) ; au-delà, ou dès l'avis
+     * « Fausse alerte », elles passent dans l'historique (rien n'est supprimé).
+     */
+    recentDays: 7,
     /** Au plus N alertes par jour. */
     maxPerDay: 2,
     /** Une même alerte n'est pas répétée pendant N jours, sauf si elle s'aggrave (niveau supérieur). */

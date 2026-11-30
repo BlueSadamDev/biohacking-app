@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { StoredAlert } from '@/db/alerts';
 import { ALERT_FEEDBACKS, LEVEL_LABEL, THEME_LABEL, type AlertFeedback, type AlertLevel } from '@/domain/alerts';
 import { ALERT_UI } from '@/domain/texts/alerts';
+import { useState } from 'react';
 import { plainText } from '@/domain/texts/markup';
 
 import { AppText } from './AppText';
@@ -133,7 +134,65 @@ export function AlertHistoryCard({
   );
 }
 
+/**
+ * Carte compacte de l'historique (lot 5b, étape 3) : niveau et thème, date, titre, avis donné. Toucher la
+ * carte la déplie : constat, cause, action, et les pastilles d'avis (toujours modifiable).
+ */
+export function AlertCompactCard({ alert, onFeedback }: { alert: StoredAlert; onFeedback?: (v: AlertFeedback | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const color = levelColor(alert.level);
+  return (
+    <View style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${LEVEL_LABEL[alert.level]}, ${alert.title}`}
+        onPress={() => setOpen((o) => !o)}
+        style={styles.compactHead}>
+        <View style={styles.cardHead}>
+          <AppText style={[styles.kicker, styles.flex, { color }]}>
+            {LEVEL_LABEL[alert.level]} · {THEME_LABEL[alert.theme]}
+          </AppText>
+          <AppText variant="small">{formatShortDate(alert.date)}</AppText>
+        </View>
+        <AppText style={styles.cardTitle}>{alert.title}</AppText>
+        <AppText variant="small">
+          {alert.feedback ? ALERT_UI.feedbackGiven(ALERT_UI.feedback[alert.feedback]) : ALERT_UI.noFeedback}
+        </AppText>
+      </Pressable>
+      {open && (
+        <>
+          <RichText style={styles.finding} text={alert.finding} />
+          <AppText style={styles.detail}>{alert.cause}</AppText>
+          <RichText style={styles.action} text={alert.action} />
+          {onFeedback && <FeedbackChips value={alert.feedback} onChange={onFeedback} />}
+        </>
+      )}
+    </View>
+  );
+}
+
+/** Ligne « Historique · N alertes » avec un chevron (bas de l'écran Alertes). */
+export function HistoryLink({ count, onPress }: { count: number; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.historyLink, pressed && { opacity: 0.7 }]}>
+      <AppText style={[styles.todayTitle, styles.flex]}>{ALERT_UI.historyLink(count)}</AppText>
+      <ChevronIcon size={20} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  compactHead: { gap: 4 },
+  historyLink: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.tile,
+    minHeight: 52,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
   round: {
     width: TOUCH,
     height: TOUCH,

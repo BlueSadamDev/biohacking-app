@@ -90,6 +90,51 @@ export async function loadAlerts(): Promise<StoredAlert[]> {
   return rows.map(fromRow);
 }
 
+/**
+ * Alertes récentes (lot 5b) : depuis `since` (inclus), sans les « Fausse alerte », de la plus récente à la
+ * plus ancienne. Seule la période affichée est lue.
+ */
+export async function loadRecentAlerts(since: string): Promise<StoredAlert[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<Row>(
+    `SELECT * FROM alert WHERE date >= ? AND (feedback IS NULL OR feedback <> 'false-alarm')
+     ORDER BY date DESC, created_ms DESC`,
+    since,
+  );
+  return rows.map(fromRow);
+}
+
+/** Condition SQL de l'historique : plus ancienne que `since`, ou marquée « Fausse alerte ». */
+const HISTORY = `(date < ? OR feedback = 'false-alarm')`;
+
+/** Nombre d'alertes dans l'historique. */
+export async function countHistoryAlerts(since: string): Promise<number> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM alert WHERE ${HISTORY}`, since);
+  return row?.n ?? 0;
+}
+
+/** Mois (« 2026-11 ») qui ont des alertes dans l'historique, du plus récent au plus ancien. */
+export async function historyAlertMonths(since: string): Promise<string[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ month: string }>(
+    `SELECT DISTINCT substr(date, 1, 7) AS month FROM alert WHERE ${HISTORY} ORDER BY month DESC`,
+    since,
+  );
+  return rows.map((r) => r.month);
+}
+
+/** Alertes de l'historique d'un mois (« 2026-11 »), de la plus récente à la plus ancienne. */
+export async function loadHistoryAlertsOfMonth(month: string, since: string): Promise<StoredAlert[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<Row>(
+    `SELECT * FROM alert WHERE ${HISTORY} AND substr(date, 1, 7) = ? ORDER BY date DESC, created_ms DESC`,
+    since,
+    month,
+  );
+  return rows.map(fromRow);
+}
+
 export type AlertsOverview = {
   /** Alerte du jour à montrer sur l'accueil (la plus importante), ou null. */
   today: StoredAlert | null;

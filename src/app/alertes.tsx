@@ -1,38 +1,34 @@
-// Historique des alertes (DESIGN.md, « Écrans du lot 2 ») : filtres par thème,
-// cartes de la plus récente à la plus ancienne. Ouvrir l'écran marque les alertes comme lues.
+// Alertes (DESIGN.md, « Écrans du lot 5b ») : alertes récentes en deux groupes, « Aujourd'hui » puis
+// « Ces 7 derniers jours », puis la ligne « Historique · N alertes » vers l'écran Historique des alertes.
+// Seule la période récente est lue. Ouvrir l'écran marque les alertes comme lues.
 
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AlertHistoryCard } from '@/components/AlertViews';
+import { AlertHistoryCard, HistoryLink } from '@/components/AlertViews';
 import { AppText } from '@/components/AppText';
 import { Card } from '@/components/Card';
 import { WhySheet, type WhyRequest } from '@/components/CoachViews';
 import { isCoachAvailable } from '@/coach/availability';
 import { BackHeader, Screen } from '@/components/Screen';
-import { ChoiceChips } from '@/components/SettingsControls';
 import { colors } from '@/components/theme';
 import { reloadFromDb, useHealthData } from '@/components/useHealthData';
-import { loadAlerts, markAllAlertsRead, setAlertFeedback, type StoredAlert } from '@/db/alerts';
+import { countHistoryAlerts, loadRecentAlerts, markAllAlertsRead, setAlertFeedback, type StoredAlert } from '@/db/alerts';
 import { getUserSettings } from '@/db/appSettings';
-import type { AlertFeedback, AlertTheme } from '@/domain/alerts';
+import { groupRecent, recentSince } from '@/domain/alertHistory';
+import type { AlertFeedback } from '@/domain/alerts';
+import { dayKey } from '@/domain/dates';
+import { ALERT_UI } from '@/domain/texts/alerts';
 import { formatTime } from '@/domain/notification';
 import { SETTINGS } from '@/domain/settings';
-
-type Filter = 'all' | AlertTheme;
-const FILTERS = [
-  { value: 'all', label: 'Toutes' },
-  { value: 'recovery', label: 'Récupération' },
-  { value: 'load', label: 'Charge' },
-  { value: 'nutrition', label: 'Nutrition' },
-] as const;
 
 export default function AlertsScreen() {
   const router = useRouter();
   const { recap } = useHealthData();
   const [alerts, setAlerts] = useState<StoredAlert[] | null>(null);
-  const [filter, setFilter] = useState<Filter>('all');
+  const [historyCount, setHistoryCount] = useState(0);
+  const [today, setToday] = useState(() => dayKey(new Date()));
   const [quiet, setQuiet] = useState<string | null>(null);
   const [coach, setCoach] = useState(false);
   const [why, setWhy] = useState<WhyRequest | null>(null);
@@ -42,9 +38,14 @@ export default function AlertsScreen() {
       isCoachAvailable()
         .then(setCoach)
         .catch(() => setCoach(false));
-      loadAlerts()
+      const day = dayKey(new Date());
+      setToday(day);
+      loadRecentAlerts(recentSince(day))
         .then(setAlerts)
         .catch(() => setAlerts([]));
+      countHistoryAlerts(recentSince(day))
+        .then(setHistoryCount)
+        .catch(() => setHistoryCount(0));
       getUserSettings()
         .then((u) => setQuiet(`${formatTime(u.quietStart)} à ${formatTime(u.quietEnd)}`))
         .catch(() => setQuiet(null));
@@ -56,15 +57,28 @@ export default function AlertsScreen() {
   );
 
   // Avis (lot 5b) : affiché tout de suite, puis enregistré ; l'accueil est relu pour sa carte.
+  // « Fausse alerte » : l'alerte passe aussitôt dans l'historique.
   const giveFeedback = useCallback((id: string, feedback: AlertFeedback | null) => {
     setAlerts((list) => list?.map((a) => (a.id === id ? { ...a, feedback } : a)) ?? null);
+    if (feedback === 'false-alarm') setHistoryCount((n) => n + 1);
     setAlertFeedback(id, feedback)
       .then(reloadFromDb)
       .catch(() => undefined);
   }, []);
 
   const calibration = recap?.calibration;
-  const shown = (alerts ?? []).filter((a) => filter === 'all' || a.theme === filter);
+  const groups = groupRecent(alerts ?? [], today);
+  const card = (a: StoredAlert) => (
+    <AlertHistoryCard
+      key={a.id}
+      alert={a}
+      onFeedback={(f) => giveFeedback(a.id, f)}
+      // « Pourquoi ? » seulement si le modèle du coach est installé.
+      onWhy={
+        coach ? () => setWhy({ task: { kind: 'why-alert', title: a.title, theme: a.theme }, date: a.date, title: a.title }) : undefined
+      }
+    />
+  );
 
   return (
     <Screen bottomInset>
@@ -79,28 +93,18 @@ export default function AlertsScreen() {
         </Card>
       ) : (
         <>
-          <ChoiceChips<Filter> label="Filtrer par thème" options={FILTERS} value={filter} onChange={setFilter} />
-          {alerts !== null && shown.length === 0 ? (
+          {alerts !== null && groups.today.length + groups.week.length === 0 && (
             <Card>
               <AppText variant="bodySmall" style={styles.soft}>
-                {filter === 'all' ? 'Aucune alerte pour l’instant.' : 'Aucune alerte dans ce thème.'}
+                {ALERT_UI.noneRecent}
               </AppText>
             </Card>
-          ) : (
-            shown.map((a) => (
-              <AlertHistoryCard
-                key={a.id}
-                alert={a}
-                onFeedback={(f) => giveFeedback(a.id, f)}
-                // « Pourquoi ? » seulement si le modèle du coach est installé.
-                onWhy={
-                  coach
-                    ? () => setWhy({ task: { kind: 'why-alert', title: a.title, theme: a.theme }, date: a.date, title: a.title })
-                    : undefined
-                }
-              />
-            ))
           )}
+          {groups.today.length > 0 && <AppText variant="label">{ALERT_UI.groupToday}</AppText>}
+          {groups.today.map(card)}
+          {groups.week.length > 0 && <AppText variant="label">{ALERT_UI.groupWeek}</AppText>}
+          {groups.week.map(card)}
+          <HistoryLink count={historyCount} onPress={() => router.push('/alertes-historique')} />
         </>
       )}
 

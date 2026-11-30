@@ -1,0 +1,159 @@
+// Analyses calculées en silence (lot 5b, étape 4) : données fictives dont on connaît la vérité.
+
+import { series } from './__fixtures__/nights';
+import {
+  alcoholCaffeineAnalysis,
+  fitnessFatigueAnalysis,
+  intenseSessionEnds,
+  lateIntenseSession,
+  lateIntenseSessionAnalysis,
+  maintenanceAnalysis,
+  runAnalyses,
+  scoreValidationAnalysis,
+  type AnalysisInputs,
+} from './analyses';
+import { addDays } from './dates';
+import type { BehaviorLog } from './journal';
+import type { DayNutrition } from './nutrition';
+import { normalSample, seededRandom } from './stats';
+
+const TODAY = '2026-12-01';
+
+/** 100 nuits fictives ; l'alcool du jour J change la HRV de la nuit J+1 de `effect` ms. */
+function inputs(effect: number, knownDays = 95): AnalysisInputs {
+  const random = seededRandom(4);
+  const alcoholDays = new Set<string>();
+  const log: BehaviorLog = new Map();
+  for (let i = 1; i <= knownDays; i++) {
+    const day = addDays(TODAY, -i);
+    const yes = random() < 0.3;
+    if (yes) alcoholDays.add(day);
+    log.set(day, new Map([['alcohol', yes]]));
+  }
+  const nights = series(TODAY, 100, (i) => {
+    const date = addDays(TODAY, i - 99);
+    const drank = alcoholDays.has(addDays(date, -1));
+    return { hrvMs: 50 + (drank ? effect : 0) + normalSample(random, 0, 5), restingHr: 55 + normalSample(random, 0, 1.5) };
+  });
+  return {
+    nights,
+    dailyLoad: null,
+    loadBlocked: 'profile',
+    nutrition: new Map(),
+    weights: new Map(),
+    behaviorLog: log,
+    energy: new Map(),
+    strength: [],
+    sessions: [],
+    samples: [],
+    hrMax: null,
+    periods: [],
+    today: TODAY,
+  };
+}
+
+describe('alcool à conditions égales (L4)', () => {
+  it('retrouve un effet simulé de −8 ms, dans la fourchette, et la certitude suit', () => {
+    const result = alcoholCaffeineAnalysis(inputs(-8));
+    expect(result.status).toBe('computed');
+    const hrv = result.estimates.find((e) => e.key === 'alcoholHrv')!;
+    expect(hrv.low).toBeLessThanOrEqual(-8);
+    expect(hrv.high).toBeGreaterThanOrEqual(-8);
+    expect(hrv.estimate).toBeLessThan(-4);
+    expect(hrv.certainty).not.toBe('faible');
+    expect(hrv.unexpected).toBe(false);
+  });
+
+  it('trop peu de jours notés : en attente, n jours sur N', () => {
+    const result = alcoholCaffeineAnalysis(inputs(-8, 20));
+    expect(result).toMatchObject({ status: 'waiting', days: 20, required: 30, estimates: [] });
+  });
+
+  it('garde-fou : un sens inattendu (l’alcool qui monte la HRV) demande deux fois plus de jours', () => {
+    const result = alcoholCaffeineAnalysis(inputs(+10, 45));
+    expect(result.unexpected).toBe(true);
+    expect(result.status).toBe('waiting');
+    expect(result.required).toBe(60);
+  });
+});
+
+describe('les autres analyses attendent leurs données', () => {
+  it('forme / fatigue : bloquée sans charge (profil incomplet ou charge non fiable)', () => {
+    expect(fitnessFatigueAnalysis(inputs(0))).toMatchObject({ status: 'waiting', blocked: 'profile', required: 60 });
+  });
+  it('validation du score : en attente sans énergie notée', () => {
+    expect(scoreValidationAnalysis(inputs(0))).toMatchObject({ status: 'waiting', days: 0, required: 30 });
+  });
+  it('séance intense tardive : bloquée sans FC max', () => {
+    expect(lateIntenseSessionAnalysis(inputs(0))).toMatchObject({ status: 'waiting', blocked: 'profile' });
+  });
+  it('les six analyses, dans l’ordre de la liste fermée', () => {
+    expect(runAnalyses(inputs(0)).map((r) => r.id)).toEqual([
+      'fitness-fatigue',
+      'maintenance',
+      'score-validation',
+      'alcohol-caffeine',
+      'late-meal',
+      'late-intense-session',
+    ]);
+  });
+});
+
+describe('calories de maintien (L12)', () => {
+  const day = (i: number) => addDays(TODAY, -i);
+  const meals = (kcal: number, count = 3): DayNutrition => ({
+    date: '',
+    energyKcal: kcal,
+    proteinG: null,
+    carbsG: null,
+    fatG: null,
+    meals: count,
+    origins: [],
+  });
+
+  it('poids stable et 2 500 kcal par jour : maintien autour de 2 500 kcal, en fourchette', () => {
+    const base = inputs(0);
+    const nutrition = new Map(Array.from({ length: 28 }, (_, i) => [day(i + 1), { ...meals(2500), date: day(i + 1) }]));
+    const weights = new Map(
+      Array.from({ length: 28 }, (_, i) => [day(i + 1), { date: day(i + 1), kg: 75 + (i % 2 ? 0.2 : -0.2), source: 'manual' as const, origin: 'x' }]),
+    );
+    const result = maintenanceAnalysis({ ...base, nutrition, weights });
+    expect(result.status).toBe('computed');
+    const [e] = result.estimates;
+    expect(e.low).toBeLessThanOrEqual(2500);
+    expect(e.high).toBeGreaterThanOrEqual(2500);
+    expect(Math.abs(e.estimate - 2500)).toBeLessThan(150);
+  });
+
+  it('jours à saisie incomplète exclus (un seul repas, ou moins de la moitié de la médiane)', () => {
+    const base = inputs(0);
+    const nutrition = new Map([
+      ...Array.from({ length: 15 }, (_, i) => [day(i + 1), { ...meals(2500), date: day(i + 1) }] as const),
+      ...Array.from({ length: 6 }, (_, i) => [day(i + 16), { ...meals(2500, 1), date: day(i + 16) }] as const),
+      ...Array.from({ length: 6 }, (_, i) => [day(i + 22), { ...meals(900), date: day(i + 22) }] as const),
+    ]);
+    expect(maintenanceAnalysis({ ...base, nutrition })).toMatchObject({ status: 'waiting', days: 15, required: 21 });
+  });
+});
+
+describe('séance intense finie moins d’une heure avant le coucher (L3)', () => {
+  const bed = new Date(2026, 10, 30, 23).getTime();
+  const session = (endHour: number, endMin: number) => {
+    const end = new Date(2026, 10, 30, endHour, endMin).getTime();
+    return { id: `s${endHour}${endMin}`, start: end - 3_600_000, end, exerciseType: 56, origin: 'x' };
+  };
+  const hr = (s: { start: number; end: number }, bpm: number) =>
+    Array.from({ length: 30 }, (_, i) => ({ time: s.start + i * 120_000, value: bpm, origin: 'x' }));
+
+  it('intense (FC moyenne ≥ 70 % de la FC max) et finie moins d’une heure avant le coucher', () => {
+    const late = session(22, 30);
+    const ends = intenseSessionEnds([late], hr(late, 140), 190)!;
+    expect(lateIntenseSession(ends, bed)).toBe(true);
+  });
+  it('modérée, ou finie plus tôt : non', () => {
+    const late = session(22, 30);
+    const early = session(21, 0);
+    expect(lateIntenseSession(intenseSessionEnds([late], hr(late, 110), 190)!, bed)).toBe(false);
+    expect(lateIntenseSession(intenseSessionEnds([early], hr(early, 150), 190)!, bed)).toBe(false);
+  });
+});

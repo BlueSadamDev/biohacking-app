@@ -1,0 +1,464 @@
+// Analyses calculées en silence (lot 5b, étape 4 ; docs/PREUVES.md). Calculs purs, une fois par jour.
+// Visibles seulement dans Contrôle des données jusqu'au lot 5c. Liste fermée, dans cet ordre :
+// 1. Forme / fatigue (L1) ; 2. Calories de maintien (L12) ; 3. Validation du score (L16) ;
+// 4. Alcool et caféine à conditions égales (L4, L5) ; 5. Repas tardif (L10) ;
+// 6. Séance intense finie moins d'une heure avant le coucher (L3).
+// Chaque estimation part de la valeur de départ du référentiel (settings.evidence), corrigée par mes données
+// (mise à jour bayésienne) ; fourchette à 95 % ; certitude en mots ; garde-fou de plausibilité.
+
+import { bedtimeMinutes } from './alerts';
+import type { DailyWeight } from './daily';
+import { addDays } from './dates';
+import { behaviorStatus, type BehaviorLog } from './journal';
+import type { ExerciseSession } from './load';
+import type { NightValue, Sample } from './nightly';
+import type { DayNutrition } from './nutrition';
+import { isTaggedDay, type Period } from './periods';
+import { computeRecovery } from './recovery';
+import { SETTINGS, type Settings } from './settings';
+import {
+  blockBootstrap,
+  fitBanister,
+  interval95,
+  linearRegression,
+  mean,
+  pearson,
+  posterior,
+  sd,
+  type Normal,
+} from './stats';
+import { estimateOneRepMax, type StrengthEntry } from './strength';
+
+export type AnalysisId =
+  | 'fitness-fatigue'
+  | 'maintenance'
+  | 'score-validation'
+  | 'alcohol-caffeine'
+  | 'late-meal'
+  | 'late-intense-session';
+
+export type Certainty = 'faible' | 'moyenne' | 'forte';
+
+export type AnalysisEstimate = {
+  key: string;
+  estimate: number;
+  low: number;
+  high: number;
+  certainty: Certainty;
+  /** Sens contraire à une preuve forte (docs/PREUVES.md, section 5). */
+  unexpected: boolean;
+};
+
+export type AnalysisResult = {
+  id: AnalysisId;
+  /** Fiche du référentiel (« L4, L5 »). */
+  sheet: string;
+  /** 'waiting' : pas encore assez de jours (n sur N) ; 'computed' : estimations disponibles. */
+  status: 'waiting' | 'computed';
+  days: number;
+  required: number;
+  /** Un résultat de sens inattendu demande deux fois plus de jours : il attend, signalé ici. */
+  unexpected: boolean;
+  /** Raison d'attente autre que le nombre de jours (profil cardiaque incomplet, charge non fiable…). */
+  blocked?: 'profile' | 'load';
+  estimates: AnalysisEstimate[];
+};
+
+export type AnalysisInputs = {
+  nights: NightValue[];
+  /** Charge par jour (null : profil incomplet ou charge non fiable). */
+  dailyLoad: Map<string, number> | null;
+  loadBlocked?: 'profile' | 'load';
+  nutrition: Map<string, DayNutrition>;
+  weights: Map<string, DailyWeight>;
+  behaviorLog: BehaviorLog;
+  /** Énergie ressentie du journal du matin, par date (1 à 5). */
+  energy: Map<string, number>;
+  strength: StrengthEntry[];
+  /** Activités (fusionnées) et FC des activités, pour les séances intenses tardives. */
+  sessions: ExerciseSession[];
+  samples: Sample[];
+  hrMax: number | null;
+  periods: readonly Period[];
+  today: string;
+};
+
+const BEHAVIOR = { alcohol: 'alcohol', caffeine: 'caffeine' } as const;
+
+// ---------------------------------------------------------------------------
+// Outils communs
+// ---------------------------------------------------------------------------
+
+function certaintyOf(z: number, settings: Settings): Certainty {
+  const a = settings.analyses;
+  return z >= a.strongZ ? 'forte' : z >= a.moderateZ ? 'moyenne' : 'faible';
+}
+
+/** Estimation finale à partir de la loi a posteriori ; `expected` : sens attendu (garde-fou) ou null. */
+function fromPosterior(key: string, post: Normal, expected: 1 | -1 | null, settings: Settings): AnalysisEstimate {
+  const { low, high } = interval95(post);
+  const z = post.sd > 0 ? Math.abs(post.mean) / post.sd : 0;
+  const sign = low > 0 ? 1 : high < 0 ? -1 : 0;
+  return {
+    key,
+    estimate: post.mean,
+    low,
+    high,
+    certainty: certaintyOf(z, settings),
+    unexpected: expected !== null && sign !== 0 && sign !== expected,
+  };
+}
+
+type Row = { x: number[]; y: number };
+
+/**
+ * Effet « à conditions égales » de la colonne `col` (régression ridge sur `rows`), fourchette par
+ * bootstrap par blocs de 7 jours, puis mise à jour bayésienne avec la valeur de départ.
+ */
+function adjustedEffect(key: string, rows: Row[], col: number, prior: Normal, expected: 1 | -1 | null, settings: Settings): AnalysisEstimate | null {
+  const a = settings.analyses;
+  const fit = linearRegression(rows.map((r) => r.x), rows.map((r) => r.y), a.ridgeLambda);
+  if (!fit) return null;
+  const ci = blockBootstrap(
+    rows,
+    (sample) => linearRegression(sample.map((r) => r.x), sample.map((r) => r.y), a.ridgeLambda)?.coefficients[col] ?? null,
+    { resamples: a.bootstrapResamples, seed: 1 },
+  );
+  if (!ci) return null;
+  const se = Math.max((ci.high - ci.low) / 3.92, 1e-9);
+  return fromPosterior(key, posterior(prior, fit.coefficients[col], se, fit.residualSd, settings.evidence.priorWeightDays), expected, settings);
+}
+
+/** Jours étudiés : les 90 derniers jours non étiquetés dont la nuit suivante existe. */
+function studyDays(input: AnalysisInputs, settings: Settings): string[] {
+  const days: string[] = [];
+  for (let i = settings.correlations.windowDays; i >= 1; i--) {
+    const day = addDays(input.today, -i);
+    if (!isTaggedDay(day, input.periods) && !isTaggedDay(addDays(day, 1), input.periods)) days.push(day);
+  }
+  return days;
+}
+
+/** Conditions égales : heure du coucher (heures après 18 h), charge du jour (/100), veille de jour libre. */
+function controls(input: AnalysisInputs, day: string, night: NightValue): number[] {
+  const weekday = new Date(`${day}T12:00:00`).getDay();
+  return [bedtimeMinutes(night.sleep.start) / 60, (input.dailyLoad?.get(day) ?? 0) / 100, weekday === 5 || weekday === 6 ? 1 : 0];
+}
+
+function finish(result: Omit<AnalysisResult, 'status' | 'unexpected'>, settings: Settings): AnalysisResult {
+  const unexpected = result.estimates.some((e) => e.unexpected);
+  const required = unexpected ? result.required * settings.analyses.unexpectedFactor : result.required;
+  const ready = !result.blocked && result.days >= required && result.estimates.length > 0;
+  return { ...result, required, unexpected, status: ready ? 'computed' : 'waiting', estimates: ready ? result.estimates : [] };
+}
+
+// ---------------------------------------------------------------------------
+// 1. Forme / fatigue (L1)
+// ---------------------------------------------------------------------------
+
+export function fitnessFatigueAnalysis(input: AnalysisInputs, settings: Settings = SETTINGS): AnalysisResult {
+  const f = settings.evidence.fitnessFatigue;
+  const base = { id: 'fitness-fatigue' as const, sheet: 'L1', required: f.minDays };
+  if (!input.dailyLoad) return finish({ ...base, days: 0, blocked: input.loadBlocked ?? 'profile', estimates: [] }, settings);
+  const nightByDate = new Map(input.nights.map((n) => [n.date, n]));
+  const window = f.minDays * 2;
+  const days = Array.from({ length: window }, (_, i) => addDays(input.today, -(window - 1 - i)));
+  const loads = days.map((d) => (isTaggedDay(d, input.periods) ? 0 : (input.dailyLoad!.get(d) ?? 0)));
+  const outcome = days.map((d) => (isTaggedDay(d, input.periods) ? null : (nightByDate.get(d)?.lnRmssd ?? null)));
+  const measured = outcome.filter((v) => v !== null).length;
+  const fit = measured >= f.minDays ? fitBanister(loads, outcome, { fatigue: f.fatigueGrid, fitness: f.fitnessGrid }, f.holdoutShare) : null;
+  const estimates: AnalysisEstimate[] = [];
+  if (fit) {
+    const gain = fit.baselineRmse > 0 ? 1 - fit.holdoutRmse / fit.baselineRmse : 0;
+    const a = settings.analyses;
+    estimates.push({
+      key: 'fatigueDays',
+      estimate: fit.fatigueDays,
+      low: fit.fatigueRange.low,
+      high: fit.fatigueRange.high,
+      certainty: gain >= a.fitnessStrongGain ? 'forte' : gain >= a.fitnessModerateGain ? 'moyenne' : 'faible',
+      // Garde-fou : la fatigue doit baisser la VFC (coefficient de la fatigue positif).
+      unexpected: fit.coefficients[2] < 0,
+    });
+  }
+  return finish({ ...base, days: measured, estimates }, settings);
+}
+
+// ---------------------------------------------------------------------------
+// 2. Calories de maintien (L12)
+// ---------------------------------------------------------------------------
+
+export function maintenanceAnalysis(input: AnalysisInputs, settings: Settings = SETTINGS): AnalysisResult {
+  const m = settings.evidence.maintenance;
+  const a = settings.analyses;
+  const days = Array.from({ length: m.windowDays }, (_, i) => addDays(input.today, -(m.windowDays - i))).filter(
+    (d) => !isTaggedDay(d, input.periods),
+  );
+  const kcals = days.map((d) => input.nutrition.get(d)).filter((n): n is DayNutrition => !!n && n.energyKcal !== null);
+  const median = (() => {
+    const v = kcals.map((n) => n.energyKcal as number).sort((x, y) => x - y);
+    return v.length ? v[v.length >> 1] : 0;
+  })();
+  // Jours exclus : saisie incomplète (moins de 2 repas, ou moins de la moitié de la médiane).
+  const complete = kcals.filter((n) => n.meals >= 2 && (n.energyKcal as number) >= median / 2);
+  const weightDays = days.filter((d) => input.weights.has(d));
+  const base = { id: 'maintenance' as const, sheet: 'L12', required: m.windowDaysMin };
+  const estimates: AnalysisEstimate[] = [];
+  if (complete.length >= m.windowDaysMin && weightDays.length >= 8) {
+    // Tendance du poids : droite ajustée sur les pesées de la fenêtre (le lissage du poids). Ajustée sur les
+    // pesées brutes plutôt que sur une moyenne mobile : la fourchette reste honnête (une moyenne mobile
+    // rend les jours dépendants entre eux et rétrécit faussement la fourchette).
+    const x = weightDays.map((d) => [1, (new Date(`${d}T12:00:00`).getTime() - new Date(`${days[0]}T12:00:00`).getTime()) / 86_400_000]);
+    const fit = linearRegression(x, weightDays.map((d) => input.weights.get(d)!.kg));
+    const intakes = complete.map((n) => n.energyKcal as number);
+    const intake = mean(intakes);
+    const intakeSe = sd(intakes) / Math.sqrt(intakes.length);
+    if (fit && fit.standardErrors[1] !== null) {
+      const slope = fit.coefficients[1];
+      const se = fit.standardErrors[1] as number;
+      // Fourchette : pente du poids à ± 1,96 erreur type, énergie d'un kg de 1 800 à 9 400 kcal, et
+      // incertitude de la moyenne des calories mangées.
+      const combos = [slope - 1.96 * se, slope + 1.96 * se].flatMap((s) =>
+        [m.kcalPerKgLow, m.kcalPerKgHigh].flatMap((k) => [intake - 1.96 * intakeSe - s * k, intake + 1.96 * intakeSe - s * k]),
+      );
+      const estimate = intake - slope * m.kcalPerKg;
+      const low = Math.min(estimate, ...combos);
+      const high = Math.max(estimate, ...combos);
+      const width = high - low;
+      estimates.push({
+        key: 'maintenanceKcal',
+        estimate,
+        low,
+        high,
+        certainty: width <= a.maintenanceStrongWidth ? 'forte' : width <= a.maintenanceModerateWidth ? 'moyenne' : 'faible',
+        unexpected: false,
+      });
+    }
+  }
+  return finish({ ...base, days: complete.length, estimates }, settings);
+}
+
+// ---------------------------------------------------------------------------
+// 3. Validation du score de récupération (L16)
+// ---------------------------------------------------------------------------
+
+/** Corrélation avec fourchette (transformation de Fisher), corrigée par la valeur de départ. */
+function correlationEstimate(key: string, x: number[], y: number[], prior: Normal, settings: Settings): AnalysisEstimate | null {
+  const r = pearson(x, y);
+  if (r === null || x.length < 4) return null;
+  const z = Math.atanh(Math.max(-0.999, Math.min(0.999, r)));
+  const priorZ = { mean: Math.atanh(prior.mean), sd: prior.sd };
+  const post = posterior(priorZ, z, 1 / Math.sqrt(x.length - 3), 1, settings.evidence.priorWeightDays);
+  const e = fromPosterior(key, post, null, settings);
+  return { ...e, estimate: Math.tanh(e.estimate), low: Math.tanh(e.low), high: Math.tanh(e.high) };
+}
+
+export function scoreValidationAnalysis(input: AnalysisInputs, settings: Settings = SETTINGS): AnalysisResult {
+  const a = settings.analyses;
+  const days = studyDays(input, settings).map((d) => addDays(d, 1));
+  const energyPairs = days
+    .map((d) => ({ score: computeRecovery(input.nights, d, settings).score, energy: input.energy.get(d) }))
+    .filter((p): p is { score: number; energy: number } => p.score !== null && p.energy !== undefined);
+
+  // Force : écart (%) du 1RM d'une séance à la moyenne des séances précédentes du même exercice.
+  const strengthPairs: { score: number; deviation: number }[] = [];
+  const done = input.strength.filter((e) => !e.skipped && e.loadKg !== null && e.reps !== null).sort((x, y) => x.date.localeCompare(y.date));
+  for (const [i, e] of done.entries()) {
+    const previous = done.slice(0, i).filter((p) => p.exercise === e.exercise).slice(-a.strengthTrendSessions);
+    if (previous.length < a.strengthTrendSessions) continue;
+    const trend = mean(previous.map((p) => estimateOneRepMax(p.loadKg as number, p.reps as number)));
+    const score = computeRecovery(input.nights, e.date, settings).score;
+    if (score === null || trend <= 0) continue;
+    strengthPairs.push({ score, deviation: ((estimateOneRepMax(e.loadKg as number, e.reps as number) - trend) / trend) * 100 });
+  }
+
+  const estimates: AnalysisEstimate[] = [];
+  if (energyPairs.length >= a.scoreEnergyMinDays) {
+    const e = correlationEstimate('scoreEnergy', energyPairs.map((p) => p.score), energyPairs.map((p) => p.energy), a.scoreEnergyPrior, settings);
+    if (e) estimates.push(e);
+  }
+  if (strengthPairs.length >= a.scoreStrengthMinSessions) {
+    const e = correlationEstimate('scoreStrength', strengthPairs.map((p) => p.score), strengthPairs.map((p) => p.deviation), a.scoreStrengthPrior, settings);
+    if (e) estimates.push(e);
+  }
+  return finish({ id: 'score-validation', sheet: 'L16', required: a.scoreEnergyMinDays, days: energyPairs.length, estimates }, settings);
+}
+
+// ---------------------------------------------------------------------------
+// 4 à 6. Comportements et séances tardives, à conditions égales
+// ---------------------------------------------------------------------------
+
+type Outcome = { key: string; value: (night1: NightValue, night2: NightValue | undefined) => number | null; prior: Normal; expected: 1 | -1 | null };
+
+/**
+ * Effet d'une exposition (oui / non par jour J) sur les nuits suivantes, à conditions égales.
+ * `exposure` renvoie null pour un jour inconnu (exclu).
+ */
+function exposureAnalysis(
+  input: AnalysisInputs,
+  id: AnalysisId,
+  sheet: string,
+  exposure: (day: string, night1: NightValue) => boolean | null,
+  outcomes: Outcome[],
+  settings: Settings,
+  blocked?: 'profile',
+): AnalysisResult {
+  const a = settings.analyses;
+  const nightByDate = new Map(input.nights.map((n) => [n.date, n]));
+  const rows: { day: string; exposed: boolean; c: number[]; n1: NightValue; n2?: NightValue }[] = [];
+  for (const day of studyDays(input, settings)) {
+    const n1 = nightByDate.get(addDays(day, 1));
+    if (!n1) continue;
+    const exposed = exposure(day, n1);
+    if (exposed === null) continue;
+    rows.push({ day, exposed, c: controls(input, day, n1), n1, n2: nightByDate.get(addDays(day, 2)) });
+  }
+  const yes = rows.filter((r) => r.exposed).length;
+  const estimates: AnalysisEstimate[] = [];
+  if (!blocked && rows.length >= a.behaviorMinDays && yes >= a.behaviorMinYes && rows.length - yes >= a.behaviorMinYes) {
+    for (const o of outcomes) {
+      const data = rows
+        .map((r) => ({ x: [1, r.exposed ? 1 : 0, ...r.c], y: o.value(r.n1, r.n2) }))
+        .filter((r): r is Row => r.y !== null && Number.isFinite(r.y));
+      if (data.length < a.behaviorMinDays) continue;
+      const e = adjustedEffect(o.key, data, 1, o.prior, o.expected, settings);
+      if (e) estimates.push(e);
+    }
+  }
+  return finish({ id, sheet, required: a.behaviorMinDays, days: rows.length, blocked, estimates }, settings);
+}
+
+const hrv1 = (n1: NightValue) => n1.hrvMs;
+const rhr1 = (n1: NightValue) => n1.restingHr;
+const sleep1 = (n1: NightValue) => n1.asleepMinutes;
+
+export function alcoholCaffeineAnalysis(input: AnalysisInputs, settings: Settings = SETTINGS): AnalysisResult {
+  const ev = settings.evidence;
+  const status = (id: string) => (day: string) => {
+    const s = behaviorStatus(input.behaviorLog, day, id);
+    return s === 'unknown' ? null : s === 'yes';
+  };
+  const alcohol = exposureAnalysis(
+    input,
+    'alcohol-caffeine',
+    'L4, L5',
+    status(BEHAVIOR.alcohol),
+    [
+      { key: 'alcoholHrv', value: hrv1, prior: ev.alcohol.hrvMs, expected: -1 },
+      { key: 'alcoholNightHr', value: rhr1, prior: ev.alcohol.nightHrBpm, expected: 1 },
+      { key: 'alcoholSleep', value: sleep1, prior: ev.alcohol.sleepMin, expected: null },
+      { key: 'alcoholHrvDay2', value: (_n1, n2) => n2?.hrvMs ?? null, prior: ev.alcohol.hrvMsDay2, expected: null },
+    ],
+    settings,
+  );
+  const caffeine = exposureAnalysis(
+    input,
+    'alcohol-caffeine',
+    'L4, L5',
+    status(BEHAVIOR.caffeine),
+    [
+      { key: 'caffeineSleep', value: sleep1, prior: ev.caffeineLate.sleepMin, expected: -1 },
+      { key: 'caffeineHrv', value: hrv1, prior: ev.caffeineLate.hrvMs, expected: null },
+    ],
+    settings,
+  );
+  // Une seule carte : les deux comportements ; « calculée » dès que l'un des deux l'est. Jours et jours
+  // nécessaires : ceux du comportement le plus noté (garde-fou compris).
+  const computed = [alcohol, caffeine].filter((r) => r.status === 'computed');
+  const main = alcohol.days >= caffeine.days ? alcohol : caffeine;
+  return {
+    id: 'alcohol-caffeine',
+    sheet: 'L4, L5',
+    status: computed.length ? 'computed' : 'waiting',
+    days: main.days,
+    required: main.required,
+    unexpected: alcohol.unexpected || caffeine.unexpected,
+    estimates: computed.flatMap((r) => r.estimates),
+  };
+}
+
+export function lateMealAnalysis(input: AnalysisInputs, settings: Settings = SETTINGS): AnalysisResult {
+  const ev = settings.evidence;
+  return exposureAnalysis(
+    input,
+    'late-meal',
+    'L10',
+    (day) => {
+      const s = behaviorStatus(input.behaviorLog, day, settings.journal.lateMealBehaviorId);
+      return s === 'unknown' ? null : s === 'yes';
+    },
+    [
+      { key: 'lateMealNightHr', value: rhr1, prior: ev.lateMeal.nightHrBpm, expected: null },
+      { key: 'lateMealHrv', value: hrv1, prior: ev.lateMeal.hrvMs, expected: null },
+    ],
+    settings,
+  );
+}
+
+/**
+ * Fins des activités intenses (L3, décision du 1er décembre 2026) : FC moyenne d'au moins
+ * `intenseHrMaxShare` de la FC max. Calculé une seule fois (mesures triées, parcours unique).
+ * null sans FC max.
+ */
+export function intenseSessionEnds(
+  sessions: readonly ExerciseSession[],
+  samples: readonly Sample[],
+  hrMax: number | null,
+  settings: Settings = SETTINGS,
+): number[] | null {
+  if (hrMax === null) return null;
+  const sorted = [...samples].sort((a, b) => a.time - b.time);
+  const ends: number[] = [];
+  for (const s of sessions) {
+    let lo = 0;
+    let hi = sorted.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (sorted[mid].time < s.start) lo = mid + 1;
+      else hi = mid;
+    }
+    let sum = 0;
+    let count = 0;
+    for (let i = lo; i < sorted.length && sorted[i].time <= s.end; i++) {
+      sum += sorted[i].value;
+      count++;
+    }
+    if (count > 0 && sum / count >= settings.evidence.lateIntenseSession.intenseHrMaxShare * hrMax) ends.push(s.end);
+  }
+  return ends;
+}
+
+/** Une activité intense s'est terminée moins de `minutesBeforeBed` avant ce coucher. */
+export function lateIntenseSession(intenseEnds: readonly number[], bedtime: number, settings: Settings = SETTINGS): boolean {
+  const limit = settings.evidence.lateIntenseSession.minutesBeforeBed * 60_000;
+  return intenseEnds.some((end) => end <= bedtime && bedtime - end <= limit);
+}
+
+export function lateIntenseSessionAnalysis(input: AnalysisInputs, settings: Settings = SETTINGS): AnalysisResult {
+  const ev = settings.evidence.lateIntenseSession;
+  const ends = intenseSessionEnds(input.sessions, input.samples, input.hrMax, settings) ?? [];
+  return exposureAnalysis(
+    input,
+    'late-intense-session',
+    'L3',
+    (_day, n1) => lateIntenseSession(ends, n1.sleep.start, settings),
+    [
+      { key: 'lateSessionSleep', value: sleep1, prior: ev.sleepMin, expected: null },
+      { key: 'lateSessionHrv', value: hrv1, prior: ev.hrvMs, expected: null },
+    ],
+    settings,
+    input.hrMax === null ? 'profile' : undefined,
+  );
+}
+
+/** Les six analyses, dans l'ordre de la liste fermée. */
+export function runAnalyses(input: AnalysisInputs, settings: Settings = SETTINGS): AnalysisResult[] {
+  return [
+    fitnessFatigueAnalysis(input, settings),
+    maintenanceAnalysis(input, settings),
+    scoreValidationAnalysis(input, settings),
+    alcoholCaffeineAnalysis(input, settings),
+    lateMealAnalysis(input, settings),
+    lateIntenseSessionAnalysis(input, settings),
+  ];
+}

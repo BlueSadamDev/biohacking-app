@@ -313,6 +313,127 @@ export const SETTINGS = {
    * (situation étudiée / situation de référence) sur le résultat qui suit.
    * Force du lien = écart des moyennes ÷ écart-type commun (« d de Cohen »).
    */
+  /**
+   * Référentiel des preuves (docs/PREUVES.md, section 4) : valeurs de départ des liens, mises à jour par
+   * mes données (mise à jour bayésienne). Effets exprimés « jour avec » moins « jour sans », sur ma propre
+   * échelle. { mean, sd } : moyenne et écart-type de la valeur de départ.
+   */
+  evidence: {
+    /** §1 : la valeur de départ compte comme environ N jours de données (jamais plus). */
+    priorWeightDays: 10,
+    /** M2 : plus petit changement de VFC qui compte = facteur × écart-type de la moyenne 7 nuits (norme 60 j)… */
+    hrvSwcFactor: 0.5,
+    /** … à défaut, 3 % (M2). */
+    hrvSwcFallbackPct: 3,
+    /** M2 : moyenne de la semaine seulement avec au moins N nuits mesurées sur 7. */
+    hrvMinNightsPerWeek: 3,
+    /** L1 : modèle forme / fatigue (durées de départ, grilles de recherche, activation). */
+    fitnessFatigue: {
+      fatigueDays: 7,
+      fatigueGrid: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as readonly number[],
+      fitnessDays: 42,
+      fitnessGrid: [20, 25, 30, 35, 40, 45, 50, 55, 60] as readonly number[],
+      minDays: 60,
+      /** Part des jours les plus récents gardée pour la vérification (non utilisée pour le réglage). */
+      holdoutShare: 0.2,
+    },
+    /** L2 : note d'effort demandée N minutes après la séance (lot 5d). */
+    sessionRpeDelayMin: 30,
+    /** L3 : séance intense finie moins d'une heure avant le coucher. */
+    lateIntenseSession: {
+      sleepMin: { mean: -15, sd: 20 },
+      hrvMs: { mean: -2, sd: 5 },
+      minutesBeforeBed: 60,
+      /** « Intense » (décision du 1er décembre 2026) : FC moyenne d'au moins 70 % de la FC max (zone 3 ou plus). */
+      intenseHrMaxShare: 0.7,
+    },
+    /** L4 : alcool (journal oui / non). Par verre (si le journal note un jour le nombre de verres) : −2 ± 1,5 ms, +1,5 ± 1 bpm. */
+    alcohol: {
+      hrvMs: { mean: -5, sd: 5 },
+      nightHrBpm: { mean: 3, sd: 2.5 },
+      sleepMin: { mean: -10, sd: 20 },
+      hrvMsDay2: { mean: 0, sd: 3 },
+    },
+    /** L5 : caféine tardive. */
+    caffeineLate: {
+      sleepMin: { mean: -30, sd: 25 },
+      hrvMs: { mean: 0, sd: 5 },
+    },
+    /** L6 : heure du coucher → durée du sommeil (minutes par heure de coucher plus tardive). */
+    bedtime: {
+      workdaySleepMinPerHour: { mean: -45, sd: 15 },
+      freedaySleepMinPerHour: { mean: -15, sd: 20 },
+    },
+    /** L7 : régularité du coucher (ms par 30 min d'écart-type de l'heure du coucher). */
+    bedtimeRegularity: { hrvMs: { mean: 0, sd: 5 } },
+    /** L8 : nuit courte → force (% de 1RM) et énergie (points sur 5). */
+    shortNight: {
+      strengthPct: { mean: -3, sd: 3 },
+      energyPts: { mean: -0.5, sd: 0.5 },
+    },
+    /** L9 : temps d'écran du soir (minutes par heure d'écran après 21 h). */
+    screen: {
+      bedtimeMinPerHour: { mean: 13, sd: 10 },
+      directSleepMin: { mean: 0, sd: 10 },
+    },
+    /** L10 : dernier repas moins de N heures avant le coucher. */
+    lateMeal: {
+      nightHrBpm: { mean: 2, sd: 2 },
+      hrvMs: { mean: -2, sd: 5 },
+      hoursBeforeBed: 3,
+    },
+    /** L11 : repère de protéines (moyenne de la semaine). */
+    protein: { referenceGPerKg: 1.6 },
+    /** L12 : calories de maintien (fenêtre glissante, énergie d'un kg et sa fourchette). */
+    maintenance: {
+      windowDaysMin: 21,
+      windowDays: 28,
+      kcalPerKg: 7700,
+      kcalPerKgLow: 1800,
+      kcalPerKgHigh: 9400,
+    },
+    /** L13 : durée du jour (minutes de sommeil par heure de jour en plus). */
+    daylength: { sleepMinPerHour: { mean: 0, sd: 10 } },
+    /** L14 : signal de récupération (jamais un diagnostic). */
+    illness: { consecutiveNights: 2, respRateRise: 3 },
+    /** L15 : sur 12 semaines, +60 min par semaine en zone 2 (bpm de FC au repos). */
+    zone2: { restingHrBpmPer12Weeks: { mean: -1, sd: 1.5 } },
+  },
+
+  /**
+   * Analyses calculées en silence (lot 5b, étape 4) : visibles seulement dans Contrôle des données
+   * jusqu'au lot 5c. Calculées au plus une fois par jour.
+   */
+  analyses: {
+    /** Jours nécessaires (avec la donnée étudiée et l'issue) avant un résultat. */
+    behaviorMinDays: 30,
+    /** Jours « oui » nécessaires pour un comportement (alcool, caféine, repas tardif, séance tardive). */
+    behaviorMinYes: 5,
+    scoreEnergyMinDays: 30,
+    scoreStrengthMinSessions: 10,
+    /** Pénalité ridge des régressions à conditions égales (heure du coucher, charge, week-end). */
+    ridgeLambda: 1,
+    bootstrapResamples: 300,
+    /** Certitude en mots : écart à zéro en écarts-types de l'estimation (forte ≥ 2,58 ; moyenne ≥ 1,96). */
+    strongZ: 2.58,
+    moderateZ: 1.96,
+    /** Calories de maintien : largeur de la fourchette (kcal) pour une certitude forte, moyenne. */
+    maintenanceStrongWidth: 300,
+    maintenanceModerateWidth: 600,
+    /** Forme / fatigue : gain de prévision sur les jours de vérification pour une certitude forte, moyenne. */
+    fitnessStrongGain: 0.15,
+    fitnessModerateGain: 0.05,
+    /** Validation du score : valeurs de départ des corrélations (L16 : faible à modérée). */
+    scoreEnergyPrior: { mean: 0.2, sd: 0.1 },
+    scoreStrengthPrior: { mean: 0.1, sd: 0.15 },
+    /** Force : écart à la tendance des N dernières séances du même exercice. */
+    strengthTrendSessions: 4,
+    /** Garde-fou de plausibilité (docs/PREUVES.md, section 5) : un sens inattendu demande N fois plus de jours. */
+    unexpectedFactor: 2,
+    /** Historique des découvertes : « confirmé » après N jours d'affilée avec une certitude forte. */
+    confirmedAfterDays: 14,
+  },
+
   correlations: {
     windowDays: 90,
     /** Jours comparables nécessaires (tous groupes confondus), et minimum par groupe. */

@@ -7,6 +7,7 @@ import { evaluateAlerts, type AlertInputs } from './alerts';
 import { calibrationStatus } from './calibration';
 import { buildCoachContext } from './coachContext';
 import { findLinks } from './correlations';
+import { SETTINGS } from './settings';
 import { addDays } from './dates';
 import { computeNights } from './nightly';
 import { notificationText } from './notification';
@@ -177,9 +178,10 @@ describe('liens observés sans les jours étiquetés', () => {
     const sessions = Array.from({ length: 89 }, (_, i) => session(`s${i}`, time(addDays(TODAY, i - 89), i % 2 ? 21 : 18), 60));
     const nights = series(TODAY, 90, (i) => ({ hrvMs: i > 0 && (i - 1) % 2 === 1 ? 40 + (i % 3) : 55 + (i % 3) }));
     const input = { nights, sessions, dailyLoad: null, steps: new Map(), nutrition: new Map(), weights: new Map(), proteinGPerKg: 1.8, today: TODAY };
-    const all = findLinks(input).links.find((l) => l.id === 'late-session-hrv')!;
+    // Séance « après 20 h » : définition de l'ancien calcul (lot 5b) ; le retrait des jours étiquetés est le même.
+    const all = findLinks(input, SETTINGS, { legacy: true }).links.find((l) => l.id === 'late-session-hrv')!;
     // 75 jours étiquetés : il ne reste pas assez de jours comparables.
-    const tagged = findLinks({ ...input, periods: [p(addDays(TODAY, -85), addDays(TODAY, -11))] });
+    const tagged = findLinks({ ...input, periods: [p(addDays(TODAY, -85), addDays(TODAY, -11))] }, SETTINGS, { legacy: true });
     expect(all.days).toBeGreaterThanOrEqual(80);
     expect(tagged.statuses['late-session-hrv']).toBe('not-enough-days');
   });

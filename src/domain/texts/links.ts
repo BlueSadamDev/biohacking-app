@@ -15,6 +15,9 @@ const LONG = { up: 'longue', down: 'courte' };
 export const LINK_TEXT = {
   lateSessionHrv: (hour: number, higher: boolean, pct: number) =>
     `Les soirs où tu t’entraînes après ${hour} h, ta HRV de la nuit est ${moreOrLess(pct, higher, HIGH)} que les autres soirs de séance.`,
+  /** Lot 5b (L3) : séance intense finie moins d'une heure avant le coucher. */
+  lateIntenseHrv: (higher: boolean, pct: number) =>
+    `Les soirs où tu finis une séance intense moins d’une heure avant de te coucher, ta HRV de la nuit est ${moreOrLess(pct, higher, HIGH)} que les autres soirs de séance.`,
   bedtimeSleep: (cut: string, higher: boolean, pct: number) =>
     `Quand tu te couches après ${cut}, ta nuit est ${moreOrLess(pct, higher, LONG)} que quand tu te couches plus tôt.`,
   proteinRecovery: (higher: boolean, pct: number) =>

@@ -456,6 +456,18 @@ export const SETTINGS = {
      */
     behaviorMinEffect: 0.5,
     behaviorMinPerGroupPerHalf: 3,
+    /** Lot 5b : écart de chaque nuit à la moyenne des N nuits précédentes (au moins M nuits). */
+    normDays: 30,
+    normMinNights: 7,
+    /** Lot 5b : correction de Benjamini–Hochberg sur toutes les paires testées (taux de fausses découvertes). */
+    fdrQ: 0.1,
+    /** Lot 5b : test de permutation de chaque paire (nombre de redistributions au hasard). */
+    permutations: 500,
+    /**
+     * Lot 5b, liste fermée du référentiel (docs/PREUVES.md) : seuls ces comportements du journal sont testés
+     * (alcool L4, caféine L5, écran L9, repas tardif L10). Les autres restent dans le journal, sans lien testé.
+     */
+    evidenceBehaviors: ['alcohol', 'caffeine', 'screen', 'late-meal'] as readonly string[],
   },
 
   /**

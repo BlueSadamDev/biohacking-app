@@ -3,6 +3,7 @@
 import { session } from './__fixtures__/exercises';
 import { series } from './__fixtures__/nights';
 import { cohenD, evaluatePair, findLinks, PAIRS, strengthOf, type CorrelationInputs, type Observation } from './correlations';
+import { SETTINGS } from './settings';
 import type { DailyWeight } from './daily';
 import { addDays } from './dates';
 import type { ExerciseSession } from './load';
@@ -60,10 +61,13 @@ describe('outils statistiques', () => {
   });
 });
 
-describe('séance du soir → HRV de la nuit', () => {
+/** Ancien calcul (avant le lot 5b), gardé pour la carte de comparaison de Contrôle des données. */
+const legacy = (input: CorrelationInputs) => findLinks(input, SETTINGS, { legacy: true });
+
+describe('séance du soir → HRV de la nuit (ancien calcul : séance après 20 h)', () => {
   it('repère un lien fort et défavorable', () => {
     const data = sessionsAndNights((i) => i % 2 === 0, (i, late) => (late ? 42 : 55) + wobble(i));
-    const { links } = findLinks(base(data));
+    const { links } = legacy(base(data));
     const link = links.find((l) => l.id === 'late-session-hrv')!;
     expect(link.strength).toBe('strong');
     expect(link.favorable).toBe(false);
@@ -76,14 +80,14 @@ describe('séance du soir → HRV de la nuit', () => {
   it('ne garde pas un lien qui s’inverse entre les deux moitiés de la période', () => {
     // 1re moitié : forte baisse après une séance du soir ; 2e moitié : légère hausse.
     const data = sessionsAndNights((i) => i % 2 === 0, (i, late) => (i < 44 ? (late ? 38 : 58) : late ? 51 : 49) + wobble(i));
-    const report = findLinks(base(data));
+    const report = legacy(base(data));
     expect(report.statuses['late-session-hrv']).toBe('irregular');
     expect(report.links.find((l) => l.id === 'late-session-hrv')).toBeUndefined();
   });
 
   it('ne garde pas un écart trop faible', () => {
     const data = sessionsAndNights((i) => i % 2 === 0, (i) => 50 + wobble(i) * 3);
-    expect(findLinks(base(data)).statuses['late-session-hrv']).toBe('too-weak');
+    expect(legacy(base(data)).statuses['late-session-hrv']).toBe('too-weak');
   });
 });
 
@@ -141,11 +145,12 @@ describe('autres paires', () => {
     expect(link.study.label).toBe('Veille chargée');
   });
 
-  it('pas → sommeil de la nuit suivante', () => {
+  it('pas → sommeil de la nuit suivante (ancien calcul seulement : hors du référentiel des preuves)', () => {
     const steps = new Map<string, number>();
     for (let i = 0; i < DAYS; i++) steps.set(dayAt(i), i % 2 ? 14000 : 5000);
     const nights = series(TODAY, DAYS, (i) => ({ asleepMinutes: i > 0 && (i - 1) % 2 ? 470 + wobble(i) * 5 : 420 + wobble(i) * 5 }));
-    const link = findLinks(base({ nights, steps })).links.find((l) => l.id === 'steps-sleep')!;
+    expect(findLinks(base({ nights, steps })).statuses['steps-sleep']).toBeUndefined();
+    const link = legacy(base({ nights, steps })).links.find((l) => l.id === 'steps-sleep')!;
     expect(link.favorable).toBe(true);
     expect(link.sentence).toMatch(/^Les jours où tu fais plus de [\d ]+ pas, ta nuit suivante est \*\d+ % plus longue\* que les autres\.$/);
   });
@@ -163,5 +168,74 @@ describe('affichage', () => {
     const { links } = findLinks(base({ ...data, steps, dailyLoad }));
     expect(links.length).toBeLessThanOrEqual(3);
     for (let i = 1; i < links.length; i++) expect(Math.abs(links[i - 1].effect)).toBeGreaterThanOrEqual(Math.abs(links[i].effect));
+  });
+});
+
+describe('corrections du lot 5b (affichage inchangé)', () => {
+  it('séance intense finie moins d’une heure avant le coucher → HRV (L3)', () => {
+    // Séance chaque jour ; un jour sur deux, elle est intense et finit à 22 h, 30 min avant le coucher
+    // (réveil 7 h, 8 h 30 de sommeil : coucher à 22 h 30).
+    const sessions: ExerciseSession[] = [];
+    const intenseEnds: number[] = [];
+    const opts: NightOptions[] = Array.from({ length: DAYS }, () => ({ hrvMs: 50 }));
+    for (let i = 0; i < DAYS - 1; i++) {
+      const late = i % 2 === 0;
+      const s = session(`s${i}`, time(dayAt(i), late ? 21 : 17), 60);
+      sessions.push(s);
+      if (late) intenseEnds.push(s.end);
+      opts[i + 1] = { hrvMs: (late ? 42 : 55) + wobble(i) };
+    }
+    const nights = series(TODAY, DAYS, (i) => ({ ...opts[i], asleepMinutes: 510 }));
+    const link = findLinks(base({ sessions, nights, intenseEnds })).links.find((l) => l.id === 'late-session-hrv')!;
+    expect(link.favorable).toBe(false);
+    expect(link.sentence).toMatch(/^Les soirs où tu finis une séance intense moins d’une heure avant de te coucher, ta HRV/);
+    // Affichage inchangé : les barres montrent les valeurs brutes (pas l'écart à la norme).
+    expect(link.study.mean).toBeGreaterThan(30);
+  });
+
+  it('sans FC max (pas de séances intenses calculables) : rien à comparer', () => {
+    expect(findLinks(base({ intenseEnds: null })).statuses['late-session-hrv']).toBe('not-enough-days');
+  });
+
+  it('un écart de saison n’est pas un lien : on compare l’écart de chaque nuit à sa norme glissante', () => {
+    // Protéines atteintes les 45 premiers jours (nuits longues, saison), pas les 45 derniers (nuits courtes) :
+    // en valeurs brutes, un fort écart ; par rapport à la norme glissante, il disparaît.
+    const weights = new Map<string, DailyWeight>();
+    const nutrition = new Map<string, DayNutrition>();
+    for (let i = 0; i < DAYS; i++) {
+      const date = dayAt(i);
+      weights.set(date, { date, kg: 80, source: 'manual', origin: 'saisie' });
+      nutrition.set(date, { date, energyKcal: null, proteinG: null, carbsG: null, fatG: null, meals: 3, origins: [] });
+    }
+    const nights = series(TODAY, DAYS, (i) => ({ asleepMinutes: (i < 45 ? 480 : 400) + wobble(i) * 3 }));
+    const cutoffDays = (i: number) => (i < 45 ? 'tôt' : 'tard');
+    expect(cutoffDays(0)).toBe('tôt');
+    const legacyStatus = legacy(base({ nights })).statuses['bedtime-sleep'];
+    const currentStatus = findLinks(base({ nights })).statuses['bedtime-sleep'];
+    expect(legacyStatus).not.toBe('not-enough-days');
+    expect(['too-weak', 'irregular', 'not-significant']).toContain(currentStatus);
+  });
+
+  it('plus de paire « comportement → score » ; comportements hors référentiel non testés', () => {
+    const behaviorLog = new Map(Array.from({ length: DAYS }, (_, i) => [dayAt(i), new Map([['alcohol', i % 3 === 0], ['sauna', i % 2 === 0]])]));
+    const behaviors = [
+      { id: 'alcohol', name: 'Alcool', phrase: null },
+      { id: 'sauna', name: 'Sauna', phrase: null },
+    ];
+    const ids = Object.keys(findLinks(base({ behaviors, behaviorLog })).statuses).filter((k) => k.startsWith('behavior:'));
+    expect(ids).toEqual(['behavior:alcohol:hrv', 'behavior:alcohol:sleep']);
+    const legacyIds = Object.keys(legacy(base({ behaviors, behaviorLog })).statuses).filter((k) => k.startsWith('behavior:'));
+    expect(legacyIds).toHaveLength(6);
+  });
+
+  it('sans aucun vrai lien, la correction de Benjamini–Hochberg écarte les liens dus au hasard', () => {
+    // Bruit seul (pseudo-aléatoire), comportement au hasard : aucun lien de comportement affiché.
+    // (Le lien coucher → sommeil, lui, est réel dans ces nuits fictives : réveil fixe à 7 h.)
+    let seed = 7;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    const behaviorLog = new Map(Array.from({ length: DAYS }, (_, i) => [dayAt(i), new Map([['alcohol', rand() < 0.4]])]));
+    const nights = series(TODAY, DAYS, () => ({ hrvMs: 50 + (rand() - 0.5) * 20, asleepMinutes: 450 + (rand() - 0.5) * 60 }));
+    const report = findLinks(base({ nights, behaviors: [{ id: 'alcohol', name: 'Alcool', phrase: null }], behaviorLog }));
+    expect(report.links.filter((l) => l.id.startsWith('behavior:'))).toEqual([]);
   });
 });

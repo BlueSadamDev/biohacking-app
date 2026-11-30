@@ -3,8 +3,9 @@
 
 import type { StepsRecord, WeightEntry } from '@/domain/daily';
 import { dayKey } from '@/domain/dates';
+import { SETTINGS } from '@/domain/settings';
 import { computeNights, type NightValue, type Sample, type SleepSession } from '@/domain/nightly';
-import { countedSessions, type ExerciseSession } from '@/domain/load';
+import { mergeOverlappingSessions, sessionsOnly, type ExerciseSession, type SessionMerge } from '@/domain/load';
 import type { Meal } from '@/domain/nutrition';
 
 import { getDb, writeTransaction } from './database';
@@ -237,12 +238,26 @@ export async function loadExerciseHeartRate(sinceMs: number): Promise<Sample[]> 
   );
 }
 
-export async function loadExercises(sinceMs: number): Promise<ExerciseSession[]> {
+/** Activités telles qu'enregistrées (sans fusion) : synchro et rattrapage de la FC. */
+export async function loadRawExercises(sinceMs: number): Promise<ExerciseSession[]> {
   const db = await getDb();
   return db.getAllAsync<ExerciseSession>(
     'SELECT id, start_ms AS start, end_ms AS "end", exercise_type AS exerciseType, origin FROM hc_exercise WHERE end_ms >= ? ORDER BY start_ms',
     sinceMs,
   );
+}
+
+/**
+ * Activités terminées après `sinceMs`, celles qui se chevauchent fusionnées en une seule (lot 5b) :
+ * c'est ce que voient tous les calculs (charge, zones, séances de la semaine, liens, suggestions).
+ */
+export async function loadExercises(sinceMs: number): Promise<ExerciseSession[]> {
+  return mergeOverlappingSessions(await loadRawExercises(sinceMs)).sessions;
+}
+
+/** Fusions de séances qui se chevauchent depuis `sinceMs` (Contrôle des données). */
+export async function loadExerciseMerges(sinceMs: number): Promise<SessionMerge[]> {
+  return mergeOverlappingSessions(await loadRawExercises(sinceMs)).merges;
 }
 
 /** Nombre de mesures de FC enregistrées pendant chaque séance terminée après `sinceMs`. */
@@ -278,18 +293,24 @@ export async function recordBackfillAttempt(sessionId: string, now: number): Pro
   });
 }
 
-/** Séances qui comptent dans les calculs (sans les courtes activités détectées automatiquement). */
-export async function loadCountedExercises(sinceMs: number): Promise<ExerciseSession[]> {
-  return countedSessions(await loadExercises(sinceMs));
+/** Séances seulement (au moins 45 min, ou musculation), activités qui se chevauchent fusionnées. */
+export async function loadSessionsOnly(sinceMs: number): Promise<ExerciseSession[]> {
+  return sessionsOnly(await loadExercises(sinceMs));
 }
 
+/**
+ * Repas depuis `sinceMs`, des seules apps retenues (lot 5b : Suivi macro, `nutrition.mealOrigins`) :
+ * les repas écrits par d'autres apps (Zepp…) restent en base mais ne comptent pas.
+ */
 export async function loadMeals(sinceMs: number): Promise<Meal[]> {
   const db = await getDb();
+  const origins = SETTINGS.nutrition.mealOrigins;
   return db.getAllAsync<Meal>(
     `SELECT start_ms AS start, energy_kcal AS energyKcal, protein_g AS proteinG,
             carbs_g AS carbsG, fat_g AS fatG, origin
-     FROM hc_nutrition WHERE start_ms >= ? ORDER BY start_ms`,
+     FROM hc_nutrition WHERE start_ms >= ? AND origin IN (${origins.map(() => '?').join(', ')}) ORDER BY start_ms`,
     sinceMs,
+    ...origins,
   );
 }
 
@@ -321,10 +342,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * Valeurs par nuit des `days` derniers jours.
  * 160 jours par défaut : 90 jours de graphique + 60 jours de norme + marge.
  */
-export function loadNights(days = 160): Promise<NightValue[]> {
+export async function loadNights(days = 160): Promise<NightValue[]> {
   // Lot 5b : un seul calcul tant que la base n'a pas changé, partagé par l'accueil, les alertes, la
   // notification du matin et les autres écrans (auparavant : un calcul par usage, 6 par synchro).
-  const key = `${days}|${dayKey(new Date())}|${nightsVersion}`;
+  // La clé suit aussi l'heure de la dernière synchro enregistrée en base : une synchro faite par la tâche
+  // de fond dans un autre moteur JavaScript (qui ne partage pas ce calcul) le renouvelle quand même.
+  const key = `${days}|${dayKey(new Date())}|${nightsVersion}|${await lastSyncStamp()}`;
   if (nightsCache?.key !== key) {
     const version = nightsVersion;
     const promise = computeNightsFromDb(days);
@@ -334,6 +357,13 @@ export function loadNights(days = 160): Promise<NightValue[]> {
     });
   }
   return nightsCache.promise;
+}
+
+/** Heure de la dernière synchro enregistrée en base, tous types et tous moteurs confondus (0 sans synchro). */
+async function lastSyncStamp(): Promise<number> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ s: number | null }>('SELECT MAX(last_sync_ms) AS s FROM sync_state');
+  return row?.s ?? 0;
 }
 
 async function computeNightsFromDb(days: number): Promise<NightValue[]> {

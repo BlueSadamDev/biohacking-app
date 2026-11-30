@@ -28,8 +28,8 @@ import {
   getLastSync,
   heartRateRecordIds,
   loadBackfillAttempts,
-  loadExercises,
   loadLocalRows,
+  loadRawExercises,
   loadSleeps,
   oldestByOrigin,
   oldestLocalTime,
@@ -335,7 +335,7 @@ async function backfillExerciseHeartRate(now: number): Promise<number> {
   const s = SETTINGS.sync;
   const since = now - s.heartRateBackfillDays * DAY_MS;
   const [sessions, counts, attempts] = await Promise.all([
-    loadExercises(since),
+    loadRawExercises(since),
     countExerciseHeartRate(since),
     loadBackfillAttempts(),
   ]);
@@ -492,19 +492,17 @@ async function freshChangesToken(type: SyncType): Promise<string | null> {
 
 /**
  * Lecture par période puis réconciliation : dans [since, until], les lignes venues de Health Connect
- * qu'il ne renvoie plus sont supprimées. Le jeton est demandé avant la lecture, pour ne rien manquer de
- * ce qui changerait pendant celle-ci.
+ * qu'il ne renvoie plus sont supprimées. Renvoie le nombre d'enregistrements lus.
  */
-async function syncByPeriod(type: Exclude<SyncType, 'HeartRate'>, since: number, until: number): Promise<TypeResult> {
+async function syncByPeriod(type: Exclude<SyncType, 'HeartRate'>, since: number, until: number): Promise<number> {
   const spec = SPECS[type];
-  const token = await freshChangesToken(type);
   const records = (await readAll(type, since, until)) as unknown as AnyRecord[];
   const rows = records.map(spec.toRow);
   await upsertRows(spec.table, spec.columns, rows);
   const returned = new Set(rows.map((row) => String(row[0])));
   const local = await loadLocalRows(spec.table, 'id', spec.startColumn, spec.endColumn, since, until, spec.where);
   await deleteRowsById(spec.table, 'id', rowsToDelete(local, returned, since, until));
-  return { count: records.length, token };
+  return records.length;
 }
 
 /** Suivi des modifications : ajouts, modifications et suppressions depuis le jeton. null = jeton expiré. */
@@ -531,12 +529,23 @@ async function syncByChanges(type: Exclude<SyncType, 'HeartRate'>, token: string
 
 /** Lit un type (hors fréquence cardiaque) : par les modifications si possible, sinon par période. */
 async function syncRecordType(type: Exclude<SyncType, 'HeartRate'>, since: number, until: number): Promise<TypeResult> {
-  const token = await getChangesToken(type);
+  // 1. Suivi des modifications : surtout utile pour les corrections et suppressions plus anciennes que
+  //    la période relue ci-dessous.
+  let token = await getChangesToken(type);
+  let count = 0;
   if (token) {
     const changed = await syncByChanges(type, token);
-    if (changed) return changed;
+    if (changed) {
+      count += changed.count;
+      token = changed.token;
+    } else token = null; // jeton expiré
   }
-  return syncByPeriod(type, since, until);
+  // Nouveau jeton demandé avant la lecture, pour ne rien manquer de ce qui changerait pendant celle-ci.
+  if (!token) token = await freshChangesToken(type);
+  // 2. Relecture des derniers jours, toujours (correctif du 30 novembre 2026) : sur le téléphone, le suivi
+  //    des modifications n'a pas renvoyé des nuits écrites par Zepp ; la relecture par période les rattrape.
+  count += await syncByPeriod(type, since, until);
+  return { count, token };
 }
 
 /**
@@ -557,7 +566,7 @@ async function syncHeartRate(since: number, until: number, scope: HeartRateScope
   const plages: TimeRange[] =
     scope === 'last-night'
       ? sleeps.filter(lastNight)
-      : [...(scope === 'rest' ? sleeps.filter((x) => !lastNight(x)) : sleeps), ...(await loadExercises(since))];
+      : [...(scope === 'rest' ? sleeps.filter((x) => !lastNight(x)) : sleeps), ...(await loadRawExercises(since))];
   const exact = mergeRanges(plages, 0);
   let read = 0;
   for (const range of mergeRanges(plages, SETTINGS.sync.heartRateMergeGapMinutes * 60_000)) {
@@ -733,7 +742,7 @@ export async function backfillHistory(
   // Fréquence cardiaque : plages de sommeil et de séance plus anciennes que la plus ancienne mesure locale.
   if (granted.has('HeartRate')) {
     const oldestHr = (await oldestLocalTime('hc_heart_rate', 'time_ms')) ?? now;
-    const plages = [...(await loadSleeps(limit)), ...(await loadExercises(limit))].filter((p) => p.start < oldestHr);
+    const plages = [...(await loadSleeps(limit)), ...(await loadRawExercises(limit))].filter((p) => p.start < oldestHr);
     const exact = mergeRanges(plages, 0);
     const ranges = mergeRanges(plages, s.heartRateMergeGapMinutes * 60_000);
     total += ranges.length;

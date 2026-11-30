@@ -63,8 +63,13 @@ export const SETTINGS = {
     heartRateMax: 220,
     rmssdMin: 5,
     rmssdMax: 300,
-    /** Mesures aberrantes : à plus de N écarts absolus médians de la médiane, à partir de M mesures. */
+    /**
+     * Mesures aberrantes : à plus de N écarts absolus médians de la médiane, à partir de M mesures.
+     * L'écart absolu médian est multiplié par `outlierMadScale` (1,4826) pour valoir un écart-type :
+     * sans ce facteur, environ 5 % de mesures normales étaient écartées chaque nuit (constaté le 30 novembre).
+     */
     outlierMads: 3,
+    outlierMadScale: 1.4826,
     outlierMinSamples: 5,
     /**
      * S'il n'y a aucun enregistrement « FC au repos » pendant le sommeil,

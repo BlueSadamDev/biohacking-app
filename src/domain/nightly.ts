@@ -203,7 +203,8 @@ function median(sorted: readonly number[]): number {
 
 /**
  * Mesures aberrantes (lot 5b) : on écarte d'abord les valeurs impossibles, puis, s'il y a au moins
- * `outlierMinSamples` mesures, celles à plus de `outlierMads` écarts absolus médians de la médiane.
+ * `outlierMinSamples` mesures, celles à plus de `outlierMads` écarts absolus médians (mis à l'échelle d'un
+ * écart-type) de la médiane.
  */
 export function withoutOutliers(
   values: readonly number[],
@@ -217,7 +218,8 @@ export function withoutOutliers(
     const sorted = [...possible].sort((a, b) => a - b);
     const med = median(sorted);
     const mad = median(possible.map((v) => Math.abs(v - med)).sort((a, b) => a - b));
-    if (mad > 0) kept = possible.filter((v) => Math.abs(v - med) <= settings.night.outlierMads * mad);
+    const limit = settings.night.outlierMads * settings.night.outlierMadScale * mad;
+    if (mad > 0) kept = possible.filter((v) => Math.abs(v - med) <= limit);
   }
   return { kept, discarded: values.length - kept.length };
 }

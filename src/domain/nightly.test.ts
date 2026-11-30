@@ -197,6 +197,13 @@ describe('mesures aberrantes (lot 5b)', () => {
   it('écarte ensuite les mesures à plus de 3 écarts absolus médians, à partir de 5 mesures', () => {
     expect(withoutOutliers([50, 52, 48, 51, 49, 120], 5, 300)).toEqual({ kept: [50, 52, 48, 51, 49], discarded: 1 });
   });
+  it('garde les mesures normalement dispersées (écart mis à l’échelle d’un écart-type)', () => {
+    // Médiane 50, écart absolu médian 2 : limite 3 × 1,4826 × 2 ≈ 8,9. 58 est gardé, 60 écarté.
+    expect(withoutOutliers([46, 48, 50, 52, 54, 58, 60, 50, 49], 5, 300)).toEqual({
+      kept: [46, 48, 50, 52, 54, 58, 50, 49],
+      discarded: 1,
+    });
+  });
   it('avec moins de 5 mesures, pas de filtre des écarts (trop peu pour juger)', () => {
     expect(withoutOutliers([50, 120], 5, 300)).toEqual({ kept: [50, 120], discarded: 0 });
   });

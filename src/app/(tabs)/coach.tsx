@@ -12,7 +12,7 @@ import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, View, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
-import { PrimaryButton, SecondaryButton } from '@/components/Buttons';
+import { ChevronRow, PrimaryButton, SecondaryButton } from '@/components/Buttons';
 import { Card } from '@/components/Card';
 import {
   CoachAnswer,
@@ -26,12 +26,14 @@ import { colors, space } from '@/components/theme';
 import { ChatSession, lastChatRejections } from '@/coach/chatSession';
 import { loadCoachContext } from '@/coach/contextLoader';
 import { getInstalledModel } from '@/coach/modelStore';
-import { generateDueWeeklyReview, type WeeklyJob } from '@/coach/weeklyService';
+import { generateDueWeeklyReview, generateOnDemandReview, type WeeklyJob } from '@/coach/weeklyService';
 import { getUserSettings } from '@/db/appSettings';
 import { loadExchanges } from '@/db/coachMessages';
-import { loadLatestWeeklyReview } from '@/db/coachWeekly';
+import { latestDataEnds, loadLatestWeeklyReview } from '@/db/coachWeekly';
 import type { CoachContext } from '@/domain/coachContext';
-import { normalizeQuestion, suggestedQuestions, type CoachExchange } from '@/domain/coachQuestions';
+import { normalizeQuestion, suggestedQuestions, visibleExchanges, type CoachExchange } from '@/domain/coachQuestions';
+import { dayKey } from '@/domain/dates';
+import { hasNewDataSince } from '@/domain/reviewHistory';
 import { SETTINGS } from '@/domain/settings';
 import { COACH } from '@/domain/texts/coach';
 import type { WeeklyReview } from '@/domain/weeklyReview';
@@ -44,6 +46,10 @@ export default function CoachScreen() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [latest, setLatest] = useState<WeeklyReview | null>(null);
   const [writing, setWriting] = useState(false);
+  /** Bilan en cours de rédaction : celui du dimanche, ou à la demande (« Relancer le bilan »). */
+  const [writingKind, setWritingKind] = useState<'week' | 'on-demand'>('week');
+  /** Des données (nuit, séance) sont arrivées depuis la rédaction du bilan affiché. */
+  const [newData, setNewData] = useState(false);
   const [partial, setPartial] = useState('');
   const [error, setError] = useState<string | null>(null);
   const job = useRef<WeeklyJob | null>(null);
@@ -62,12 +68,23 @@ export default function CoachScreen() {
   /** Suivre le bas de la conversation (après une question, pendant la réponse). */
   const follow = useRef(false);
 
+  /** Bilan affiché sur la carte : le plus récemment rédigé, et s'il est dépassé par de nouvelles données. */
+  const showReview = useCallback((review: WeeklyReview | null) => {
+    setLatest(review);
+    if (!review) return setNewData(false);
+    latestDataEnds()
+      .then((ends) => setNewData(hasNewDataSince(review.createdMs, ends)))
+      .catch(() => setNewData(false));
+  }, []);
+
   const load = useCallback((hasModel: boolean) => {
     loadLatestWeeklyReview()
-      .then(setLatest)
-      .catch(() => setLatest(null));
+      .then(showReview)
+      .catch(() => showReview(null));
     if (!hasModel) return;
-    Promise.all([loadExchanges().catch(() => []), loadCoachContext().catch(() => null)]).then(([all, ctx]) => {
+    Promise.all([loadExchanges().catch(() => []), loadCoachContext().catch(() => null)]).then(([recent, ctx]) => {
+      // Lot 5b : les échanges du jour, ou les 5 derniers ; les autres sont dans « Conversations précédentes ».
+      const all = visibleExchanges(recent, dayKey(new Date()));
       setExchanges(all);
       context.current = ctx;
       setSuggestions(ctx ? suggestedQuestions(ctx, all) : [...SETTINGS.coach.questions.general]);
@@ -76,6 +93,7 @@ export default function CoachScreen() {
     // Bilan dû (dimanche, ou premier passage suivant) : rédigé maintenant, modèle libéré ensuite.
     busy.current = true;
     setError(null);
+    setWritingKind('week');
     generateDueWeeklyReview(
       (t) => {
         setWriting(true);
@@ -86,7 +104,7 @@ export default function CoachScreen() {
       },
     )
       .then((review) => {
-        if (review) setLatest(review);
+        if (review) showReview(review);
       })
       .catch(() => setError(COACH.weeklyFailed))
       .finally(() => {
@@ -95,7 +113,38 @@ export default function CoachScreen() {
         setWriting(false);
         setPartial('');
       });
-  }, []);
+  }, [showReview]);
+
+  /**
+   * « Relancer le bilan » (lot 5b) : bilan à la demande sur les 7 derniers jours. Mêmes règles que le bilan
+   * du dimanche : pas de question pendant la rédaction, texte au fil de l'eau avec « Arrêter », rien
+   * d'enregistré si l'onglet est quitté, modèle libéré ensuite.
+   */
+  const relaunch = useCallback(() => {
+    if (busy.current || pending) return;
+    busy.current = true;
+    setError(null);
+    setWritingKind('on-demand');
+    setWriting(true);
+    session.current?.close().catch(() => undefined);
+    session.current = null;
+    generateOnDemandReview(
+      (t) => setPartial(t),
+      (j) => {
+        job.current = j;
+      },
+    )
+      .then((review) => {
+        if (review) showReview(review);
+      })
+      .catch(() => setError(COACH.relaunchFailed))
+      .finally(() => {
+        busy.current = false;
+        job.current = null;
+        setWriting(false);
+        setPartial('');
+      });
+  }, [pending, showReview]);
 
   const refresh = useCallback(() => {
     const hasModel = getInstalledModel() !== null;
@@ -138,7 +187,7 @@ export default function CoachScreen() {
           setPending((p) => (p ? { ...p, partial: t } : p)),
         );
         if (exchange) {
-          const all = [...exchanges, exchange].slice(-SETTINGS.coach.questions.historyShown);
+          const all = visibleExchanges([...exchanges, exchange], dayKey(new Date()));
           setExchanges(all);
           if (__DEV__ && lastChatRejections.length) setDevReasons({ id: exchange.id, text: lastChatRejections.join('\n') });
           // Nouvelles suggestions : relances sur le sujet de cette question.
@@ -201,7 +250,7 @@ export default function CoachScreen() {
               <Card style={styles.intro}>
                 <View style={styles.writingHead}>
                   <ActivityIndicator color={colors.text} />
-                  <AppText variant="strong">Rédaction de ton bilan de la semaine…</AppText>
+                  <AppText variant="strong">{writingKind === 'week' ? COACH.writingWeek : COACH.writingOnDemand}</AppText>
                 </View>
                 {partial ? (
                   <AppText variant="bodySmall" style={styles.soft}>
@@ -211,15 +260,16 @@ export default function CoachScreen() {
                 <SecondaryButton title="Arrêter" onPress={() => job.current?.stop()} />
               </Card>
             )}
-            {!writing && latest && <WeeklyReviewCard review={latest} />}
+            {!writing && latest && <WeeklyReviewCard review={latest} newData={newData} />}
             {!writing && !latest && !error && (
               <AppText variant="bodySmall" style={styles.center}>
                 Ton premier bilan arrivera dimanche.
               </AppText>
             )}
-            {latest && !writing && (
-              <SecondaryButton title="Historique des bilans" onPress={() => router.push('/coach-bilans')} />
-            )}
+            {!writing && <SecondaryButton title={COACH.relaunch} onPress={relaunch} disabled={!!pending} />}
+            {latest && !writing && <ChevronRow label={COACH.previousReviews} onPress={() => router.push('/coach-bilans')} />}
+
+            <ChevronRow label={COACH.previousConversations} onPress={() => router.push('/coach-conversations')} />
 
             {exchanges.map((e) => (
               <View key={e.id} style={styles.exchange}>
@@ -227,7 +277,7 @@ export default function CoachScreen() {
                 {e.answer ? (
                   <CoachAnswer text={e.answer} facts={e.facts} />
                 ) : (
-                  <AppText variant="small">Réponse arrêtée.</AppText>
+                  <AppText variant="small">{COACH.stoppedAnswer}</AppText>
                 )}
                 {__DEV__ && devReasons?.id === e.id && (
                   <AppText variant="small" style={styles.soft}>

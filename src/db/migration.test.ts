@@ -110,3 +110,29 @@ maybe('migration 11 (lot 5b, avis sur les alertes)', () => {
     ]);
   });
 });
+
+maybe('migration 12 (lot 5b, bilans du coach)', () => {
+  it('recopie les bilans existants comme bilans du dimanche ; l’ancienne table reste intacte', () => {
+    const db = new DatabaseSync!(':memory:');
+    for (const sql of SCHEMA_MIGRATIONS.slice(0, 11)) db.exec(sql);
+    db.prepare(
+      `INSERT INTO coach_weekly (week_start, week_end, synthesis, actions_json, worked_json, stuck_json, facts_json, source, created_ms)
+       VALUES ('2026-11-16', '2026-11-22', 'Synthèse fictive.', '["Action"]', '[]', '[]', '[]', 'model', 42)`,
+    ).run();
+
+    db.exec(SCHEMA_MIGRATIONS[11]);
+
+    expect(db.prepare('SELECT id, kind, period_start, period_end, week_start, synthesis, created_ms FROM coach_review').all()).toEqual([
+      {
+        id: 'week-2026-11-16',
+        kind: 'week',
+        period_start: '2026-11-16',
+        period_end: '2026-11-22',
+        week_start: '2026-11-16',
+        synthesis: 'Synthèse fictive.',
+        created_ms: 42,
+      },
+    ]);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM coach_weekly').all()).toEqual([{ n: 1 }]);
+  });
+});

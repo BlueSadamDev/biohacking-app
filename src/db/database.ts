@@ -249,6 +249,31 @@ const MIGRATIONS: string[] = [
   ALTER TABLE alert ADD COLUMN feedback TEXT;
   ALTER TABLE alert ADD COLUMN feedback_ms INTEGER;
   `,
+  // 12 – Lot 5b (étape 3) : bilans du coach avec leur type (« week » : bilan du dimanche ; « on-demand » :
+  // relancé à la demande, un seul gardé par semaine), la période couverte et l'heure de rédaction.
+  // Les bilans existants sont recopiés ; l'ancienne table coach_weekly reste telle quelle (lecture seule).
+  `
+  CREATE TABLE coach_review (
+    id TEXT PRIMARY KEY NOT NULL,
+    kind TEXT NOT NULL,
+    period_start TEXT NOT NULL,
+    period_end TEXT NOT NULL,
+    week_start TEXT NOT NULL,
+    synthesis TEXT NOT NULL,
+    actions_json TEXT NOT NULL,
+    worked_json TEXT NOT NULL,
+    stuck_json TEXT NOT NULL,
+    facts_json TEXT NOT NULL,
+    source TEXT NOT NULL,
+    created_ms INTEGER NOT NULL
+  );
+  CREATE INDEX coach_review_week ON coach_review (week_start);
+  INSERT INTO coach_review (id, kind, period_start, period_end, week_start, synthesis, actions_json, worked_json,
+    stuck_json, facts_json, source, created_ms)
+    SELECT 'week-' || week_start, 'week', week_start, week_end, week_start, synthesis, actions_json, worked_json,
+      stuck_json, facts_json, source, created_ms
+    FROM coach_weekly;
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

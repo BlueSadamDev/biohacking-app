@@ -15,12 +15,25 @@ type Props = {
   onRefresh?: () => void;
   /** Sans barre d'onglets en bas, on ajoute la marge de la zone sûre. */
   bottomInset?: boolean;
+  /** Appelé quand on arrive près du bas (chargement de la suite, lot 5b). */
+  onEndReached?: () => void;
 };
 
-export function Screen({ children, refreshing, onRefresh, bottomInset }: Props) {
+/** Distance au bas de la page (px) à partir de laquelle on charge la suite. */
+const END_THRESHOLD = 300;
+
+export function Screen({ children, refreshing, onRefresh, bottomInset, onEndReached }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
+      onScroll={
+        onEndReached
+          ? ({ nativeEvent: e }) => {
+              if (e.layoutMeasurement.height + e.contentOffset.y >= e.contentSize.height - END_THRESHOLD) onEndReached();
+            }
+          : undefined
+      }
+      scrollEventThrottle={onEndReached ? 200 : undefined}
       style={styles.scroll}
       contentContainerStyle={[
         styles.content,

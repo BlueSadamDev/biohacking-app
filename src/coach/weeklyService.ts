@@ -2,8 +2,9 @@
 // Appelé seulement depuis l'onglet Coach (le modèle n'est jamais chargé ailleurs) ; le modèle est
 // chargé pour l'occasion puis libéré. Le résumé est construit pour le dimanche de la semaine couverte.
 
-import { loadLatestWeeklyReview, saveWeeklyReview } from '@/db/coachWeekly';
+import { loadLatestWeekReview, saveWeeklyReview } from '@/db/coachWeekly';
 import { dayKey } from '@/domain/dates';
+import { onDemandPeriod } from '@/domain/reviewHistory';
 import { isReviewDue, runWeeklyReview, weekToReview, type WeeklyReview } from '@/domain/weeklyReview';
 
 import { loadCoachContext } from './contextLoader';
@@ -29,24 +30,53 @@ export async function generateDueWeeklyReview(
 ): Promise<WeeklyReview | null> {
   const installed = getInstalledModel();
   if (!installed) return null;
-  const latest = await loadLatestWeeklyReview();
+  const latest = await loadLatestWeekReview();
   if (!isReviewDue(dayKey(now), latest?.weekStart ?? null)) return null;
 
   const week = weekToReview(dayKey(now));
   // Résumé « au dimanche » de la semaine couverte (21 h, pour inclure la journée).
   const [y, m, d] = week.weekEnd.split('-').map(Number);
   const sunday = new Date(y, m - 1, d, 21, 0, 0, 0);
-  const context = await loadCoachContext(sunday.getTime() < now.getTime() ? sunday : now);
+  return writeReview(installed.uri, sunday.getTime() < now.getTime() ? sunday : now, week, 'week', onText, onStart, now);
+}
 
-  const model = new LlamaCoachModel(installed.uri);
+/**
+ * « Relancer le bilan » (lot 5b) : bilan à la demande sur les 7 derniers jours jusqu'à maintenant,
+ * provisoire ; remplace le bilan à la demande précédent de la même semaine (le bilan du dimanche reste la
+ * référence). Mêmes règles que le bilan du dimanche. null si le modèle n'est pas installé ou si la
+ * rédaction a été interrompue par l'app (rien n'est alors enregistré).
+ */
+export async function generateOnDemandReview(
+  onText: (text: string) => void,
+  onStart: (job: WeeklyJob) => void = () => undefined,
+  now: Date = new Date(),
+): Promise<WeeklyReview | null> {
+  const installed = getInstalledModel();
+  if (!installed) return null;
+  return writeReview(installed.uri, now, onDemandPeriod(dayKey(now)), 'on-demand', onText, onStart, now);
+}
+
+/** Rédige un bilan (modèle chargé pour l'occasion, puis libéré) et l'enregistre, sauf interruption. */
+async function writeReview(
+  modelUri: string,
+  contextAt: Date,
+  period: { weekStart: string; weekEnd: string },
+  kind: NonNullable<WeeklyReview['kind']>,
+  onText: (text: string) => void,
+  onStart: (job: WeeklyJob) => void,
+  now: Date,
+): Promise<WeeklyReview | null> {
+  const context = await loadCoachContext(contextAt);
+  const model = new LlamaCoachModel(modelUri);
   onStart({ stop: () => model.stop(), cancel: () => model.interrupt() });
   try {
     await model.load();
-    const { review } = await runWeeklyReview(model, context, week, onText, now.getTime());
-    // Interrompu par l'app (onglet quitté, app en arrière-plan, autre modèle) : réessayé à la prochaine visite.
+    const { review } = await runWeeklyReview(model, context, period, onText, now.getTime());
+    // Interrompu par l'app (onglet quitté, app en arrière-plan, autre modèle) : rien n'est enregistré.
     if (model.interrupted) return null;
-    await saveWeeklyReview(review);
-    return review;
+    const saved = { ...review, kind };
+    await saveWeeklyReview(saved);
+    return saved;
   } finally {
     await model.release().catch(() => undefined);
   }

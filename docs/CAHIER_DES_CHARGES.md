@@ -144,6 +144,89 @@ Noter en 15 secondes ce que j'ai fait la veille, pour comprendre plus tard ce qu
 - **Coach** : le résumé fourni au modèle liste les comportements des 7 derniers jours sous forme de faits (« Alcool : 2 soirs sur 7 »).
 - **Données** : la liste des comportements et le journal sont inclus dans l'export CSV et dans l'effacement des données.
 
+### F9 – Insights (lot 5c, fin de la pause)
+
+Rendre visibles les analyses du moteur statistique (lot 5b) qui ont assez de données, sans jamais présenter un résultat comme une preuve ni comme un diagnostic. *Proposition du 1er décembre 2026, à valider ; les seuils chiffrés marqués « à fixer » le seront après la relecture des résultats réels.*
+
+**Préalables** (avant tout développement) :
+
+- Fin de la pause d'usage (au plus tôt le 7 décembre 2026).
+- Relecture avec Claude des cartes « Analyses en préparation » et « Liens observés : avant et après les corrections » de Contrôle des données, sur les vraies données.
+- Maquettes des nouveaux écrans sur le canevas de design, puis section « Écrans du lot 5c » dans DESIGN.md.
+
+**Affichage des analyses**
+
+- Onglet Tendances, au-dessus des liens observés : une section « Ce que tes données montrent », une carte par analyse **calculée** dont la certitude est au moins « moyenne ». Les analyses en attente tiennent sur une seule ligne en bas de la section (« En préparation : alcool et caféine, 18 jours sur 30 »).
+- Chaque carte suit la charte des textes (constat, pourquoi, action) :
+  - forme et fatigue (L1) : « La fatigue d'une grosse séance met environ *N jours* à s'effacer chez toi. » → « Espace tes séances dures d'au moins N jours. » ;
+  - calories de maintien (L12) : « Tu maintiens ton poids autour de *2 400 kcal* (entre 2 250 et 2 550). » → comparaison avec la cible des Réglages, sans la modifier ;
+  - validation du score (L16) : « Ton score suit *bien / peu* ton énergie du matin. » Si le score ne prédit ni l'énergie ni la force après 60 jours, une note invite à revoir sa composition : décision prise avec l'utilisateur, jamais automatique ;
+  - alcool et caféine (L4, L5) : « À conditions égales, les soirs avec alcool, ta HRV est *5 ms plus basse* (entre 2 et 8). » ;
+  - repas tardif (L10) et séance intense tardive (L3) : même tournure.
+- Bouton « Pourquoi ? » (coach) sur chaque carte : il s'appuie sur la rubrique « Ce que dit la recherche » de la fiche, sans inventer de mécanisme (docs/PREUVES.md, §1).
+
+**Certitude en mots** (une seule formulation par niveau, dans `src/domain/texts/`) :
+
+- faible : « C'est une piste, encore incertaine. » (carte non affichée, sauf dans l'historique) ;
+- moyenne : « C'est probable. » ;
+- forte : « C'est net sur tes données. »
+- Résultat « inattendu » (sens contraire à une preuve forte, après deux fois plus de jours) : mention « Contraire à ce que dit la recherche : à confirmer. »
+- Rappel permanent en bas de la section : « Un lien observé n'est pas une preuve de cause. »
+
+**Historique des découvertes**
+
+- Écran « Découvertes », ouvert depuis Tendances : une ligne par lien avec son parcours (observé → probable → confirmé, ou disparu) et les dates de chaque changement, tirés de la table `discovery` (lot 5b). Lecture seule.
+
+**Ajustement des seuils d'alerte d'après les avis**
+
+- Par type d'alerte, avec au moins *N avis* (à fixer, proposition : 5) sur les 60 derniers jours : si au moins *40 %* (à fixer) sont « Fausse alerte », l'app **propose** d'assouplir le seuil d'un cran (par exemple HRV : 1 écart-type → 1,25 ; FC au repos : +5 → +6 bpm). Si la majorité est « Utile », rien ne change.
+- Proposition affichée dans Réglages > Notifications (« Ajuster l'alerte HRV basse ? »), avec le nombre d'avis qui la motivent ; jamais appliquée sans validation ; au plus un ajustement par type d'alerte tous les 30 jours ; ancien seuil rétablissable.
+- Chaque ajustement accepté est noté (date, ancien et nouveau seuil) et exporté.
+
+**Coach** : le résumé fourni au modèle reçoit les découvertes probables et confirmées sous forme de faits chiffrés écrits par l'app ; le coach ne calcule rien.
+
+**Données et permissions** : aucune nouvelle permission, aucune dépendance. Les ajustements de seuils sont inclus dans l'export CSV et l'effacement.
+
+*Condition de passage : les cartes affichées sont cohérentes avec Contrôle des données ; aucune n'est formulée comme une preuve ou un diagnostic ; une proposition d'ajustement a été testée (acceptée ou refusée).*
+
+### F10 – Collecte complémentaire (lot 5d)
+
+Collecter ce qui manque aux analyses du lot 6 et à la charge. La collecte est permise pendant la pause. *Proposition du 1er décembre 2026, à valider.*
+
+**1. Temps d'écran du soir** (pour L9 : écran → heure du coucher → sommeil)
+
+- **Journal du matin** : nouvelle question « Écran après 21 h hier soir », quatre pastilles : « Rien », « Moins d'1 h », « 1 à 2 h », « Plus de 2 h » (enregistrées en minutes : 0, 30, 90, 150). Corrigeable comme le reste du journal (7 derniers jours).
+- **Lecture automatique** (décision du 1er décembre 2026) : le journal arrive **pré-rempli** avec la mention « d'après ton téléphone », comme le repas tardif d'après Suivi macro ; la saisie à la main prime toujours.
+  - Source : les périodes d'écran allumé entre 21 h et le début du sommeil principal (événements « écran allumé / éteint » d'Android), additionnées en minutes. Seul ce total par soir est enregistré, jamais le détail par app ; rien ne quitte le téléphone.
+  - **Nouvelle permission** : « Accès aux données d'utilisation » (`android.permission.PACKAGE_USAGE_STATS`), accordée à la main par l'utilisateur dans les réglages Android, depuis l'écran Sources (bouton « Autoriser »). Sans elle, la question reste à remplir à la main.
+  - **Code natif** : petit module Android maison (comme `modules/zepp-launcher/`), donc un nouvel APK de développement. À valider avant l'ajout (CLAUDE.md : toute nouvelle permission est listée dans le plan et validée).
+  - Vérifier à chaque build de production que la permission Internet reste absente.
+- Le comportement « Écran au lit » du journal reste inchangé.
+
+**2. Note d'effort de chaque séance** (L2, méthode de Foster)
+
+- Pour chaque **séance** (au moins 45 min, ou musculation), une notification « Note ta séance » environ 30 minutes après sa fin (`evidence.sessionRpeDelayMin`). La séance arrive dans Health Connect avec 15 à 30 minutes de retard : si elle est découverte plus tard, la notification part à la synchro qui la découvre, jusqu'à 6 heures après la fin ; jamais pendant les heures de silence (reportée à leur fin).
+- Écran « Note ta séance » : type, durée et heure de la séance, échelle de 0 à 10 (« Repos » à « Maximal », libellés de l'échelle de Foster), bouton Enregistrer. Les séances non notées des 7 derniers jours peuvent l'être depuis l'onglet Sport.
+- Charge perçue de la séance = note × durée en minutes. Nouvelle table (migration additive), incluse dans l'export et l'effacement.
+
+**3. Annulation des notifications par identifiant**
+
+- Chaque notification a un identifiant propre à son type (récap du matin, alerte, rappel, note de séance). La reprogrammation du récap du matin n'annule plus que les récaps (aujourd'hui, elle annule toutes les notifications programmées, ce qui effacerait les notes de séance).
+
+**4. Charge combinant fréquence cardiaque et note d'effort** (L2)
+
+- Vérification d'abord, sur mes données : corrélation entre charge cardiaque (TRIMP) et charge perçue sur les séances d'endurance qui ont les deux (au moins 10 séances), affichée dans Contrôle des données.
+- Règle de combinaison (activée seulement si cette corrélation est d'au moins 0,5 ; seuils réglables) :
+  - facteur personnel = médiane de (TRIMP ÷ charge perçue) sur ces séances d'endurance, pour mettre les deux charges à la même échelle ;
+  - musculation et escalade : la charge perçue × facteur prime (la charge cardiaque sous-estime ces séances) ;
+  - endurance : la charge cardiaque reste la référence ; si la fréquence cardiaque manque, charge perçue × facteur, avant l'estimation du lot 5b ;
+  - sans note d'effort : règles actuelles (lot 5b).
+- Seuils d'alerte de charge inchangés ; la comparaison « avant / après » de la charge de la semaine est affichée 2 semaines dans Contrôle des données.
+
+**Données et permissions** : une nouvelle permission (accès aux données d'utilisation, point 1), aucune dépendance réseau ; nouvelles tables incluses dans l'export et l'effacement.
+
+*Condition de passage : une semaine de notes d'effort saisies ; le temps d'écran pré-rempli correspond à l'usage réel ; aucune notification du matin perdue ; la carte de vérification de la charge combinée est cohérente.*
+
 ## 5. Indicateurs et règles de calcul
 
 Tous les indicateurs se comparent à ma propre norme : une valeur n'est « mauvaise » que si elle sort de ma plage habituelle. Il faut donc environ 3 à 4 semaines de données avant d'activer les alertes (phase de calibration). Les seuils ci-dessous sont des valeurs de départ, tous réglables.
@@ -258,11 +341,11 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     ont assez de données (charge et fatigue, calories de maintien,
     validation du score, alcool et caféine à conditions égales),
     historique des découvertes, certitude en mots, ajustement des seuils
-    d'alerte d'après les avis.
+    d'alerte d'après les avis. Détaillé en F9 (section 4).
 12. **Lot 5d – Collecte complémentaire** : temps d'écran du soir, note
     d'effort de chaque séance (notification environ 30 minutes après la
     fin), annulation des notifications par identifiant, charge combinant
-    fréquence cardiaque et note d'effort.
+    fréquence cardiaque et note d'effort. Détaillé en F10 (section 4).
 13. **Lot 5e – Expériences** : tests « avec / sans » tirés au sort (test
     de permutation), cible d'effort du jour.
 14. **Lot 6 – Nutrition, nuit, corps et lumière** : répartition des
@@ -277,7 +360,7 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
 
 **Écartés** : voir la liste « Points écartés » de la section 8.
 
-Chaque lot est livré sous forme d'APK utilisable seul. On ne passe au suivant que si la condition de passage est remplie. Le lot 5a est détaillé (F7, F8, section 5 ; aucune nouvelle permission). Les lots 5b à 7 seront détaillés (fonctionnalités, règles de calcul, permissions) dans ce cahier avant leur développement.
+Chaque lot est livré sous forme d'APK utilisable seul. On ne passe au suivant que si la condition de passage est remplie. Le lot 5a est détaillé (F7, F8, section 5 ; aucune nouvelle permission). Le lot 5b est détaillé (sections 3, 4 F5, 5 et 8), les lots 5c et 5d le sont en F9 et F10 (propositions à valider). Les lots 5e à 7 seront détaillés (fonctionnalités, règles de calcul, permissions) dans ce cahier avant leur développement.
 
 **Révision après le lot 0** : faite. Ce cahier intègre les constats du lot 0 (sections 2, 3 et 8). Les deux points bloquants pour le lot 1 (valeur par nuit, source du poids) sont tranchés.
 

@@ -62,9 +62,9 @@ describe('règle mobilité', () => {
     const stretch = { session: typed(session('etirements', at(14), 45), 71) };
     expect(findGaps(inputs([zone2Session('a', 1, 130), stretch]))).toEqual([]);
   });
-  it('des étirements de moins de 45 min sont une activité, pas une séance : ils ne comblent pas le manque (lot 5b)', () => {
+  it('des étirements courts comblent aussi le manque : la mobilité compte quelle que soit sa durée', () => {
     const stretch = { session: typed(session('etirements', at(14), 20), 71) };
-    expect(findGaps(inputs([zone2Session('a', 1, 130), stretch])).map((g) => g.gap)).toEqual(['mobility']);
+    expect(findGaps(inputs([zone2Session('a', 1, 130), stretch]))).toEqual([]);
   });
 });
 

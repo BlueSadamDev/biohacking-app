@@ -6,7 +6,7 @@
 // L'activité proposée pour un manque change chaque semaine (rotation dans le catalogue).
 
 import { dayKey, daysBetween, startOfWeek } from './dates';
-import { sessionsOnly, type ExerciseSession } from './load';
+import type { ExerciseSession } from './load';
 import type { Sample } from './nightly';
 import { isTaggedDay, untaggedDaysBack, type Period } from './periods';
 import { SETTINGS, type Settings } from './settings';
@@ -18,8 +18,8 @@ export type WeeklySuggestions = { primary: Suggestion; secondary: Suggestion | n
 
 export type SuggestionInputs = {
   /**
-   * Activités des 3 dernières semaines au moins (lot 5b) : toutes comptent pour la zone 2 ; seules les
-   * séances (au moins 45 min ou musculation) comptent pour les manques par type de sport.
+   * Activités des 3 dernières semaines au moins (lot 5b) : toutes comptent pour la zone 2 et pour la
+   * mobilité (quelle que soit leur durée).
    */
   sessions: ExerciseSession[];
   samples: Sample[];
@@ -69,7 +69,8 @@ export function findGaps(input: SuggestionInputs, settings: Settings = SETTINGS)
   }
 
   const days = windowDays(input.today, s.mobilityWindowDays, input.periods, settings);
-  const mobility = sessionsOnly(input.sessions, settings).some((x) => s.mobilityTypes.includes(x.exerciseType) && inWindow(x, days));
+  // Mobilité, yoga, étirements : comptent quelle que soit leur durée (décision du 1er décembre 2026).
+  const mobility = input.sessions.some((x) => s.mobilityTypes.includes(x.exerciseType) && inWindow(x, days));
   if (!mobility) {
     gaps.push({ gap: 'mobility', reason: `Aucune séance de mobilité, yoga ou étirements depuis ${Math.round(s.mobilityWindowDays / 7)} semaines.` });
   }

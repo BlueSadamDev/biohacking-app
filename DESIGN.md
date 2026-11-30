@@ -428,6 +428,45 @@ En-tête en mots : « Effet marqué | net | léger », suivi de « qui t'aide »
   estimées » (28 jours) et, pendant 2 semaines, « Charge de la semaine : ancien et nouveau calcul ».
   Dates et comptages seulement, même présentation que les autres cartes de cet écran.
 
+## Écrans du lot 5b
+
+### Alertes
+- Deux groupes : « Aujourd'hui », puis « Ces 7 derniers jours ». Une alerte
+  qui persiste reste visible tant qu'elle est active.
+- Sur chaque carte, sous l'action : les trois choix d'avis, en pastilles
+  discrètes (« Utile », « Pas utile », « Fausse alerte ») ; le choix fait
+  reste en surbrillance.
+- En bas de l'écran : une ligne « Historique · N alertes » avec un chevron.
+- Une alerte passe en historique après 7 jours, ou dès l'avis « Fausse
+  alerte ».
+
+### Historique des alertes
+- Groupé par mois, du plus récent au plus ancien, avec le filtre par thème.
+- Cartes compactes : niveau et thème, date, titre, avis donné. Toucher une
+  carte la déplie (constat, cause, action).
+- Chargement mois par mois en descendant.
+
+### Coach : bilan
+- La carte du bilan affiche sous son titre « Rédigé le [jour] à [heure] ».
+  Un bilan à la demande en cours de semaine porte la mention « provisoire ».
+- Si des données sont arrivées depuis : une ligne info « De nouvelles
+  données sont arrivées depuis ce bilan ».
+- Un bouton secondaire « Relancer le bilan ». Pendant la rédaction : le
+  texte apparaît au fil de l'eau, avec « Arrêter », comme aujourd'hui.
+- Sous la carte : « Bilans précédents » avec un chevron.
+
+### Bilans précédents
+- Une ligne par semaine (« Semaine du 16 au 22 novembre »), le bilan du
+  dimanche d'abord ; un bilan à la demande de la même semaine apparaît en
+  dessous, marqué « à la demande ».
+- Ouvrir un bilan : lecture seule, chiffres utilisés repliables.
+
+### Coach : conversation
+- Affiche les échanges du jour, ou les 5 derniers s'il n'y en a pas
+  aujourd'hui.
+- Au-dessus : « Conversations précédentes » avec un chevron, qui ouvre les
+  échanges groupés par jour, en lecture seule.
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.

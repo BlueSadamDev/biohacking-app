@@ -99,7 +99,7 @@ it('sans jeton : jeton demandé avant la lecture par période, puis réconciliat
   expect(mockDb.saved.get('HeartRateVariabilityRmssd')).toBe('neuf');
 });
 
-it('avec un jeton : seulement les modifications (ajouts, suppressions), sur plusieurs pages', async () => {
+it('avec un jeton : les modifications (ajouts, suppressions, sur plusieurs pages), puis toujours la relecture des derniers jours', async () => {
   mockDb.tokens.set('HeartRateVariabilityRmssd', 'j1');
   mockHc.changes = [
     { upsertionChanges: [{ record: hrv('b', 1) }], deletionChanges: [], nextChangesToken: 'j2', changesTokenExpired: false, hasMore: true },
@@ -107,7 +107,7 @@ it('avec un jeton : seulement les modifications (ajouts, suppressions), sur plus
   ];
   const [report] = await sync();
   expect(report.count).toBe(2);
-  expect(mockHc.calls).toEqual(['changes:j1', 'changes:j2']); // aucune lecture par période
+  expect(mockHc.calls).toEqual(['changes:j1', 'changes:j2', 'période']);
   expect(mockDb.upserts).toEqual([{ table: 'hc_hrv', ids: ['b'] }]);
   expect(mockDb.deletes).toEqual([{ table: 'hc_hrv', ids: ['c'] }]);
   expect(mockDb.saved.get('HeartRateVariabilityRmssd')).toBe('j3');
@@ -159,4 +159,15 @@ describe('rattrapage de l’historique', () => {
       oldest: [{ label: 'HRV (rMSSD)', origin: 'zepp', oldest: 42 }],
     });
   });
+});
+
+it('une nuit absente du suivi des modifications est quand même récupérée par la relecture (30 novembre)', async () => {
+  mockDb.tokens.set('HeartRateVariabilityRmssd', 'j1');
+  mockHc.changes = [
+    { upsertionChanges: [], deletionChanges: [], nextChangesToken: 'j2', changesTokenExpired: false, hasMore: false },
+  ];
+  mockHc.records = [hrv('nuit-oubliée', 1_500_000)];
+  await sync();
+  expect(mockDb.upserts).toEqual([{ table: 'hc_hrv', ids: ['nuit-oubliée'] }]);
+  expect(mockDb.saved.get('HeartRateVariabilityRmssd')).toBe('j2');
 });

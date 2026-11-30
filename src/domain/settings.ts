@@ -540,8 +540,10 @@ export const SETTINGS = {
      */
     questions: {
       maxLength: 200,
-      /** Échanges affichés dans la conversation (les plus récents). */
+      /** Échanges lus pour l'onglet Coach (les plus récents) ; au plus ceux du jour y sont affichés. */
       historyShown: 20,
+      /** Lot 5b : sans échange aujourd'hui, les N derniers sont affichés (les autres : « Conversations précédentes »). */
+      fallbackShown: 5,
       maxSuggestions: 3,
       bySection: {
         load: 'Ma charge d’entraînement est-elle trop élevée ?',

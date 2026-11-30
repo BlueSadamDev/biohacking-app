@@ -3,6 +3,24 @@
 
 export const COACH = {
   weeklyFailed: 'Le bilan de la semaine n’a pas pu être rédigé. Il sera réessayé à ta prochaine visite.',
+  /** Bilans (lot 5b, étape 3). */
+  writtenAt: (day: string, time: string) => `Rédigé le ${day} à ${time}`,
+  provisional: 'provisoire',
+  newData: 'De nouvelles données sont arrivées depuis ce bilan.',
+  relaunch: 'Relancer le bilan',
+  relaunchFailed: 'Le bilan n’a pas pu être rédigé. Réessaie dans un instant.',
+  writingWeek: 'Rédaction de ton bilan de la semaine…',
+  writingOnDemand: 'Rédaction de ton bilan des 7 derniers jours…',
+  previousReviews: 'Bilans précédents',
+  noReview: 'Aucun bilan pour l’instant. Le premier arrivera dimanche.',
+  onDemand: 'à la demande',
+  sundayReview: 'Bilan du dimanche',
+  reviewTitle: 'Bilan',
+  reviewMissing: 'Ce bilan n’existe plus.',
+  /** Conversation (lot 5b, étape 3). */
+  previousConversations: 'Conversations précédentes',
+  noConversation: 'Aucune conversation pour l’instant.',
+  stoppedAnswer: 'Réponse arrêtée.',
 } as const;
 
 export const COACH_MODEL = {

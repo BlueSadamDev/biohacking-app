@@ -3,6 +3,7 @@
 
 import type { CoachContext } from './coachContext';
 import { focusSections } from './coachPrompt';
+import { dayKey } from './dates';
 import { SETTINGS, type Settings } from './settings';
 import { weekStatus } from './weeklyReview';
 
@@ -50,7 +51,22 @@ export function normalizeQuestion(text: string, settings: Settings = SETTINGS): 
   return clean.slice(0, settings.coach.questions.maxLength);
 }
 
-/** Échanges à afficher : les plus récents, dans l'ordre chronologique. */
-export function visibleExchanges(all: CoachExchange[], settings: Settings = SETTINGS): CoachExchange[] {
-  return [...all].sort((a, b) => a.createdMs - b.createdMs).slice(-settings.coach.questions.historyShown);
+/**
+ * Échanges affichés dans l'onglet Coach (lot 5b), dans l'ordre chronologique : ceux du jour `today`, ou,
+ * s'il n'y en a pas aujourd'hui, les `fallbackShown` derniers. Les autres sont dans « Conversations
+ * précédentes ».
+ */
+export function visibleExchanges(all: CoachExchange[], today: string, settings: Settings = SETTINGS): CoachExchange[] {
+  const sorted = [...all].sort((a, b) => a.createdMs - b.createdMs);
+  const ofToday = sorted.filter((e) => dayKey(e.createdMs) === today);
+  return ofToday.length ? ofToday : sorted.slice(-settings.coach.questions.fallbackShown);
+}
+
+/** « Conversations précédentes » : échanges groupés par jour, du jour le plus récent au plus ancien. */
+export function exchangesByDay(all: readonly CoachExchange[]): { day: string; exchanges: CoachExchange[] }[] {
+  const days = new Map<string, CoachExchange[]>();
+  for (const e of [...all].sort((a, b) => a.createdMs - b.createdMs)) {
+    days.set(dayKey(e.createdMs), [...(days.get(dayKey(e.createdMs)) ?? []), e]);
+  }
+  return [...days.entries()].sort(([a], [b]) => b.localeCompare(a)).map(([day, exchanges]) => ({ day, exchanges }));
 }

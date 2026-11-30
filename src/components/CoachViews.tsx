@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { explain, type ExplainJob } from '@/coach/explainService';
 import type { CoachTask } from '@/domain/coachPrompt';
 import type { CoachOutcome } from '@/domain/coachRun';
+import { COACH } from '@/domain/texts/coach';
 import { joinList } from '@/domain/texts/common';
 import type { WeeklyReview } from '@/domain/weeklyReview';
 
@@ -228,7 +229,14 @@ export function PrivacyBadge({ onPress }: { onPress: () => void }) {
 }
 
 /** Carte « Bilan de la semaine ». */
-export function WeeklyReviewCard({ review }: { review: WeeklyReview }) {
+/**
+ * Carte du bilan. Lot 5b : sous le titre, « Rédigé le [jour] à [heure] » (« · provisoire » pour un bilan
+ * à la demande) ; `newData` : une ligne info quand des données sont arrivées depuis.
+ */
+export function WeeklyReviewCard({ review, newData = false }: { review: WeeklyReview; newData?: boolean }) {
+  const written = new Date(review.createdMs);
+  const day = written.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const time = `${String(written.getHours()).padStart(2, '0')}:${String(written.getMinutes()).padStart(2, '0')}`;
   return (
     <View style={styles.card}>
       <View style={styles.head}>
@@ -237,6 +245,11 @@ export function WeeklyReviewCard({ review }: { review: WeeklyReview }) {
           {formatShortDate(review.weekStart)} – {formatShortDate(review.weekEnd)}
         </AppText>
       </View>
+      <AppText variant="small">
+        {COACH.writtenAt(day, time)}
+        {review.kind === 'on-demand' ? ` · ${COACH.provisional}` : ''}
+      </AppText>
+      {newData && <AppText style={styles.newData}>{COACH.newData}</AppText>}
       <AppText style={styles.synthesis}>{review.synthesis}</AppText>
       {review.worked.length > 0 && <Line label="Ce qui a marché" color={colors.good} text={`${joinList(review.worked)}.`} />}
       {review.stuck.length > 0 && <Line label="Ce qui coince" color={colors.mid} text={`${joinList(review.stuck)}.`} />}
@@ -264,6 +277,7 @@ function Line({ label, color, text }: { label: string; color: string; text: stri
 }
 
 const styles = StyleSheet.create({
+  newData: { fontFamily: fonts.body500, fontSize: 13, color: colors.infoText },
   why: { minHeight: TOUCH, justifyContent: 'center', alignSelf: 'flex-start' },
   whyText: { fontFamily: fonts.body600, fontSize: 13, color: colors.infoText },
   bubble: {

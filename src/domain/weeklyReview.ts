@@ -28,6 +28,11 @@ export type WeeklyReview = {
   /** 'model' : synthèse et actions écrites par le modèle (contrôlées) ; 'app' : repli de l'app. */
   source: 'model' | 'app';
   createdMs: number;
+  /**
+   * Lot 5b : 'week' : bilan du dimanche (référence) ; 'on-demand' : « Relancer le bilan », sur les 7 jours
+   * jusqu'au moment de la rédaction (weekStart / weekEnd = période couverte), provisoire.
+   */
+  kind?: 'week' | 'on-demand';
 };
 
 /** Semaine à faire : la semaine en cours le dimanche, sinon la dernière semaine terminée. */
@@ -193,6 +198,7 @@ export async function runWeeklyReview(
       facts: weeklyFacts(context, [...stuck, ...worked]),
       source: usable ? 'model' : 'app',
       createdMs: nowMs,
+      kind: 'week',
     },
   };
 }

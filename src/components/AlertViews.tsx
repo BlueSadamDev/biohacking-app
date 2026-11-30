@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { plainText } from '@/domain/texts/markup';
 
 import { AppText } from './AppText';
+import { ChevronRow } from './Buttons';
 import { RichText } from './RichText';
 import { WhyLink } from './CoachViews';
 import { formatShortDate } from './format';
@@ -174,25 +175,11 @@ export function AlertCompactCard({ alert, onFeedback }: { alert: StoredAlert; on
 
 /** Ligne « Historique · N alertes » avec un chevron (bas de l'écran Alertes). */
 export function HistoryLink({ count, onPress }: { count: number; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.historyLink, pressed && { opacity: 0.7 }]}>
-      <AppText style={[styles.todayTitle, styles.flex]}>{ALERT_UI.historyLink(count)}</AppText>
-      <ChevronIcon size={20} color={colors.textMuted} />
-    </Pressable>
-  );
+  return <ChevronRow label={ALERT_UI.historyLink(count)} onPress={onPress} />;
 }
 
 const styles = StyleSheet.create({
   compactHead: { gap: 4 },
-  historyLink: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.tile,
-    minHeight: 52,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
   round: {
     width: TOUCH,
     height: TOUCH,

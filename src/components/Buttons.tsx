@@ -1,8 +1,9 @@
 // Boutons : principal, secondaire et rond (44 × 44).
 
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from './AppText';
+import { ChevronIcon } from './Icons';
 import { colors, fonts, radius, TOUCH } from './theme';
 
 type ButtonProps = {
@@ -94,4 +95,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+});
+
+/** Ligne cliquable avec un chevron (lot 5b) : « Historique · N alertes », « Bilans précédents »… */
+export function ChevronRow({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [rowStyles.row, pressed && { opacity: 0.7 }]}>
+      <View style={rowStyles.flex}>
+        <AppText style={rowStyles.text}>{label}</AppText>
+      </View>
+      <ChevronIcon size={20} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
+const rowStyles = StyleSheet.create({
+  row: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.tile,
+    minHeight: 52,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  flex: { flex: 1 },
+  text: { fontFamily: fonts.body600, fontSize: 14, color: colors.text },
 });

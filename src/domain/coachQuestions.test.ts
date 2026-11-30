@@ -1,7 +1,7 @@
 import { coachInputs } from './__fixtures__/coach';
 import { buildCoachContext } from './coachContext';
 import { appAnswer, focusSections } from './coachPrompt';
-import { normalizeQuestion, suggestedQuestions, visibleExchanges, type CoachExchange } from './coachQuestions';
+import { exchangesByDay, normalizeQuestion, suggestedQuestions, visibleExchanges, type CoachExchange } from './coachQuestions';
 import { SETTINGS } from './settings';
 
 describe('questions libres du coach', () => {
@@ -93,12 +93,26 @@ describe('questions libres du coach', () => {
     expect(normalizeQuestion('a'.repeat(500))).toHaveLength(SETTINGS.coach.questions.maxLength);
   });
 
-  it('affiche les échanges les plus récents, du plus ancien au plus récent', () => {
-    const ex = (i: number): CoachExchange => ({ id: `q${i}`, createdMs: i, question: `Q${i}`, answer: 'R', facts: [], kind: 'answer' });
-    const all = Array.from({ length: 25 }, (_, i) => ex(25 - i));
-    const shown = visibleExchanges(all);
-    expect(shown).toHaveLength(SETTINGS.coach.questions.historyShown);
-    expect(shown[0].id).toBe('q6');
-    expect(shown[shown.length - 1].id).toBe('q25');
+  const at = (day: number, hour: number) => new Date(2026, 11, day, hour).getTime();
+  const ex = (id: string, createdMs: number): CoachExchange => ({ id, createdMs, question: id, answer: 'R', facts: [], kind: 'answer' });
+
+  it('affiche les échanges du jour, du plus ancien au plus récent (lot 5b)', () => {
+    const all = [ex('aujourdhui-2', at(2, 18)), ex('hier', at(1, 9)), ex('aujourdhui-1', at(2, 8))];
+    expect(visibleExchanges(all, '2026-12-02').map((e) => e.id)).toEqual(['aujourdhui-1', 'aujourdhui-2']);
+  });
+
+  it('sans échange aujourd’hui, les 5 derniers', () => {
+    const all = Array.from({ length: 8 }, (_, i) => ex(`q${i}`, at(1, i + 8)));
+    const shown = visibleExchanges(all, '2026-12-02');
+    expect(shown).toHaveLength(SETTINGS.coach.questions.fallbackShown);
+    expect(shown.map((e) => e.id)).toEqual(['q3', 'q4', 'q5', 'q6', 'q7']);
+  });
+
+  it('conversations précédentes : groupées par jour, le plus récent d’abord', () => {
+    const groups = exchangesByDay([ex('a', at(1, 9)), ex('b', at(2, 9)), ex('c', at(1, 20))]);
+    expect(groups.map((g) => [g.day, g.exchanges.map((e) => e.id)])).toEqual([
+      ['2026-12-02', ['b']],
+      ['2026-12-01', ['a', 'c']],
+    ]);
   });
 });

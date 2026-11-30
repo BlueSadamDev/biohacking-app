@@ -274,6 +274,26 @@ const MIGRATIONS: string[] = [
       stuck_json, facts_json, source, created_ms
     FROM coach_weekly;
   `,
+  // 13 – Lot 5b (étape 4) : analyses calculées en silence (une fois par jour, résultats en JSON) et
+  // historique des découvertes (une ligne par lien et par jour). Ajouts seulement.
+  `
+  CREATE TABLE analysis_run (
+    day TEXT PRIMARY KEY NOT NULL,
+    computed_ms INTEGER NOT NULL,
+    results_json TEXT NOT NULL
+  );
+  CREATE TABLE discovery (
+    key TEXT NOT NULL,
+    day TEXT NOT NULL,
+    estimate REAL,
+    low REAL,
+    high REAL,
+    certainty TEXT,
+    status TEXT NOT NULL,
+    strong_streak INTEGER NOT NULL,
+    PRIMARY KEY (key, day)
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

@@ -186,6 +186,14 @@ Ces règles servent au suivi personnel et ne remplacent pas un avis médical. L'
 
 **Avis sur les alertes** (lot 5b) : chaque alerte peut recevoir un avis « Utile », « Pas utile » ou « Fausse alerte », modifiable, enregistré, exporté et effacé avec les données. Aucun ajustement automatique de seuil avant le lot 5c.
 
+**Moteur statistique** (lot 5b, étape 4 ; calculé en silence, visible seulement dans « Contrôle des données » jusqu'au lot 5c) :
+
+- Six analyses, liste fermée : forme / fatigue (L1, après 60 jours de VFC et de charge fiables), calories de maintien (L12), validation du score (L16), alcool et caféine à conditions égales (L4, L5 ; heure du coucher, charge du jour, veille de jour libre), repas tardif (L10), séance intense finie moins d'une heure avant le coucher (L3 ; « intense » : FC moyenne d'au moins 70 % de la FC max, décision du 1er décembre 2026).
+- Chaque estimation part de la valeur de départ de docs/PREUVES.md, corrigée par mes données (mise à jour bayésienne) ; la valeur de départ ne pèse jamais plus que 10 jours de données (décision du 1er décembre 2026). Fourchette à 95 % (bootstrap par blocs de 7 jours), certitude en mots (faible, moyenne, forte), garde-fou de plausibilité (un sens contraire à une preuve forte demande deux fois plus de jours, mention « inattendu »).
+- Calcul au plus une fois par jour, après la première synchro du matin, enregistré en base ; historique des découvertes (observé, probable, confirmé après 14 jours de certitude forte, disparu).
+
+**Liens observés, corrections du lot 5b** (affichage inchangé) : liste fermée du référentiel (seuls les liens de docs/PREUVES.md sont testés : le lien pas → sommeil et les comportements sans fiche ne le sont plus ; comportements testés : alcool, caféine, écran, repas tardif) ; écart de chaque nuit à la moyenne des 30 nuits précédentes au lieu de la valeur brute ; plus de paire « comportement → score » ; correction de Benjamini–Hochberg (taux de fausses découvertes de 10 %, p-value par test de permutation) sur l'ensemble des paires testées ; séance du soir redéfinie en « séance intense finie moins d'une heure avant le coucher ». Une carte temporaire de « Contrôle des données » montre les liens avant et après ces corrections.
+
 **Comportements (F8) dans les liens observés** :
 
 - Chaque comportement affiché devient trois paires : comportement du jour J → HRV de la nuit suivante (celle qui porte la date J+1), durée du sommeil de cette nuit, score de récupération de J+1.

@@ -432,6 +432,8 @@ export const SETTINGS = {
     unexpectedFactor: 2,
     /** Historique des découvertes : « confirmé » après N jours d'affilée avec une certitude forte. */
     confirmedAfterDays: 14,
+    /** Calcul du jour : après l'arrivée de la nuit, ou à partir de N heures si la nuit manque. */
+    runWithoutNightHour: 12,
   },
 
   correlations: {

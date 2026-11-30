@@ -136,3 +136,21 @@ maybe('migration 12 (lot 5b, bilans du coach)', () => {
     expect(db.prepare('SELECT COUNT(*) AS n FROM coach_weekly').all()).toEqual([{ n: 1 }]);
   });
 });
+
+maybe('migration 13 (lot 5b, analyses et découvertes)', () => {
+  it('crée les tables des analyses et des découvertes, vides ; une découverte par lien et par jour', () => {
+    const db = new DatabaseSync!(':memory:');
+    for (const sql of SCHEMA_MIGRATIONS.slice(0, 13)) db.exec(sql);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM analysis_run').all()).toEqual([{ n: 0 }]);
+    const insert = db.prepare(
+      `INSERT OR REPLACE INTO discovery (key, day, estimate, low, high, certainty, status, strong_streak) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    insert.run('a:x', '2026-12-01', -6, -10, -2, 'moyenne', 'probable', 0);
+    insert.run('a:x', '2026-12-01', -7, -11, -3, 'forte', 'probable', 1);
+    insert.run('a:x', '2026-12-02', null, null, null, null, 'disappeared', 0);
+    expect(db.prepare('SELECT day, status FROM discovery ORDER BY day').all()).toEqual([
+      { day: '2026-12-01', status: 'probable' },
+      { day: '2026-12-02', status: 'disappeared' },
+    ]);
+  });
+});

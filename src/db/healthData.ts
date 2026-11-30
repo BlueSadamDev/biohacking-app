@@ -342,10 +342,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * Valeurs par nuit des `days` derniers jours.
  * 160 jours par défaut : 90 jours de graphique + 60 jours de norme + marge.
  */
-export function loadNights(days = 160): Promise<NightValue[]> {
+export async function loadNights(days = 160): Promise<NightValue[]> {
   // Lot 5b : un seul calcul tant que la base n'a pas changé, partagé par l'accueil, les alertes, la
   // notification du matin et les autres écrans (auparavant : un calcul par usage, 6 par synchro).
-  const key = `${days}|${dayKey(new Date())}|${nightsVersion}`;
+  // La clé suit aussi l'heure de la dernière synchro enregistrée en base : une synchro faite par la tâche
+  // de fond dans un autre moteur JavaScript (qui ne partage pas ce calcul) le renouvelle quand même.
+  const key = `${days}|${dayKey(new Date())}|${nightsVersion}|${await lastSyncStamp()}`;
   if (nightsCache?.key !== key) {
     const version = nightsVersion;
     const promise = computeNightsFromDb(days);
@@ -355,6 +357,13 @@ export function loadNights(days = 160): Promise<NightValue[]> {
     });
   }
   return nightsCache.promise;
+}
+
+/** Heure de la dernière synchro enregistrée en base, tous types et tous moteurs confondus (0 sans synchro). */
+async function lastSyncStamp(): Promise<number> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ s: number | null }>('SELECT MAX(last_sync_ms) AS s FROM sync_state');
+  return row?.s ?? 0;
 }
 
 async function computeNightsFromDb(days: number): Promise<NightValue[]> {

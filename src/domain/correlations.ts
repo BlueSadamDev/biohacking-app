@@ -9,6 +9,14 @@
 // - Sens : « favorable » si la situation étudiée donne un meilleur résultat que la référence
 //   (HRV plus haute, sommeil plus long, récupération plus haute).
 // Un lien observé n'est pas une preuve de cause : l'écran le rappelle.
+//
+// Lot 5b (étape 4), corrections de calcul (affichage inchangé) :
+// - liste fermée du référentiel (docs/PREUVES.md) : seuls les liens qui y figurent sont testés ;
+// - on compare l'écart de chaque nuit à ma norme glissante (30 nuits précédentes), pas la valeur brute ;
+// - plus de paires « comportement → score » (elles refont en partie « comportement → HRV ») ;
+// - correction de Benjamini–Hochberg sur l'ensemble des paires testées (p-value par permutation) ;
+// - séance du soir : « séance intense finie moins d'une heure avant le coucher » (L3).
+// L'ancien calcul reste disponible (`legacy`) pour la carte de comparaison de Contrôle des données.
 
 import { bedtimeMinutes } from './alerts';
 import type { DailyWeight } from './daily';
@@ -20,11 +28,14 @@ import { behaviorStatus, type Behavior, type BehaviorLog } from './journal';
 import { isTaggedDay, withoutTaggedNights, type Period } from './periods';
 import { averageWeight, proteinTargetGrams } from './profile';
 import { computeRecovery } from './recovery';
+import { lateIntenseSession } from './analyses';
 import { SETTINGS, type Settings } from './settings';
+import { benjaminiHochberg, permutationTest } from './stats';
 import { behaviorPhrase } from './texts/journal';
 import { LINK_TEXT } from './texts/links';
 
-export type Observation = { date: string; study: boolean; value: number };
+/** `value` : valeur comparée (écart à la norme, lot 5b) ; `raw` : valeur brute, pour l'affichage. */
+export type Observation = { date: string; study: boolean; value: number; raw?: number };
 export type ValueKind = 'ms' | 'minutes' | 'score';
 
 export type CorrelationInputs = {
@@ -41,11 +52,15 @@ export type CorrelationInputs = {
   /** Comportements affichés du journal (lot 5a) : chacun devient 3 paires testées. */
   behaviors?: readonly Pick<Behavior, 'id' | 'name' | 'phrase'>[];
   behaviorLog?: BehaviorLog;
+  /** Fins des activités intenses (lot 5b, L3) ; null : FC max inconnue. */
+  intenseEnds?: readonly number[] | null;
   today: string;
 };
 
 type Context = CorrelationInputs & {
   settings: Settings;
+  /** Ancien calcul (avant le lot 5b), pour la comparaison. */
+  legacy: boolean;
   nightByDate: Map<string, NightValue>;
   /** Jours de la période (du plus ancien à aujourd'hui). */
   days: string[];
@@ -53,9 +68,15 @@ type Context = CorrelationInputs & {
 
 type PairResult = { observations: Observation[]; studyLabel: string; refLabel: string; detail?: string };
 
+type Metric = 'hrv' | 'sleep' | 'score';
+
 type Pair = {
   id: string;
   kind: ValueKind;
+  /** Résultat mesuré et nuit concernée (date de l'observation + `offset`), pour l'écart à la norme. */
+  outcome: { metric: Metric; offset: 0 | 1 };
+  /** Hors du référentiel (docs/PREUVES.md) : testé seulement par l'ancien calcul. */
+  legacyOnly?: boolean;
   observe: (ctx: Context) => PairResult;
   /** Phrase : `higher` = la situation étudiée donne un résultat plus haut. */
   sentence: (higher: boolean, pct: number, detail?: string) => string;
@@ -83,24 +104,39 @@ export const PAIRS: readonly Pair[] = [
   {
     id: 'late-session-hrv',
     kind: 'ms',
+    outcome: { metric: 'hrv', offset: 1 },
     observe: (ctx) => {
-      const hour = ctx.settings.correlations.lateSessionHour;
       const observations: Observation[] = [];
-      for (const day of ctx.days) {
-        const sessions = ctx.sessions.filter((s) => dayKey(s.start) === day);
-        const hrv = ctx.nightByDate.get(addDays(day, 1))?.hrvMs;
-        if (sessions.length === 0 || hrv == null) continue;
-        observations.push({ date: day, study: sessions.some((s) => new Date(s.start).getHours() >= hour), value: hrv });
+      if (ctx.legacy) {
+        const hour = ctx.settings.correlations.lateSessionHour;
+        for (const day of ctx.days) {
+          const sessions = ctx.sessions.filter((s) => dayKey(s.start) === day);
+          const hrv = ctx.nightByDate.get(addDays(day, 1))?.hrvMs;
+          if (sessions.length === 0 || hrv == null) continue;
+          observations.push({ date: day, study: sessions.some((s) => new Date(s.start).getHours() >= hour), value: hrv });
+        }
+        return { observations, studyLabel: `Séance après ${hour} h`, refLabel: `Séance avant ${hour} h` };
       }
-      return { observations, studyLabel: `Séance après ${hour} h`, refLabel: `Séance avant ${hour} h` };
+      // Lot 5b (L3) : séance intense finie moins d'une heure avant le coucher, comparée aux autres jours de séance.
+      if (!ctx.intenseEnds) return { observations, studyLabel: '', refLabel: '' };
+      for (const day of ctx.days) {
+        const night = ctx.nightByDate.get(addDays(day, 1));
+        if (!night || night.hrvMs == null || !ctx.sessions.some((s) => dayKey(s.start) === day)) continue;
+        observations.push({ date: day, study: lateIntenseSession(ctx.intenseEnds, night.sleep.start, ctx.settings), value: night.hrvMs });
+      }
+      return { observations, studyLabel: 'Séance intense tardive', refLabel: 'Autres jours de séance', detail: 'intense' };
     },
-    sentence: (higher, pct) => LINK_TEXT.lateSessionHrv(SETTINGS.correlations.lateSessionHour, higher, pct),
+    sentence: (higher, pct, detail) =>
+      detail === 'intense'
+        ? LINK_TEXT.lateIntenseHrv(higher, pct)
+        : LINK_TEXT.lateSessionHrv(SETTINGS.correlations.lateSessionHour, higher, pct),
     action: (fav) =>
-      fav ? 'Tes séances du soir ne pèsent pas sur ta nuit : garde ce rythme.' : 'Quand c’est possible, place tes séances intenses avant 20 h.',
+      fav ? 'Tes séances du soir ne pèsent pas sur ta nuit : garde ce rythme.' : 'Quand c’est possible, termine tes séances intenses plus tôt dans la soirée.',
   },
   {
     id: 'bedtime-sleep',
     kind: 'minutes',
+    outcome: { metric: 'sleep', offset: 0 },
     observe: (ctx) => {
       const nights = ctx.days.map((d) => ctx.nightByDate.get(d)).filter((n): n is NightValue => !!n);
       if (nights.length === 0) return { observations: [], studyLabel: '', refLabel: '' };
@@ -119,6 +155,7 @@ export const PAIRS: readonly Pair[] = [
   {
     id: 'protein-recovery',
     kind: 'score',
+    outcome: { metric: 'score', offset: 1 },
     observe: (ctx) => {
       const observations: Observation[] = [];
       for (const day of ctx.days) {
@@ -139,6 +176,7 @@ export const PAIRS: readonly Pair[] = [
   {
     id: 'load-hrv',
     kind: 'ms',
+    outcome: { metric: 'hrv', offset: 0 },
     observe: (ctx) => {
       if (!ctx.dailyLoad) return { observations: [], studyLabel: '', refLabel: '' };
       const rows = ctx.days
@@ -159,6 +197,9 @@ export const PAIRS: readonly Pair[] = [
   {
     id: 'steps-sleep',
     kind: 'minutes',
+    outcome: { metric: 'sleep', offset: 1 },
+    // Pas → sommeil : absent du référentiel des preuves (lot 5b) ; gardé pour la comparaison seulement.
+    legacyOnly: true,
     observe: (ctx) => {
       const rows = ctx.days
         .map((day) => ({ day, steps: ctx.steps.get(day), sleep: ctx.nightByDate.get(addDays(day, 1))?.asleepMinutes }))
@@ -204,6 +245,9 @@ export function behaviorPairs(behaviors: readonly Pick<Behavior, 'id' | 'name' |
       (o): Pair => ({
         id: `behavior:${b.id}:${o.key}`,
         kind: o.kind,
+        outcome: { metric: o.key, offset: 1 },
+        // Lot 5b : plus de paire « comportement → score » (elle refait en partie « comportement → HRV »).
+        legacyOnly: o.key === 'score',
         strict: true,
         observe: (ctx) => {
           const log = ctx.behaviorLog ?? new Map();
@@ -291,7 +335,8 @@ export function isRegular(
   });
 }
 
-export type PairStatus = 'shown' | 'not-enough-days' | 'too-weak' | 'irregular';
+/** 'not-significant' (lot 5b) : lien retenu d'abord, mais écarté par la correction de Benjamini–Hochberg. */
+export type PairStatus = 'shown' | 'not-enough-days' | 'too-weak' | 'irregular' | 'not-significant';
 
 /** Évalue une paire à partir de ses observations ; renvoie le lien s'il est affichable, sinon la raison. */
 export function evaluatePair(
@@ -313,8 +358,10 @@ export function evaluatePair(
   const perHalf = pair.strict ? c.behaviorMinPerGroupPerHalf : c.minPerGroupPerHalf;
   if (!isRegular(result.observations, Math.sign(effect), settings, perHalf)) return { status: 'irregular', link: null };
 
-  const ms = mean(study);
-  const mr = mean(reference);
+  // Affichage inchangé : moyennes des valeurs brutes (les calculs ci-dessus portent sur l'écart à la norme).
+  const rawOf = (o: Observation) => o.raw ?? o.value;
+  const ms = mean(result.observations.filter((o) => o.study).map(rawOf));
+  const mr = mean(result.observations.filter((o) => !o.study).map(rawOf));
   const higher = ms > mr;
   const pct = mr === 0 ? 0 : Math.round((Math.abs(ms - mr) / Math.abs(mr)) * 100);
   return {
@@ -341,9 +388,39 @@ export type CorrelationReport = {
   statuses: Record<string, PairStatus>;
 };
 
-/** Teste toutes les paires sur les 90 derniers jours. */
-export function findLinks(input: CorrelationInputs, settings: Settings = SETTINGS): CorrelationReport {
+/** Petit nombre tiré du nom d'une paire : graine fixe du test de permutation. */
+function seedOf(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/**
+ * Norme glissante de chaque nuit (lot 5b) : moyenne des `normDays` nuits précédentes (au moins
+ * `normMinNights`), pour la HRV et la durée du sommeil.
+ */
+function nightNorms(nights: readonly NightValue[], settings: Settings): Record<'hrv' | 'sleep', Map<string, number>> {
   const c = settings.correlations;
+  const sorted = [...nights].sort((a, b) => a.date.localeCompare(b.date));
+  const result = { hrv: new Map<string, number>(), sleep: new Map<string, number>() };
+  for (const night of sorted) {
+    const from = addDays(night.date, -c.normDays);
+    const previous = sorted.filter((n) => n.date >= from && n.date < night.date);
+    const hrv = previous.map((n) => n.hrvMs).filter((v): v is number => v !== null);
+    const sleep = previous.map((n) => n.asleepMinutes);
+    if (hrv.length >= c.normMinNights) result.hrv.set(night.date, mean(hrv));
+    if (sleep.length >= c.normMinNights) result.sleep.set(night.date, mean(sleep));
+  }
+  return result;
+}
+
+/**
+ * Teste toutes les paires sur les 90 derniers jours. `legacy` : ancien calcul (avant le lot 5b : valeurs
+ * brutes, toutes les paires, pas de correction des tests multiples), gardé pour la comparaison.
+ */
+export function findLinks(input: CorrelationInputs, settings: Settings = SETTINGS, options: { legacy?: boolean } = {}): CorrelationReport {
+  const c = settings.correlations;
+  const legacy = options.legacy ?? false;
   const periods = input.periods ?? [];
   // Jours étiquetés retirés avant tout calcul : ni comme jour J, ni comme nuit suivante.
   const nights = withoutTaggedNights(input.nights, periods);
@@ -351,18 +428,48 @@ export function findLinks(input: CorrelationInputs, settings: Settings = SETTING
     ...input,
     nights,
     settings,
+    legacy,
     nightByDate: new Map(nights.map((n) => [n.date, n])),
     days: Array.from({ length: c.windowDays }, (_, i) => addDays(input.today, -(c.windowDays - 1 - i))).filter(
       (day) => !isTaggedDay(day, periods),
     ),
   };
+  // Liste fermée du référentiel : seuls les comportements qui ont une fiche dans docs/PREUVES.md.
+  const behaviors = legacy ? (input.behaviors ?? []) : (input.behaviors ?? []).filter((b) => c.evidenceBehaviors.includes(b.id));
+  const pairs = [...PAIRS, ...behaviorPairs(behaviors)].filter((p) => legacy || !p.legacyOnly);
+  const norms = legacy ? null : nightNorms(nights, settings);
+
   const statuses: Record<string, PairStatus> = {};
-  const links: Link[] = [];
-  for (const pair of [...PAIRS, ...behaviorPairs(input.behaviors ?? [])]) {
-    const { status, link } = evaluatePair(pair, pair.observe(ctx), settings);
+  const tested: { pair: Pair; link: Link | null; p: number }[] = [];
+  for (const pair of pairs) {
+    let result = pair.observe(ctx);
+    // Écart à la norme glissante (HRV, sommeil) ; une nuit sans norme est écartée.
+    const metric = pair.outcome.metric;
+    if (norms && metric !== 'score') {
+      const observations = result.observations.flatMap((o) => {
+        const norm = norms[metric].get(addDays(o.date, pair.outcome.offset));
+        return norm === undefined ? [] : [{ ...o, raw: o.value, value: o.value - norm }];
+      });
+      result = { ...result, observations };
+    }
+    const { status, link } = evaluatePair(pair, result, settings);
     statuses[pair.id] = status;
-    if (link) links.push(link);
+    if (legacy || status === 'not-enough-days') {
+      if (link) tested.push({ pair, link, p: 0 });
+      continue;
+    }
+    const study = result.observations.filter((o) => o.study).map((o) => o.value);
+    const reference = result.observations.filter((o) => !o.study).map((o) => o.value);
+    tested.push({ pair, link, p: permutationTest(study, reference, { permutations: c.permutations, seed: seedOf(pair.id) }) });
   }
+  // Correction de Benjamini–Hochberg sur l'ensemble des paires testées (lot 5b).
+  const keep = legacy ? tested.map(() => true) : benjaminiHochberg(tested.map((t) => t.p), c.fdrQ);
+  const links: Link[] = [];
+  tested.forEach((t, i) => {
+    if (!t.link) return;
+    if (keep[i]) links.push(t.link);
+    else statuses[t.pair.id] = 'not-significant';
+  });
   links.sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect));
   return { links: links.slice(0, c.maxShown), statuses };
 }

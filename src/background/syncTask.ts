@@ -13,6 +13,7 @@ import { SETTINGS } from '@/domain/settings';
 import { getStatus, syncHealthConnect } from '@/sources/healthConnect';
 
 import { runAlertEngine } from './alertEngine';
+import { runDailyAnalyses } from './analysisEngine';
 import { runPeriodReminder } from './periodReminder';
 import { runStrengthReminder } from './strengthReminder';
 import {
@@ -34,6 +35,8 @@ TaskManager.defineTask(SYNC_TASK, async () => {
     await runPeriodReminder().catch(() => undefined);
     // Le relevé n'attend la notification du matin que quelques secondes (voir useHealthData).
     await settleWithin(scheduleMorningNotifications(), SETTINGS.sync.runFinishWaitSeconds);
+    // Analyses du jour (lot 5b), une fois par jour ; leur erreur n'empêche jamais la synchro.
+    await runDailyAnalyses().catch(() => undefined);
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch {
     // Pas de détail dans les logs : il pourrait contenir des données de santé.

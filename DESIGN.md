@@ -427,6 +427,10 @@ En-tête en mots : « Effet marqué | net | léger », suivi de « qui t'aide »
 - Cartes « Séances fusionnées », « Nuits réunies », « Mesures écartées » (90 jours), « Charges
   estimées » (28 jours) et, pendant 2 semaines, « Charge de la semaine : ancien et nouveau calcul ».
   Dates et comptages seulement, même présentation que les autres cartes de cet écran.
+- Étape 4 (moteur statistique, jusqu'au lot 5c) : cartes « Analyses en préparation » (une ligne par
+  analyse : statut, jours, estimation, fourchette, certitude), « Historique des découvertes » (dernier
+  état de chaque lien) et « Liens observés : avant et après les corrections » (temporaire). Aucun
+  nouvel écran ni nouvelle carte sur l'accueil.
 
 ## Écrans du lot 5b
 

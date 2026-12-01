@@ -33,7 +33,13 @@ import type { SessionCheck, SessionMerge } from '@/domain/load';
 import type { NightValue } from '@/domain/nightly';
 import { SETTINGS } from '@/domain/settings';
 import { runTotals, type SyncRun } from '@/domain/syncRuns';
-import { HISTORY, QUALITY, SOURCES, SYNC_RUNS } from '@/domain/texts/reglages';
+import { ANALYSES, HISTORY, QUALITY, SOURCES, SYNC_RUNS } from '@/domain/texts/reglages';
+import { loadLatestAnalysisRun, loadLatestDiscoveries } from '@/db/analyses';
+import { loadLinksComparison } from '@/db/trendsData';
+import type { AnalysisResult } from '@/domain/analyses';
+import type { Link } from '@/domain/correlations';
+import type { Discovery } from '@/domain/discoveries';
+import { plainText } from '@/domain/texts/markup';
 import {
   askReadPermissions,
   backfillHistory,
@@ -172,6 +178,23 @@ export default function InventoryScreen() {
       .catch(() => setRatios(null));
   }, [nights, sync]);
 
+  // Moteur statistique (lot 5b, étape 4) : analyses du jour, découvertes, liens avant / après corrections.
+  const [analyses, setAnalyses] = useState<{ day: string; computedMs: number; results: AnalysisResult[] } | null | undefined>(undefined);
+  const [discoveries, setDiscoveries] = useState<Discovery[]>([]);
+  const [linksCompared, setLinksCompared] = useState<{ before: Link[]; after: Link[] } | null>(null);
+  useEffect(() => {
+    if (syncing) return;
+    loadLatestAnalysisRun()
+      .then(setAnalyses)
+      .catch(() => setAnalyses(null));
+    loadLatestDiscoveries()
+      .then((m) => setDiscoveries([...m.values()]))
+      .catch(() => setDiscoveries([]));
+    loadLinksComparison()
+      .then(setLinksCompared)
+      .catch(() => setLinksCompared(null));
+  }, [sync, syncing]);
+
   // Séances des 28 derniers jours et ce que le calcul de charge en fait (relu après chaque synchro).
   const [checks, setChecks] = useState<SessionCheck[] | null | undefined>(undefined);
   useEffect(() => {
@@ -218,6 +241,9 @@ export default function InventoryScreen() {
           <SessionTypesSection types={types} />
           <LoadCheckSection checks={checks} />
           <QualitySection nights={nights} merges={merges} checks={checks} ratios={ratios} today={dayKey(state.readAt)} />
+          <AnalysesSection run={analyses} />
+          <DiscoveriesSection discoveries={discoveries} />
+          <LinksComparisonSection compared={linksCompared} />
           <Text style={styles.section}>Inventaire</Text>
           <Text style={styles.meta}>Lu le {formatDate(state.readAt)}</Text>
           <Button title="Actualiser" onPress={load} />
@@ -411,6 +437,86 @@ function QualitySection({
         </View>
       )}
     </>
+  );
+}
+
+const fmtDay = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString('fr-FR');
+
+/** Analyses en préparation (lot 5b) : une ligne par analyse (statut, jours, estimation, fourchette, certitude). */
+function AnalysesSection({ run }: { run: { day: string; computedMs: number; results: AnalysisResult[] } | null | undefined }) {
+  if (run === undefined) return null;
+  const at = run ? new Date(run.computedMs) : null;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{ANALYSES.title}</Text>
+      <Text style={styles.muted}>{ANALYSES.help}</Text>
+      {!run || !at ? (
+        <Text style={styles.block}>{ANALYSES.none}</Text>
+      ) : (
+        <>
+          <Text style={styles.meta}>
+            {ANALYSES.computedAt(at.toLocaleDateString('fr-FR'), at.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))}
+          </Text>
+          {run.results.map((r) => (
+            <View key={r.id} style={styles.origin}>
+              <Text style={styles.originName}>
+                {ANALYSES.names[r.id] ?? r.id} ({r.sheet})
+              </Text>
+              <Text style={styles.muted}>
+                {r.blocked === 'profile'
+                  ? ANALYSES.blockedProfile
+                  : r.blocked === 'load'
+                    ? ANALYSES.blockedLoad
+                    : r.status === 'computed'
+                      ? ANALYSES.computed(r.days)
+                      : r.missing
+                        ? ANALYSES.missing(r.missing.kind, r.missing.have, r.missing.need)
+                        : ANALYSES.waiting(r.days, r.required)}
+              </Text>
+              {r.unexpected && <Text style={styles.warning}>{ANALYSES.unexpected}</Text>}
+              {r.estimates.map((e) => (
+                <Text key={e.key}>{ANALYSES.estimate(e.key, e.estimate, e.low, e.high, e.certainty)}</Text>
+              ))}
+            </View>
+          ))}
+        </>
+      )}
+    </View>
+  );
+}
+
+/** Historique des découvertes (lot 5b) : dernier état de chaque lien. */
+function DiscoveriesSection({ discoveries }: { discoveries: Discovery[] }) {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{ANALYSES.discoveriesTitle}</Text>
+      <Text style={styles.muted}>{ANALYSES.discoveriesHelp}</Text>
+      {discoveries.length === 0 && <Text style={styles.block}>{ANALYSES.discoveriesNone}</Text>}
+      {discoveries.map((d) => (
+        <Text key={d.key}>{ANALYSES.discovery(d.key, ANALYSES.status[d.status] ?? d.status, fmtDay(d.day))}</Text>
+      ))}
+    </View>
+  );
+}
+
+/** Liens observés avant / après les corrections du lot 5b (carte temporaire, jusqu'au lot 5c). */
+function LinksComparisonSection({ compared }: { compared: { before: Link[]; after: Link[] } | null }) {
+  if (!compared) return null;
+  const afterIds = new Set(compared.after.map((l) => l.id));
+  const gone = compared.before.filter((l) => !afterIds.has(l.id));
+  const list = (links: Link[]) =>
+    links.length === 0 ? <Text style={styles.muted}>{ANALYSES.linksNone}</Text> : links.map((l) => <Text key={l.id}>• {plainText(l.sentence)}</Text>);
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{ANALYSES.linksTitle}</Text>
+      <Text style={styles.muted}>{ANALYSES.linksHelp}</Text>
+      <Text style={styles.originName}>{ANALYSES.linksGone}</Text>
+      {list(gone)}
+      <Text style={styles.originName}>{ANALYSES.linksBefore}</Text>
+      {list(compared.before)}
+      <Text style={styles.originName}>{ANALYSES.linksAfter}</Text>
+      {list(compared.after)}
+    </View>
   );
 }
 

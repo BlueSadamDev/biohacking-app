@@ -103,3 +103,75 @@ export const QUALITY = {
   ratioOld: (ratio: number | null) => `Ancien (moyennes simples) : ${ratio === null ? 'non calculable' : signedPercent(ratio)}`,
   ratioNew: (ratio: number | null) => `Nouveau (moyennes exponentielles) : ${ratio === null ? 'non calculable' : signedPercent(ratio)}`,
 } as const;
+
+/** Nombre au format français : 1 décimale au plus, signe « − » pour un nombre négatif. */
+function frenchNumber(n: number, decimals = 1): string {
+  const fixed = Math.abs(n).toFixed(decimals).replace(/\.0+$/, '').replace('.', ',');
+  return `${n < 0 && Number(fixed.replace(',', '.')) !== 0 ? '−' : ''}${fixed}`;
+}
+
+/**
+ * Cartes des analyses calculées en silence (lot 5b, étape 4), dans Contrôle des données seulement
+ * jusqu'au lot 5c : statut, estimation, fourchette, certitude en mots.
+ */
+export const ANALYSES = {
+  title: 'Analyses en préparation',
+  help: 'Calculées une fois par jour, en silence : elles ne s’afficheront ailleurs qu’au lot 5c.',
+  none: 'Pas encore calculées : elles le seront après la première synchro du matin.',
+  computedAt: (date: string, time: string) => `Calculées le ${date} à ${time}.`,
+  names: {
+    'fitness-fatigue': 'Forme et fatigue',
+    maintenance: 'Calories de maintien',
+    'score-validation': 'Validation du score de récupération',
+    'alcohol-caffeine': 'Alcool et caféine, à conditions égales',
+    'late-meal': 'Repas tardif',
+    'late-intense-session': 'Séance intense finie moins d’une heure avant le coucher',
+  } as Record<string, string>,
+  waiting: (days: number, required: number) => `En attente de données : ${days} sur ${required} jours.`,
+  missing: (kind: 'weighings' | 'yes' | 'no', have: number, need: number) =>
+    kind === 'weighings'
+      ? `En attente : ${countOf(have, 'pesée')} sur ${need} nécessaires (28 derniers jours).`
+      : `En attente : ${countOf(have, kind === 'yes' ? 'jour « oui »' : 'jour « non »', kind === 'yes' ? 'jours « oui »' : 'jours « non »')} sur ${need} nécessaires.`,
+  blockedProfile: 'En attente : indique ta fréquence cardiaque max et ton sexe dans Réglages.',
+  blockedLoad: 'En attente : charge non fiable (trop d’activités sans fréquence cardiaque).',
+  computed: (days: number) => `Calculée sur ${countOf(days, 'jour')}.`,
+  unexpected: 'Résultat inattendu (contraire à la recherche) : il faut deux fois plus de jours avant de le retenir.',
+  certainty: (c: string) => `certitude ${c}`,
+  estimate: (key: string, value: number, low: number, high: number, certainty: string): string => {
+    const f = ESTIMATES[key];
+    if (!f) return `${key} : ${frenchNumber(value)} (de ${frenchNumber(low)} à ${frenchNumber(high)}), certitude ${certainty}`;
+    return `${f.label} : ${f.format(value)} (de ${f.format(low)} à ${f.format(high)}), certitude ${certainty}`;
+  },
+  discoveriesTitle: 'Historique des découvertes',
+  discoveriesHelp: 'Une ligne par lien et par jour, gardée en base. Ici, le dernier état de chaque lien.',
+  discoveriesNone: 'Aucune découverte pour l’instant.',
+  status: { observed: 'observé', probable: 'probable', confirmed: 'confirmé', disappeared: 'disparu' } as Record<string, string>,
+  discovery: (key: string, status: string, date: string) => `${ESTIMATES[key.split(':')[1]]?.label ?? key} : ${status} (au ${date})`,
+  linksTitle: 'Liens observés : avant et après les corrections',
+  linksHelp:
+    'Avant : ancien calcul. Après : écart à ta norme, liste fermée du référentiel, sans « comportement → score », corrigé des tests multiples. Les liens qui disparaissent sont en tête.',
+  linksBefore: 'Avant les corrections',
+  linksAfter: 'Après les corrections',
+  linksGone: 'Disparaissent',
+  linksNone: 'Aucun lien.',
+} as const;
+
+const plain = (unit: string, decimals = 1) => (v: number) => `${frenchNumber(v, decimals)} ${unit}`;
+
+/** Libellé et format de chaque estimation (ms, bpm, minutes, kcal, corrélation, jours). */
+const ESTIMATES: Record<string, { label: string; format: (v: number) => string }> = {
+  fatigueDays: { label: 'Durée de la fatigue', format: (v) => countOf(Math.round(v), 'jour') },
+  maintenanceKcal: { label: 'Calories de maintien', format: plain('kcal', 0) },
+  scoreEnergy: { label: 'Score et énergie ressentie (corrélation)', format: (v) => frenchNumber(v, 2) },
+  scoreStrength: { label: 'Score et force du jour (corrélation)', format: (v) => frenchNumber(v, 2) },
+  alcoholHrv: { label: 'Alcool → HRV de la nuit', format: plain('ms') },
+  alcoholNightHr: { label: 'Alcool → fréquence cardiaque au repos de la nuit', format: plain('bpm') },
+  alcoholSleep: { label: 'Alcool → durée du sommeil', format: plain('min', 0) },
+  alcoholHrvDay2: { label: 'Alcool → HRV de la deuxième nuit', format: plain('ms') },
+  caffeineSleep: { label: 'Caféine après 14 h → durée du sommeil', format: plain('min', 0) },
+  caffeineHrv: { label: 'Caféine après 14 h → HRV de la nuit', format: plain('ms') },
+  lateMealNightHr: { label: 'Repas tardif → fréquence cardiaque au repos de la nuit', format: plain('bpm') },
+  lateMealHrv: { label: 'Repas tardif → HRV de la nuit', format: plain('ms') },
+  lateSessionSleep: { label: 'Séance intense tardive → durée du sommeil', format: plain('min', 0) },
+  lateSessionHrv: { label: 'Séance intense tardive → HRV de la nuit', format: plain('ms') },
+};

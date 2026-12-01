@@ -31,6 +31,9 @@ const EXPORT_TABLES: { table: string; file: string }[] = [
   { table: 'coach_weekly', file: 'bilans-coach-avant-lot-5b' },
   { table: 'coach_message', file: 'conversation-coach' },
   { table: 'alert', file: 'alertes' },
+  // Lot 5b : analyses calculées en silence et historique des découvertes.
+  { table: 'analysis_run', file: 'analyses' },
+  { table: 'discovery', file: 'decouvertes' },
   { table: 'app_setting', file: 'reglages' },
 ];
 
@@ -58,6 +61,8 @@ const ERASE_TABLES = [
   // Lot 5b : mesure des synchros (comptages et durées, pas dans l'export).
   'sync_run',
   'hr_backfill_attempt',
+  'analysis_run',
+  'discovery',
 ];
 
 /** Texte nu (sans astérisques de relief) pour chaque colonne de texte d'une ligne. */

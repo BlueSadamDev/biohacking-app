@@ -7,6 +7,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 import { scheduleMorningNotifications } from '@/background/morningNotification';
 import { runAlertEngine } from '@/background/alertEngine';
+import { runDailyAnalyses } from '@/background/analysisEngine';
 import { runPeriodReminder } from '@/background/periodReminder';
 import { runStrengthReminder } from '@/background/strengthReminder';
 import { loadAlertsOverview, type AlertsOverview } from '@/db/alerts';
@@ -142,6 +143,8 @@ export async function syncNow(origin: SyncOrigin = 'button'): Promise<void> {
     // quelques secondes : il est toujours enregistré, même si cette étape ne répond pas.
     await settleWithin(scheduleMorningNotifications(), SETTINGS.sync.runFinishWaitSeconds);
     if (owner) await endSyncRun(recorder);
+    // Analyses du jour (lot 5b), une fois par jour après la première synchro du matin ; en silence.
+    runDailyAnalyses().catch(() => undefined);
   }
 }
 

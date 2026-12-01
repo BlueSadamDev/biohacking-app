@@ -16,6 +16,7 @@ import { loadPeriods } from '@/db/periods';
 import { filledJournalDates } from '@/sources/manualEntry';
 import { addDays, dayKey } from '@/domain/dates';
 import { nextOccurrences, notificationText } from '@/domain/notification';
+import { idsToCancel, notificationId } from '@/domain/notificationIds';
 import { nutritionReminder } from '@/domain/nutrition';
 import { buildRecap } from '@/domain/recap';
 import { SETTINGS } from '@/domain/settings';
@@ -81,7 +82,11 @@ async function schedule(now: Date): Promise<void> {
   const mornings = nextOccurrences(now, time, SETTINGS.notification.daysAhead);
   // Journal du matin déjà rempli (on reprogramme aussi après chaque enregistrement du journal).
   const filled = await filledJournalDates(mornings.map((d) => dayKey(d))).catch(() => new Set<string>());
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  // N'annule que les récaps : les autres notifications programmées (notes de séance…) restent.
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  for (const id of idsToCancel(scheduled.map((n) => n.identifier), 'recap')) {
+    await Notifications.cancelScheduledNotificationAsync(id);
+  }
   for (const date of mornings) {
     const key = dayKey(date);
     // Une période en cours couvre aussi les matins à venir : texte « en pause » jusqu'à sa fin.
@@ -95,6 +100,7 @@ async function schedule(now: Date): Promise<void> {
     const nutrition =
       yesterday <= today ? await loadNutritionView(yesterday, today, now).catch(() => null) : null;
     await Notifications.scheduleNotificationAsync({
+      identifier: notificationId('recap', key),
       content: notificationText(recap, {
         watchAlerts,
         nutritionReminder: nutrition ? nutritionReminder(nutrition) : null,

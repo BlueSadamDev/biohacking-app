@@ -21,6 +21,7 @@ import { nutritionByDay } from '@/domain/nutrition';
 import { isTaggedDay, withoutTaggedNights } from '@/domain/periods';
 import { loadPeriods } from '@/db/periods';
 import { SETTINGS } from '@/domain/settings';
+import { notificationId } from '@/domain/notificationIds';
 import { plainText } from '@/domain/texts/markup';
 
 import { getNotificationPermission } from './morningNotification';
@@ -38,6 +39,7 @@ async function notify(alerts: SelectedAlert[]): Promise<void> {
   });
   for (const a of alerts) {
     await Notifications.scheduleNotificationAsync({
+      identifier: notificationId('alert', a.id),
       // Une notification n'a pas de relief : texte nu.
       content: { title: `${LEVEL_LABEL[a.level]} · ${a.title}`, body: plainText(`${a.finding} ${a.action}`) },
       trigger: { channelId: CHANNEL_ID },

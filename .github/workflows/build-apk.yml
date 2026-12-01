@@ -65,7 +65,7 @@ jobs:
       - name: Compiler l'APK release
         run: |
           chmod +x android/gradlew
-          cd android && ./gradlew assembleRelease --no-daemon \
+          cd android && ./gradlew assembleRelease --no-daemon "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" \
             -PBIOHACK_STORE_FILE=biohacking-release.keystore \
             -PBIOHACK_KEY_ALIAS="$ANDROID_KEY_ALIAS" \
             -PBIOHACK_STORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD" \

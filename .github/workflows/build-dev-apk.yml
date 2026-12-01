@@ -49,7 +49,7 @@ jobs:
       - name: Compiler l'APK de développement
         run: |
           chmod +x android/gradlew
-          cd android && ./gradlew assembleDebug --no-daemon
+          cd android && ./gradlew assembleDebug --no-daemon "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g"
 
       - name: Déposer l'APK (artefact téléchargeable)
         uses: actions/upload-artifact@v7

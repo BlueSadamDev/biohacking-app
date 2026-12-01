@@ -69,6 +69,21 @@ describe('alcool à conditions égales (L4)', () => {
     expect(result).toMatchObject({ status: 'waiting', days: 20, required: 30, estimates: [] });
   });
 
+  it('assez de jours mais trop peu de jours « oui » : dit ce qui manque', () => {
+    const base = inputs(0);
+    const log: BehaviorLog = new Map();
+    for (let i = 1; i <= 60; i++) log.set(addDays(TODAY, -i), new Map([['alcohol', i <= 2]]));
+    expect(alcoholCaffeineAnalysis({ ...base, behaviorLog: log })).toMatchObject({
+      status: 'waiting',
+      days: 60,
+      missing: { kind: 'yes', have: 2, need: 5 },
+    });
+  });
+
+  it('pas encore assez de jours : rien d’autre n’est signalé comme manquant', () => {
+    expect(alcoholCaffeineAnalysis(inputs(-8, 20)).missing).toBeUndefined();
+  });
+
   it('garde-fou : un sens inattendu (l’alcool qui monte la HRV) demande deux fois plus de jours', () => {
     const result = alcoholCaffeineAnalysis(inputs(+10, 45));
     expect(result.unexpected).toBe(true);
@@ -133,6 +148,19 @@ describe('calories de maintien (L12)', () => {
       ...Array.from({ length: 6 }, (_, i) => [day(i + 22), { ...meals(900), date: day(i + 22) }] as const),
     ]);
     expect(maintenanceAnalysis({ ...base, nutrition })).toMatchObject({ status: 'waiting', days: 15, required: 21 });
+  });
+
+  it('assez de jours mais moins de 8 pesées : en attente, et dit qu’il manque des pesées', () => {
+    const base = inputs(0);
+    const nutrition = new Map(Array.from({ length: 28 }, (_, i) => [day(i + 1), { ...meals(2500), date: day(i + 1) }]));
+    const weights = new Map(
+      Array.from({ length: 3 }, (_, i) => [day(i + 1), { date: day(i + 1), kg: 75, source: 'manual' as const, origin: 'x' }]),
+    );
+    expect(maintenanceAnalysis({ ...base, nutrition, weights })).toMatchObject({
+      status: 'waiting',
+      days: 28,
+      missing: { kind: 'weighings', have: 3, need: 8 },
+    });
   });
 });
 

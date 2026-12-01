@@ -61,6 +61,8 @@ export type AnalysisResult = {
   unexpected: boolean;
   /** Raison d'attente autre que le nombre de jours (profil cardiaque incomplet, charge non fiable…). */
   blocked?: 'profile' | 'load';
+  /** Ce qui manque encore quand les jours suffisent (pesées, jours « oui » ou « non »). */
+  missing?: { kind: 'weighings' | 'yes' | 'no'; have: number; need: number };
   estimates: AnalysisEstimate[];
 };
 
@@ -149,7 +151,9 @@ function finish(result: Omit<AnalysisResult, 'status' | 'unexpected'>, settings:
   const unexpected = result.estimates.some((e) => e.unexpected);
   const required = unexpected ? result.required * settings.analyses.unexpectedFactor : result.required;
   const ready = !result.blocked && result.days >= required && result.estimates.length > 0;
-  return { ...result, required, unexpected, status: ready ? 'computed' : 'waiting', estimates: ready ? result.estimates : [] };
+  // Ce qui manque n'est utile que si les jours suffisent et que le calcul attend encore.
+  const missing = !ready && result.days >= required ? result.missing : undefined;
+  return { ...result, required, unexpected, missing, status: ready ? 'computed' : 'waiting', estimates: ready ? result.estimates : [] };
 }
 
 // ---------------------------------------------------------------------------
@@ -204,7 +208,11 @@ export function maintenanceAnalysis(input: AnalysisInputs, settings: Settings = 
   const weightDays = days.filter((d) => input.weights.has(d));
   const base = { id: 'maintenance' as const, sheet: 'L12', required: m.windowDaysMin };
   const estimates: AnalysisEstimate[] = [];
-  if (complete.length >= m.windowDaysMin && weightDays.length >= 8) {
+  const missing =
+    weightDays.length < a.maintenanceMinWeighings
+      ? { kind: 'weighings' as const, have: weightDays.length, need: a.maintenanceMinWeighings }
+      : undefined;
+  if (complete.length >= m.windowDaysMin && !missing) {
     // Tendance du poids : droite ajustée sur les pesées de la fenêtre (le lissage du poids). Ajustée sur les
     // pesées brutes plutôt que sur une moyenne mobile : la fourchette reste honnête (une moyenne mobile
     // rend les jours dépendants entre eux et rétrécit faussement la fourchette).
@@ -235,7 +243,7 @@ export function maintenanceAnalysis(input: AnalysisInputs, settings: Settings = 
       });
     }
   }
-  return finish({ ...base, days: complete.length, estimates }, settings);
+  return finish({ ...base, days: complete.length, missing, estimates }, settings);
 }
 
 // ---------------------------------------------------------------------------
@@ -314,6 +322,13 @@ function exposureAnalysis(
     rows.push({ day, exposed, c: controls(input, day, n1), n1, n2: nightByDate.get(addDays(day, 2)) });
   }
   const yes = rows.filter((r) => r.exposed).length;
+  const no = rows.length - yes;
+  const missing =
+    yes < a.behaviorMinYes
+      ? { kind: 'yes' as const, have: yes, need: a.behaviorMinYes }
+      : no < a.behaviorMinYes
+        ? { kind: 'no' as const, have: no, need: a.behaviorMinYes }
+        : undefined;
   const estimates: AnalysisEstimate[] = [];
   if (!blocked && rows.length >= a.behaviorMinDays && yes >= a.behaviorMinYes && rows.length - yes >= a.behaviorMinYes) {
     for (const o of outcomes) {
@@ -325,7 +340,7 @@ function exposureAnalysis(
       if (e) estimates.push(e);
     }
   }
-  return finish({ id, sheet, required: a.behaviorMinDays, days: rows.length, blocked, estimates }, settings);
+  return finish({ id, sheet, required: a.behaviorMinDays, days: rows.length, blocked, missing, estimates }, settings);
 }
 
 const hrv1 = (n1: NightValue) => n1.hrvMs;
@@ -372,6 +387,7 @@ export function alcoholCaffeineAnalysis(input: AnalysisInputs, settings: Setting
     status: computed.length ? 'computed' : 'waiting',
     days: main.days,
     required: main.required,
+    missing: computed.length ? undefined : main.missing,
     unexpected: alcohol.unexpected || caffeine.unexpected,
     estimates: computed.flatMap((r) => r.estimates),
   };

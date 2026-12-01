@@ -128,6 +128,10 @@ export const ANALYSES = {
     'late-intense-session': 'Séance intense finie moins d’une heure avant le coucher',
   } as Record<string, string>,
   waiting: (days: number, required: number) => `En attente de données : ${days} sur ${required} jours.`,
+  missing: (kind: 'weighings' | 'yes' | 'no', have: number, need: number) =>
+    kind === 'weighings'
+      ? `En attente : ${countOf(have, 'pesée')} sur ${need} nécessaires (28 derniers jours).`
+      : `En attente : ${countOf(have, kind === 'yes' ? 'jour « oui »' : 'jour « non »', kind === 'yes' ? 'jours « oui »' : 'jours « non »')} sur ${need} nécessaires.`,
   blockedProfile: 'En attente : indique ta fréquence cardiaque max et ton sexe dans Réglages.',
   blockedLoad: 'En attente : charge non fiable (trop d’activités sans fréquence cardiaque).',
   computed: (days: number) => `Calculée sur ${countOf(days, 'jour')}.`,
@@ -156,7 +160,7 @@ const plain = (unit: string, decimals = 1) => (v: number) => `${frenchNumber(v, 
 
 /** Libellé et format de chaque estimation (ms, bpm, minutes, kcal, corrélation, jours). */
 const ESTIMATES: Record<string, { label: string; format: (v: number) => string }> = {
-  fatigueDays: { label: 'Durée de la fatigue', format: plain('jours', 0) },
+  fatigueDays: { label: 'Durée de la fatigue', format: (v) => countOf(Math.round(v), 'jour') },
   maintenanceKcal: { label: 'Calories de maintien', format: plain('kcal', 0) },
   scoreEnergy: { label: 'Score et énergie ressentie (corrélation)', format: (v) => frenchNumber(v, 2) },
   scoreStrength: { label: 'Score et force du jour (corrélation)', format: (v) => frenchNumber(v, 2) },

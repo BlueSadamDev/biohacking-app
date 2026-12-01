@@ -409,6 +409,8 @@ export const SETTINGS = {
     behaviorMinDays: 30,
     /** Jours « oui » nécessaires pour un comportement (alcool, caféine, repas tardif, séance tardive). */
     behaviorMinYes: 5,
+    /** L12 : pesées minimales dans la fenêtre de 28 jours pour tracer la tendance du poids. */
+    maintenanceMinWeighings: 8,
     scoreEnergyMinDays: 30,
     scoreStrengthMinSessions: 10,
     /** Pénalité ridge des régressions à conditions égales (heure du coucher, charge, week-end). */

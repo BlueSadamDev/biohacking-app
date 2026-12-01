@@ -469,7 +469,9 @@ function AnalysesSection({ run }: { run: { day: string; computedMs: number; resu
                     ? ANALYSES.blockedLoad
                     : r.status === 'computed'
                       ? ANALYSES.computed(r.days)
-                      : ANALYSES.waiting(r.days, r.required)}
+                      : r.missing
+                        ? ANALYSES.missing(r.missing.kind, r.missing.have, r.missing.need)
+                        : ANALYSES.waiting(r.days, r.required)}
               </Text>
               {r.unexpected && <Text style={styles.warning}>{ANALYSES.unexpected}</Text>}
               {r.estimates.map((e) => (

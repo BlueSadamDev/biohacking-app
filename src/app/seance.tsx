@@ -1,5 +1,6 @@
 // Saisie de séance de musculation (DESIGN.md, « Écrans du lot 3 »).
 // Retour + « Ta séance » + « Meilleure série de chaque exercice ». Carte de la séance détectée,
+// carte « Effort de la séance » (lot 5d, échelle 0 à 10 ; seulement avec une séance détectée),
 // puis une carte par exercice clé (« Pas fait », charge, répétitions, 1RM estimé et écart à ton niveau).
 // Séance retenue : la séance de musculation du jour pas encore saisie, sinon la dernière du jour
 // (pour corriger), sinon aucune (saisie datée d'aujourd'hui).
@@ -11,19 +12,23 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { PrimaryButton } from '@/components/Buttons';
 import { Card } from '@/components/Card';
+import { EffortScale } from '@/components/Controls';
 import { formatDecimal, formatDuration, formatLongDate } from '@/components/format';
 import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
 import { Stepper } from '@/components/StrengthControls';
 import { colors, fonts, radius } from '@/components/theme';
 import { reloadFromDb } from '@/components/useHealthData';
+import { cancelEffortReminder } from '@/background/effortReminder';
 import { loadExerciseHeartRate, loadExercises } from '@/db/healthData';
+import { loadSessionEfforts, saveSessionEffort } from '@/db/sessionEffort';
 import { loadStrengthHistory, saveStrengthSession, type SetInput } from '@/db/strength';
 import { dayKey } from '@/domain/dates';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
 import type { ExerciseSession } from '@/domain/load';
 import { SETTINGS } from '@/domain/settings';
 import { ERRORS } from '@/domain/texts/common';
+import { EFFORT, effortLabel } from '@/domain/texts/sport';
 import {
   compareSet,
   EXERCISE_LABEL,
@@ -53,6 +58,7 @@ export default function StrengthEntryScreen() {
   const [detected, setDetected] = useState<Detected | undefined>(undefined);
   const [history, setHistory] = useState<StrengthEntry[]>([]);
   const [drafts, setDrafts] = useState<Record<Exercise, Draft> | null>(null);
+  const [rpe, setRpe] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,10 +66,11 @@ export default function StrengthEntryScreen() {
   useEffect(() => {
     (async () => {
       const now = Date.now();
-      const [sessions, entries, samples] = await Promise.all([
+      const [sessions, entries, samples, efforts] = await Promise.all([
         loadExercises(now - DAY_MS),
         loadStrengthHistory(),
         loadExerciseHeartRate(now - DAY_MS),
+        loadSessionEfforts(now - 2 * DAY_MS),
       ]);
       const ofToday = sessions.filter((x) => isStrengthSession(x) && dayKey(x.start) === today).sort((a, b) => b.start - a.start);
       const session = pendingStrengthSession(sessions, entries, today) ?? ofToday[0] ?? null;
@@ -83,6 +90,7 @@ export default function StrengthEntryScreen() {
           : { loadKg: last?.loadKg ?? s.loadDefaultKg, reps: last?.reps ?? s.repsDefault, skipped: false };
       }
       setHistory(entries);
+      setRpe(session ? (efforts.get(session.id)?.rpe ?? null) : null);
       setDetected(found);
       setDrafts(initial);
     })().catch(() => setError('Impossible de lire tes séances.'));
@@ -105,6 +113,11 @@ export default function StrengthEntryScreen() {
         drafts[ex].skipped ? { exercise: ex, skipped: true } : { exercise: ex, loadKg: drafts[ex].loadKg, reps: drafts[ex].reps },
       );
       await saveStrengthSession(sessionId, date, sets);
+      // Lot 5d : l'effort se note avec les séries (un seul rappel pour la musculation).
+      if (detected && rpe !== null) {
+        await saveSessionEffort(detected.session, rpe, Date.now());
+        await cancelEffortReminder(detected.session.id);
+      }
       setHistory(await loadStrengthHistory());
       await reloadFromDb();
       setSaved(true);
@@ -137,6 +150,21 @@ export default function StrengthEntryScreen() {
           <AppText variant="bodySmall" style={styles.soft}>
             Aucune séance de musculation détectée aujourd’hui. Ta saisie sera datée d’aujourd’hui.
           </AppText>
+        </Card>
+      )}
+
+      {detected && (
+        <Card style={styles.exCard}>
+          <AppText variant="strong">{EFFORT.cardTitle}</AppText>
+          <EffortScale
+            value={rpe}
+            onChange={(v) => {
+              setSaved(false);
+              setRpe(v);
+            }}
+            label={EFFORT.scaleLabel}
+            describe={effortLabel}
+          />
         </Card>
       )}
 

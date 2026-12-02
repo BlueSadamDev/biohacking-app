@@ -339,6 +339,10 @@ export const SETTINGS = {
     },
     /** L2 : note d'effort demandée N minutes après la séance (lot 5d). */
     sessionRpeDelayMin: 30,
+    /** L2 : note d'effort encore demandée par notification jusqu'à N heures après la fin de la séance. */
+    sessionRpeMaxDelayHours: 6,
+    /** L2 : séances sans note proposées dans l'onglet Sport sur les N derniers jours. */
+    sessionRpeListDays: 7,
     /** L3 : séance intense finie moins d'une heure avant le coucher. */
     lateIntenseSession: {
       sleepMin: { mean: -15, sd: 20 },

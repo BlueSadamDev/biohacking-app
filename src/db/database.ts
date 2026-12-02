@@ -294,6 +294,22 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (key, day)
   );
   `,
+  // 14 – Lot 5d (étape 2) : note d'effort de chaque séance (méthode de Foster). Une ligne par séance,
+  // créée à l'envoi de la notification (note vide) ou à la saisie ; charge perçue = note × minutes.
+  `
+  CREATE TABLE session_effort (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    day TEXT NOT NULL,
+    start_ms INTEGER NOT NULL,
+    end_ms INTEGER NOT NULL,
+    exercise_type INTEGER NOT NULL,
+    minutes REAL NOT NULL,
+    rpe INTEGER,
+    perceived_load REAL,
+    rated_ms INTEGER,
+    notified_ms INTEGER
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

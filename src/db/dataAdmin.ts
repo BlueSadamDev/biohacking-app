@@ -34,6 +34,8 @@ const EXPORT_TABLES: { table: string; file: string }[] = [
   // Lot 5b : analyses calculées en silence et historique des découvertes.
   { table: 'analysis_run', file: 'analyses' },
   { table: 'discovery', file: 'decouvertes' },
+  // Lot 5d : note d'effort de chaque séance.
+  { table: 'session_effort', file: 'effort-seances' },
   { table: 'app_setting', file: 'reglages' },
 ];
 
@@ -63,6 +65,7 @@ const ERASE_TABLES = [
   'hr_backfill_attempt',
   'analysis_run',
   'discovery',
+  'session_effort',
 ];
 
 /** Texte nu (sans astérisques de relief) pour chaque colonne de texte d'une ligne. */

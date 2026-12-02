@@ -2,6 +2,11 @@
 
 import { countOf, pluralWord } from './common';
 
+/** Nombre à la française, arrondi (« 0,82 ») ; signe moins typographique. */
+function decimal(n: number, decimals: number): string {
+  return n.toFixed(decimals).replace('.', ',').replace('-', '−');
+}
+
 export const SPORT = {
   loadLabel: 'Charge',
   loadCalibrating: (days: number, required: number) => `Calibration : ${days} / ${required} jours`,
@@ -73,3 +78,17 @@ export function effortLabel(rpe: number): string {
   const label = EFFORT.scale[rpe];
   return label ? `${rpe} · ${label}` : String(rpe);
 }
+
+/** Carte « Charge cardiaque et charge perçue » de Contrôle des données (lot 5d, étape 4). */
+export const EFFORT_LOAD = {
+  title: 'Charge cardiaque et charge perçue',
+  help: 'Compare, sur tes séances d’endurance notées, la charge calculée avec ta fréquence cardiaque et la charge perçue (note × minutes). Si elles vont assez dans le même sens, tes notes complètent la charge : musculation et escalade, et séances sans fréquence cardiaque.',
+  profileMissing: 'Indique ton sexe et ta fréquence cardiaque max (ou ton année de naissance) dans Réglages pour voir cette carte.',
+  waiting: (n: number, required: number) => `En attente : ${countOf(n, 'séance notée', 'séances notées')} sur ${required}.`,
+  link: (r: number | null) => (r === null ? 'Lien : pas encore calculable.' : `Lien entre les deux charges : ${decimal(r, 2)} (sur une échelle de −1 à 1).`),
+  factor: (f: number) => `Facteur personnel : ${decimal(f, 2)} point de charge cardiaque par point de charge perçue.`,
+  active: 'Règle active : tes notes complètent la charge.',
+  inactive: (min: number) => `Règle inactive : le lien doit atteindre ${decimal(min, 1)}.`,
+  comparison: (without: number, withNotes: number) =>
+    `Charge des 7 derniers jours : ${decimal(without, 0)} sans les notes, ${decimal(withNotes, 0)} avec.`,
+} as const;

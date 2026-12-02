@@ -34,7 +34,7 @@ async function loadCorrelationInputs(now: Date): Promise<CorrelationInputs> {
   ]);
   const dailyLoad =
     loadInputs.hrMax !== null && loadInputs.coefficient !== null
-      ? dailyLoads(sessionLoads(loadInputs.sessions, loadInputs.samples, nights, loadInputs.hrMax, loadInputs.coefficient))
+      ? dailyLoads(sessionLoads(loadInputs.sessions, loadInputs.samples, nights, loadInputs.hrMax, loadInputs.coefficient, SETTINGS, loadInputs.effort))
       : null;
   return {
     nights,

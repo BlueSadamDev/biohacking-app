@@ -15,10 +15,10 @@ import { colors, fonts } from '@/components/theme';
 import { formatDuration } from '@/components/format';
 import { useHealthData } from '@/components/useHealthData';
 import { countRows, loadExerciseMerges, loadExercises, loadNights } from '@/db/healthData';
-import { loadRatioComparison, loadSessionChecks } from '@/db/loadData';
+import { loadEffortLoadView, loadRatioComparison, loadSessionChecks, type EffortLoadView } from '@/db/loadData';
 import { activeRunStartedMs, beginSyncRun, endSyncRun, loadSyncRuns, syncRunSaveError } from '@/db/syncRuns';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
-import { LOAD_CHECK } from '@/domain/texts/sport';
+import { EFFORT_LOAD, LOAD_CHECK } from '@/domain/texts/sport';
 import {
   joinedNights,
   nightsWithDiscarded,
@@ -195,6 +195,15 @@ export default function InventoryScreen() {
       .catch(() => setLinksCompared(null));
   }, [sync, syncing]);
 
+  // Lot 5d : charge cardiaque et charge perçue (vérification, avant / après).
+  const [effortLoad, setEffortLoad] = useState<EffortLoadView | null | undefined>(undefined);
+  useEffect(() => {
+    const now = new Date();
+    loadEffortLoadView(nights, dayKey(now), now)
+      .then(setEffortLoad)
+      .catch(() => setEffortLoad(undefined));
+  }, [nights, sync]);
+
   // Séances des 28 derniers jours et ce que le calcul de charge en fait (relu après chaque synchro).
   const [checks, setChecks] = useState<SessionCheck[] | null | undefined>(undefined);
   useEffect(() => {
@@ -240,6 +249,7 @@ export default function InventoryScreen() {
           <HistorySection onDone={reload} />
           <SessionTypesSection types={types} />
           <LoadCheckSection checks={checks} />
+          <EffortLoadSection view={effortLoad} />
           <QualitySection nights={nights} merges={merges} checks={checks} ratios={ratios} today={dayKey(state.readAt)} />
           <AnalysesSection run={analyses} />
           <DiscoveriesSection discoveries={discoveries} />
@@ -314,6 +324,30 @@ const TABLE_LABELS: Record<string, string> = {
  * Charge : activités des 28 derniers jours, avec leurs points (mesurés ou estimés), ou pourquoi elles
  * n'en ont pas. Seules les séances sont listées ; les activités courtes, nombreuses, sont résumées.
  */
+/** Charge cardiaque et charge perçue (lot 5d, étape 4) : comptages, lien, facteur, avant / après. */
+function EffortLoadSection({ view }: { view: EffortLoadView | null | undefined }) {
+  if (view === undefined) return null;
+  const min = SETTINGS.evidence.effortLoad.minCorrelation;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{EFFORT_LOAD.title}</Text>
+      <Text style={styles.muted}>{EFFORT_LOAD.help}</Text>
+      {view === null ? (
+        <Text style={styles.block}>{EFFORT_LOAD.profileMissing}</Text>
+      ) : view.check.sessions < view.check.required ? (
+        <Text style={styles.block}>{EFFORT_LOAD.waiting(view.check.sessions, view.check.required)}</Text>
+      ) : (
+        <>
+          <Text>{EFFORT_LOAD.link(view.check.correlation)}</Text>
+          {view.check.factor !== null && <Text>{EFFORT_LOAD.factor(view.check.factor)}</Text>}
+          <Text>{view.check.active ? EFFORT_LOAD.active : EFFORT_LOAD.inactive(min)}</Text>
+          {view.comparison && <Text>{EFFORT_LOAD.comparison(view.comparison.without, view.comparison.with)}</Text>}
+        </>
+      )}
+    </View>
+  );
+}
+
 function LoadCheckSection({ checks }: { checks: SessionCheck[] | null | undefined }) {
   if (checks === undefined) return null;
   const listed = checks?.filter((c) => c.isSession) ?? [];

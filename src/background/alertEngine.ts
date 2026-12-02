@@ -66,7 +66,7 @@ async function run(now: Date): Promise<SelectedAlert[]> {
   const loadInputs = await loadLoadInputs(nights, today, now, a.underloadDays);
   const loads =
     loadInputs.hrMax !== null && loadInputs.coefficient !== null
-      ? sessionLoads(loadInputs.sessions, loadInputs.samples, nights, loadInputs.hrMax, loadInputs.coefficient)
+      ? sessionLoads(loadInputs.sessions, loadInputs.samples, nights, loadInputs.hrMax, loadInputs.coefficient, SETTINGS, loadInputs.effort)
       : null;
   // Charge non fiable (trop de minutes d'activité sans fréquence cardiaque) : pas d'alerte de charge.
   const dailyLoad = loads && !isUnreliable(unmeasuredMinutes(loads, today)) ? dailyLoads(loads) : null;

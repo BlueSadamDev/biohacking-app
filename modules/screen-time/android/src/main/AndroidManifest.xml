@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools">
+  <!--
+    Lot 5d : « Accès aux données d'utilisation ». Accordée à la main par l'utilisateur dans les
+    réglages Android (écran Sources > bouton « Autoriser »). Aube n'en lit que les moments où l'écran
+    s'allume et s'éteint, pour additionner le temps d'écran du soir ; jamais les apps utilisées.
+    Rien ne quitte le téléphone. Permission réservée aux réglages, d'où tools:ignore.
+  -->
+  <uses-permission
+    android:name="android.permission.PACKAGE_USAGE_STATS"
+    tools:ignore="ProtectedPermissions" />
+</manifest>

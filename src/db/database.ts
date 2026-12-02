@@ -310,6 +310,17 @@ const MIGRATIONS: string[] = [
     notified_ms INTEGER
   );
   `,
+  // 15 – Lot 5d (étape 3) : temps d'écran du soir. Une ligne par soir (jour du comportement) : minutes
+  // mesurées par le téléphone (total seulement) et réponse du journal (minutes : 0, 30, 90, 150), qui prime.
+  `
+  CREATE TABLE screen_evening (
+    day TEXT PRIMARY KEY NOT NULL,
+    measured_minutes REAL,
+    measured_ms INTEGER,
+    manual_minutes INTEGER,
+    manual_ms INTEGER
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

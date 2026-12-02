@@ -36,6 +36,7 @@ const EXPORT_TABLES: { table: string; file: string }[] = [
   { table: 'discovery', file: 'decouvertes' },
   // Lot 5d : note d'effort de chaque séance.
   { table: 'session_effort', file: 'effort-seances' },
+  { table: 'screen_evening', file: 'ecran-soir' },
   { table: 'app_setting', file: 'reglages' },
 ];
 
@@ -66,6 +67,7 @@ const ERASE_TABLES = [
   'analysis_run',
   'discovery',
   'session_effort',
+  'screen_evening',
 ];
 
 /** Texte nu (sans astérisques de relief) pour chaque colonne de texte d'une ligne. */

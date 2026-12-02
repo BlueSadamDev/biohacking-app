@@ -16,6 +16,7 @@ import { runAlertEngine } from './alertEngine';
 import { runDailyAnalyses } from './analysisEngine';
 import { runEffortReminder } from './effortReminder';
 import { runPeriodReminder } from './periodReminder';
+import { captureEveningScreenTime } from './screenTimeCapture';
 import { runStrengthReminder } from './strengthReminder';
 import {
   getNotificationPermission,
@@ -34,6 +35,8 @@ TaskManager.defineTask(SYNC_TASK, async () => {
     await runAlertEngine().catch(() => undefined);
     await runStrengthReminder().catch(() => undefined);
     await runEffortReminder().catch(() => undefined);
+    // Lot 5d : temps d'écran du soir (total seulement), tant qu'Android garde les événements.
+    await captureEveningScreenTime().catch(() => undefined);
     await runPeriodReminder().catch(() => undefined);
     // Le relevé n'attend la notification du matin que quelques secondes (voir useHealthData).
     await settleWithin(scheduleMorningNotifications(), SETTINGS.sync.runFinishWaitSeconds);

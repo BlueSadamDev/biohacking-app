@@ -497,6 +497,23 @@ En-tête en mots : « Effet marqué | net | léger », suivi de « qui t'aide »
   une ligne avec chevron par séance (« Course à pied · 1 h · 02/12 à
   17:00 »), la plus récente d'abord. Elle disparaît quand tout est noté.
 
+### Journal du matin : écran après 21 h (étape 3)
+- Après les comportements, avant le poids : « Écran après 21 h » (même
+  style de question), quatre pastilles à choix unique (« Rien », « Moins
+  d'1 h », « 1 à 2 h », « Plus de 2 h »), même style que les pastilles de
+  comportement ; toucher la pastille choisie l'efface.
+- Pré-rempli d'après le téléphone : la pastille est cochée et la ligne
+  d'aide devient « Rempli d'après ton téléphone : corrige-le si besoin. ».
+  Un choix à la main prime toujours. Sinon, ligne d'aide « Téléphone,
+  tablette ou ordinateur, entre 21 h et le coucher. ».
+
+### Sources : temps d'écran du soir (étape 3)
+- Dans la carte « Autorisations », une ligne « Temps d'écran du soir » avec
+  sa pastille (« autorisé » / « non autorisé »), un bouton secondaire
+  « Autoriser » (ouvre « Accès aux données d'utilisation » d'Android) et une
+  phrase qui dit ce qui est gardé (le total de minutes par soir, jamais les
+  apps).
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.

@@ -1,5 +1,5 @@
-// Composants du journal du matin (DESIGN.md, « Écrans du lot 5a ») : pastilles de comportement
-// et sélecteur du jour à corriger.
+// Composants du journal du matin (DESIGN.md, « Écrans du lot 5a ») : pastilles de comportement,
+// pastilles à choix unique (lot 5d) et sélecteur du jour à corriger.
 
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -31,6 +31,39 @@ export function BehaviorChips({
             onPress={() => onToggle(b.id)}
             style={[styles.chip, on ? styles.chipOn : styles.chipOff]}>
             <AppText style={[styles.chipText, { color: on ? colors.bg : colors.textSoft }]}>{b.name}</AppText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Pastilles à choix unique (lot 5d, temps d'écran) : même style ; toucher le choix fait l'efface. */
+export function ChoiceChips<T extends string | number>({
+  items,
+  value,
+  onChange,
+  label,
+}: {
+  items: readonly { value: T; name: string }[];
+  value: T | null;
+  onChange: (v: T | null) => void;
+  label: string;
+}) {
+  return (
+    <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {items.map((c) => {
+        const on = value === c.value;
+        return (
+          <Pressable
+            key={String(c.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={c.name}
+            hitSlop={4}
+            onPress={() => onChange(on ? null : c.value)}
+            style={[styles.chip, on ? styles.chipOn : styles.chipOff]}>
+            <AppText style={[styles.chipText, { color: on ? colors.bg : colors.textSoft }]}>{c.name}</AppText>
           </Pressable>
         );
       })}

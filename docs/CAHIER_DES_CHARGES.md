@@ -146,7 +146,7 @@ Noter en 15 secondes ce que j'ai fait la veille, pour comprendre plus tard ce qu
 
 ### F9 – Insights (lot 5c, fin de la pause)
 
-Rendre visibles les analyses du moteur statistique (lot 5b) qui ont assez de données, sans jamais présenter un résultat comme une preuve ni comme un diagnostic. *Proposition du 1er décembre 2026, à valider ; les seuils chiffrés marqués « à fixer » le seront après la relecture des résultats réels.*
+Rendre visibles les analyses du moteur statistique (lot 5b) qui ont assez de données, sans jamais présenter un résultat comme une preuve ni comme un diagnostic. *Validé le 2 décembre 2026 (PR #26) ; les seuils chiffrés marqués « à fixer » le seront après la relecture des résultats réels.*
 
 **Préalables** (avant tout développement) :
 
@@ -191,7 +191,7 @@ Rendre visibles les analyses du moteur statistique (lot 5b) qui ont assez de don
 
 ### F10 – Collecte complémentaire (lot 5d)
 
-Collecter ce qui manque aux analyses du lot 6 et à la charge. La collecte est permise pendant la pause. *Proposition du 1er décembre 2026, à valider.*
+Collecter ce qui manque aux analyses du lot 6 et à la charge. La collecte est permise pendant la pause. *Validé le 2 décembre 2026 (PR #26) ; terminé (PR #27 à #30).*
 
 **1. Temps d'écran du soir** (pour L9 : écran → heure du coucher → sommeil)
 
@@ -206,6 +206,7 @@ Collecter ce qui manque aux analyses du lot 6 et à la charge. La collecte est p
 **2. Note d'effort de chaque séance** (L2, méthode de Foster)
 
 - Pour chaque **séance** (au moins 45 min, ou musculation), une notification « Note ta séance » environ 30 minutes après sa fin (`evidence.sessionRpeDelayMin`). La séance arrive dans Health Connect avec 15 à 30 minutes de retard : si elle est découverte plus tard, la notification part à la synchro qui la découvre, jusqu'à 6 heures après la fin ; jamais pendant les heures de silence (reportée à leur fin).
+- **Musculation** (décision du 2 décembre 2026) : pas de notification à part. Le rappel de saisie des séries (lot 3) suffit ; l'écran « Ta séance » affiche la carte « Effort de la séance » et la note s'enregistre avec les séries.
 - Écran « Note ta séance » : type, durée et heure de la séance, échelle de 0 à 10 (« Repos » à « Maximal », libellés de l'échelle de Foster), bouton Enregistrer. Les séances non notées des 7 derniers jours peuvent l'être depuis l'onglet Sport.
 - Charge perçue de la séance = note × durée en minutes. Nouvelle table (migration additive), incluse dans l'export et l'effacement.
 
@@ -354,6 +355,7 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     d'effort de chaque séance (notification environ 30 minutes après la
     fin), annulation des notifications par identifiant, charge combinant
     fréquence cardiaque et note d'effort. Détaillé en F10 (section 4).
+    Fait (PR #27 à #30).
 13. **Lot 5e – Expériences** : tests « avec / sans » tirés au sort (test
     de permutation), cible d'effort du jour.
 14. **Lot 6 – Nutrition, nuit, corps et lumière** : répartition des
@@ -368,7 +370,7 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
 
 **Écartés** : voir la liste « Points écartés » de la section 8.
 
-Chaque lot est livré sous forme d'APK utilisable seul. On ne passe au suivant que si la condition de passage est remplie. Le lot 5a est détaillé (F7, F8, section 5 ; aucune nouvelle permission). Le lot 5b est détaillé (sections 3, 4 F5, 5 et 8), les lots 5c et 5d le sont en F9 et F10 (propositions à valider). Les lots 5e à 7 seront détaillés (fonctionnalités, règles de calcul, permissions) dans ce cahier avant leur développement.
+Chaque lot est livré sous forme d'APK utilisable seul. On ne passe au suivant que si la condition de passage est remplie. Le lot 5a est détaillé (F7, F8, section 5 ; aucune nouvelle permission). Le lot 5b est détaillé (sections 3, 4 F5, 5 et 8), les lots 5c et 5d le sont en F9 et F10 (validés le 2 décembre 2026). Les lots 5e à 7 seront détaillés (fonctionnalités, règles de calcul, permissions) dans ce cahier avant leur développement.
 
 **Révision après le lot 0** : faite. Ce cahier intègre les constats du lot 0 (sections 2, 3 et 8). Les deux points bloquants pour le lot 1 (valeur par nuit, source du poids) sont tranchés.
 
@@ -443,4 +445,6 @@ Le risque HRV est levé : Zepp transmet la HRV. La Suunto, absente de Health Con
 6. ~~Lot 4.1 : fiabilité.~~ Fait (PR #16). Les trois « idées pour plus tard » notées à la fin du lot 4 y sont intégrées (section 7).
 7. ~~Lot 5a : collecter (F7, F8 ; règles en section 5).~~ Fait (PR #17).
 8. ~~Lot 5a.1 : écriture et relief (textes et mise en forme, section 7).~~ Fait (PR #19). Pause d'usage en cours depuis le 16 novembre 2026 (section 7).
-9. Lot 5b : moteur d'analyses, en 4 étapes (section 7), en cours.
+9. ~~Lot 5b : moteur d'analyses, en 4 étapes (section 7).~~ Fait (PR #22 à #25).
+10. ~~Lot 5d : collecte complémentaire (F10), en 4 étapes.~~ Fait (PR #27 à #30). Fait pendant la pause, avant le lot 5c.
+11. Lot 5c : insights (F9), après la fin de la pause (au plus tôt le 7 décembre 2026) et la relecture des résultats réels.

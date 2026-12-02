@@ -10,6 +10,7 @@ import { getUserSettings } from '@/db/appSettings';
 import { loadPeriods, markPeriodReminded } from '@/db/periods';
 import { isQuietTime } from '@/domain/alerts';
 import { dayKey } from '@/domain/dates';
+import { notificationId } from '@/domain/notificationIds';
 import { openPeriod, shouldRemindPeriod } from '@/domain/periods';
 import { SETTINGS } from '@/domain/settings';
 
@@ -33,6 +34,7 @@ export async function runPeriodReminder(now: Date = new Date()): Promise<void> {
   });
   const label = SETTINGS.periods.labels[open.type].toLowerCase();
   await Notifications.scheduleNotificationAsync({
+    identifier: notificationId('period-reminder', open.id),
     content: {
       title: 'Ta période est-elle terminée ?',
       body: `Ta période « ${label} » est ouverte depuis ${SETTINGS.periods.reminderAfterDays} jours. Si elle est finie, termine-la pour réactiver tes normes et tes alertes.`,

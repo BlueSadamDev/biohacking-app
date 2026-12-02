@@ -11,6 +11,7 @@ import { loadExercises } from '@/db/healthData';
 import { getStrengthReminderDate, loadStrengthEntries, setStrengthReminderDate } from '@/db/strength';
 import { isQuietTime } from '@/domain/alerts';
 import { dayKey } from '@/domain/dates';
+import { notificationId } from '@/domain/notificationIds';
 import { pendingStrengthSession, shouldRemindStrength } from '@/domain/strength';
 
 import { getNotificationPermission } from './morningNotification';
@@ -38,6 +39,7 @@ export async function runStrengthReminder(now: Date = new Date()): Promise<void>
     lockscreenVisibility: AndroidNotificationVisibility.PRIVATE,
   });
   await Notifications.scheduleNotificationAsync({
+    identifier: notificationId('strength-reminder', today),
     content: {
       title: 'Séance de musculation détectée',
       body: 'Note ta meilleure série en squat, développé couché et soulevé de terre (10 secondes).',

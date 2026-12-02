@@ -514,6 +514,14 @@ En-tête en mots : « Effet marqué | net | léger », suivi de « qui t'aide »
   phrase qui dit ce qui est gardé (le total de minutes par soir, jamais les
   apps).
 
+### Contrôle des données : charge cardiaque et charge perçue (étape 4)
+- Carte sous « Charge : activités des 28 derniers jours », même style que
+  les autres cartes de contrôle (texte nu, pas de relief).
+- Moins de 10 séances d'endurance notées : « En attente : n séances notées
+  sur 10. ». Ensuite : lien entre les deux charges (−1 à 1), facteur
+  personnel, règle active ou non ; pendant 14 jours après l'activation, la
+  charge des 7 derniers jours sans et avec les notes.
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.

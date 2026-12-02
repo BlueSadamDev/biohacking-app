@@ -43,3 +43,26 @@ export async function markEffortNotified(session: ExerciseSession, nowMs: number
   await writeSql(INSERT_SESSION, ...sessionParams(session));
   await writeSql('UPDATE session_effort SET notified_ms = ? WHERE session_id = ?', nowMs, session.id);
 }
+
+/** Charges perçues (note × minutes) des séances notées finies depuis `sinceMs`, par séance (lot 5d, étape 4). */
+export async function loadPerceivedLoads(sinceMs: number): Promise<Map<string, number>> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ session_id: string; perceived_load: number }>(
+    'SELECT session_id, perceived_load FROM session_effort WHERE end_ms >= ? AND rpe IS NOT NULL AND perceived_load IS NOT NULL',
+    sinceMs,
+  );
+  return new Map(rows.map((r) => [r.session_id, r.perceived_load]));
+}
+
+const ACTIVE_SINCE_KEY = 'effort_load_active_since';
+
+/** Jour où la règle charge cardiaque + note d'effort est devenue active (comparaison avant / après), ou null. */
+export async function getEffortLoadActiveSince(): Promise<string | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM app_setting WHERE key = ?', ACTIVE_SINCE_KEY);
+  return row?.value || null;
+}
+
+export async function setEffortLoadActiveSince(day: string): Promise<void> {
+  await writeSql('INSERT OR REPLACE INTO app_setting (key, value) VALUES (?, ?)', ACTIVE_SINCE_KEY, day);
+}

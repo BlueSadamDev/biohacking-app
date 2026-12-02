@@ -9,6 +9,7 @@
 import { addDays, dayKey, daysBetween } from './dates';
 import type { NightValue, Sample } from './nightly';
 import { mean, nightsBetween } from './norms';
+import { withEffortLoads, type EffortCombination } from './effortLoad';
 import { SETTINGS, type Settings } from './settings';
 
 export type ExerciseSession = { id: string; start: number; end: number; exerciseType: number; origin: string };
@@ -88,6 +89,8 @@ export type SessionLoad = {
   trimp: number | null;
   /** Lot 5b : TRIMP estimé (activité sans FC, d'après les activités du même type). */
   estimated?: boolean;
+  /** Lot 5d : charge tirée de la note d'effort (charge perçue × facteur personnel). */
+  fromEffort?: boolean;
   reason?: 'no-heart-rate' | 'no-resting-hr';
 };
 
@@ -104,7 +107,7 @@ const median = (values: number[]) => {
  */
 export function withEstimatedLoads(loads: SessionLoad[], settings: Settings = SETTINGS): SessionLoad[] {
   const s = settings.load;
-  const measured = loads.filter((l) => l.trimp !== null && !l.estimated && l.durationMinutes > 0);
+  const measured = loads.filter((l) => l.trimp !== null && !l.estimated && !l.fromEffort && l.durationMinutes > 0);
   return loads.map((l) => {
     if (l.trimp !== null || l.reason !== 'no-heart-rate') return l;
     const from = addDays(l.date, -(s.estimateWindowDays - 1));
@@ -158,7 +161,10 @@ export function sessionTrimp(
   return total * (durationMinutes / covered);
 }
 
-/** TRIMP de chaque séance (FC repos de référence du jour de la séance). */
+/**
+ * TRIMP de chaque séance (FC repos de référence du jour de la séance). Lot 5d : avec `effort` (règle
+ * active), les notes d'effort complètent la charge cardiaque avant l'estimation (voir effortLoad.ts).
+ */
 export function sessionLoads(
   sessions: ExerciseSession[],
   samples: Sample[],
@@ -166,6 +172,7 @@ export function sessionLoads(
   hrMax: number,
   k: number,
   settings: Settings = SETTINGS,
+  effort?: EffortCombination | null,
 ): SessionLoad[] {
   const measured = sessions.map((session): SessionLoad => {
     const base = {
@@ -180,7 +187,7 @@ export function sessionLoads(
     const trimp = sessionTrimp(session, samples, hrRest, hrMax, k, settings);
     return trimp === null ? { ...base, trimp: null, reason: 'no-heart-rate' } : { ...base, trimp };
   });
-  return withEstimatedLoads(measured, settings);
+  return withEstimatedLoads(withEffortLoads(measured, effort, settings), settings);
 }
 
 /** TRIMP total par jour (les séances sans TRIMP ne comptent pas). */
@@ -283,6 +290,8 @@ export type LoadInputs = {
   /** Premier jour où l'app a des données (début de l'historique). */
   historyStart: string | null;
   today: string;
+  /** Lot 5d : règle charge cardiaque + note d'effort, si elle est active. */
+  effort?: EffortCombination | null;
 };
 
 /**
@@ -316,7 +325,7 @@ export function buildLoadSummary(input: LoadInputs, settings: Settings = SETTING
   const days = input.historyStart === null ? 0 : daysBetween(input.historyStart, input.today) + 1;
   if (days < required) return { state: 'calibrating', days: Math.max(0, days), required };
 
-  const loads = sessionLoads(input.sessions, input.samples, input.nights, input.hrMax, input.coefficient, settings);
+  const loads = sessionLoads(input.sessions, input.samples, input.nights, input.hrMax, input.coefficient, settings, input.effort);
   const weekStart = addDays(input.today, -(settings.load.acuteDays - 1));
   const week = loads.filter((l) => l.date >= weekStart && l.date <= input.today);
   const sessions7d = week.filter((l) => l.isSession).length;

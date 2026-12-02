@@ -39,7 +39,7 @@ async function run(now: Date): Promise<boolean> {
   let loadBlocked: AnalysisInputs['loadBlocked'];
   if (loadInputs.hrMax === null || loadInputs.coefficient === null) loadBlocked = 'profile';
   else {
-    const loads = sessionLoads(loadInputs.sessions, loadInputs.samples, nights, loadInputs.hrMax, loadInputs.coefficient);
+    const loads = sessionLoads(loadInputs.sessions, loadInputs.samples, nights, loadInputs.hrMax, loadInputs.coefficient, SETTINGS, loadInputs.effort);
     if (isUnreliable(unmeasuredMinutes(loads, today))) loadBlocked = 'load';
     else dailyLoad = dailyLoads(loads);
   }

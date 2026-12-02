@@ -349,6 +349,20 @@ export const SETTINGS = {
      * minutes mesurées comptent pour « Rien » ; au-delà, pastille choisie par les bornes `upperMinutes`
      * (moins d'1 h, 1 à 2 h, plus de 2 h). Mesure tentée pour les N derniers soirs à chaque synchro.
      */
+    /**
+     * L2 : charge combinant fréquence cardiaque et note d'effort (lot 5d, étape 4). Vérification sur les
+     * séances d'endurance (`enduranceTypes`) qui ont les deux charges : au moins `minSessions`, lien
+     * (corrélation) d'au moins `minCorrelation` pour activer la règle. Musculation (`strength.sessionTypes`)
+     * et escalade (`climbingTypes`) : charge perçue × facteur. Comparaison avant / après affichée
+     * `comparisonDays` jours après l'activation.
+     */
+    effortLoad: {
+      enduranceTypes: [8, 9, 25, 37, 54, 56, 57, 68, 73, 74] as readonly number[],
+      climbingTypes: [51] as readonly number[],
+      minSessions: 10,
+      minCorrelation: 0.5,
+      comparisonDays: 14,
+    },
     screenTime: {
       eveningStartHour: 21,
       choices: [0, 30, 90, 150] as readonly number[],

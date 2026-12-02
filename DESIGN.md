@@ -471,6 +471,32 @@ En-tête en mots : « Effet marqué | net | léger », suivi de « qui t'aide »
 - Au-dessus : « Conversations précédentes » avec un chevron, qui ouvre les
   échanges groupés par jour, en lecture seule.
 
+## Écrans du lot 5d
+
+### Note ta séance (étape 2)
+- Ouvert par la notification « Note ta séance » (environ 30 minutes après
+  la fin d'une séance, jusqu'à 6 heures après, jamais pendant les heures de
+  silence) ou par la carte « Séances à noter » de l'onglet Sport.
+- Retour + « Note ta séance », sous-titre « Effort ressenti sur toute la
+  séance ». Carte de la séance : type et durée (16/600), jour et heure
+  (`textSoft`).
+- Carte « Effort de la séance » : échelle de 0 à 10 en deux rangées de
+  boutons égaux de 44 px (0 à 5, puis 6 à 10), même style que le sélecteur
+  1 à 5 ; le libellé de la note choisie en dessous (« 7 · Très dur »,
+  libellés de l'échelle de Foster).
+- Bouton principal « Enregistrer » (« Enregistré ✓ » après). Une note déjà
+  donnée est présélectionnée et peut être corrigée.
+- Musculation : pas de notification à part. Le rappel de saisie des séries
+  ouvre l'écran « Ta séance », qui affiche la même carte « Effort de la
+  séance » sous la carte de la séance détectée ; la note s'enregistre avec
+  les séries.
+
+### Onglet Sport : séances à noter
+- Première carte sous le titre, seulement s'il reste des séances des 7
+  derniers jours sans note : « Séances à noter », une phrase d'aide, puis
+  une ligne avec chevron par séance (« Course à pied · 1 h · 02/12 à
+  17:00 »), la plus récente d'abord. Elle disparaît quand tout est noté.
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.

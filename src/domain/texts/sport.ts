@@ -48,3 +48,28 @@ export const DETAIL = {
 export const BODY = {
   noTarget: 'Indique ton poids visé dans Réglages.',
 } as const;
+
+/** Note d'effort de chaque séance (lot 5d, étape 2 ; DESIGN.md, « Écrans du lot 5d »). */
+export const EFFORT = {
+  title: 'Note ta séance',
+  subtitle: 'Effort ressenti sur toute la séance',
+  cardTitle: 'Effort de la séance',
+  /** Libellés de l'échelle de Foster (0 à 10) ; les notes sans libellé sont entre deux. */
+  scale: ['Repos', 'Très, très facile', 'Facile', 'Modéré', 'Un peu dur', 'Dur', '', 'Très dur', '', '', 'Maximal'] as readonly string[],
+  scaleLabel: 'Effort de la séance',
+  pick: 'Choisis une note de 0 à 10.',
+  save: 'Enregistrer',
+  saved: 'Enregistré ✓',
+  notFound: 'Séance introuvable : elle a peut-être été supprimée de Health Connect.',
+  loadError: 'Impossible de lire tes séances.',
+  toRateTitle: 'Séances à noter',
+  toRateHelp: 'Ton effort ressenti, de 0 à 10, pour chaque séance des 7 derniers jours.',
+  notificationTitle: 'Note ta séance',
+  notificationBody: (type: string) => `${type} terminée : quel effort as-tu ressenti, de 0 à 10 ? (5 secondes)`,
+} as const;
+
+/** « 7 · Très dur », ou « 6 » pour une note sans libellé. */
+export function effortLabel(rpe: number): string {
+  const label = EFFORT.scale[rpe];
+  return label ? `${rpe} · ${label}` : String(rpe);
+}

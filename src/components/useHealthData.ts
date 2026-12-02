@@ -8,6 +8,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { scheduleMorningNotifications } from '@/background/morningNotification';
 import { runAlertEngine } from '@/background/alertEngine';
 import { runDailyAnalyses } from '@/background/analysisEngine';
+import { runEffortReminder } from '@/background/effortReminder';
 import { runPeriodReminder } from '@/background/periodReminder';
 import { runStrengthReminder } from '@/background/strengthReminder';
 import { loadAlertsOverview, type AlertsOverview } from '@/db/alerts';
@@ -135,6 +136,7 @@ export async function syncNow(origin: SyncOrigin = 'button'): Promise<void> {
     // Alertes calculées sur les données fraîches (sans effet pendant la calibration).
     await runAlertEngine().catch(() => undefined);
     await runStrengthReminder().catch(() => undefined);
+    await runEffortReminder().catch(() => undefined);
     await runPeriodReminder().catch(() => undefined);
     await reloadFromDb();
     setState({ syncing: false, launched: true });

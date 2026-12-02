@@ -14,6 +14,7 @@ import { getStatus, syncHealthConnect } from '@/sources/healthConnect';
 
 import { runAlertEngine } from './alertEngine';
 import { runDailyAnalyses } from './analysisEngine';
+import { runEffortReminder } from './effortReminder';
 import { runPeriodReminder } from './periodReminder';
 import { runStrengthReminder } from './strengthReminder';
 import {
@@ -32,6 +33,7 @@ TaskManager.defineTask(SYNC_TASK, async () => {
     if ((await getStatus()) === 'available') await syncHealthConnect(Date.now(), { interactive: false });
     await runAlertEngine().catch(() => undefined);
     await runStrengthReminder().catch(() => undefined);
+    await runEffortReminder().catch(() => undefined);
     await runPeriodReminder().catch(() => undefined);
     // Le relevé n'attend la notification du matin que quelques secondes (voir useHealthData).
     await settleWithin(scheduleMorningNotifications(), SETTINGS.sync.runFinishWaitSeconds);

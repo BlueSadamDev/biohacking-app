@@ -42,7 +42,7 @@ export async function runStrengthReminder(now: Date = new Date()): Promise<void>
     identifier: notificationId('strength-reminder', today),
     content: {
       title: 'Séance de musculation détectée',
-      body: 'Note ta meilleure série en squat, développé couché et soulevé de terre (10 secondes).',
+      body: 'Note l’effort de ta séance et ta meilleure série en squat, développé couché et soulevé de terre (15 secondes).',
       data: { url: '/seance' },
     },
     trigger: { channelId: CHANNEL_ID },

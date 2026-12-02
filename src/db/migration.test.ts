@@ -154,3 +154,18 @@ maybe('migration 13 (lot 5b, analyses et découvertes)', () => {
     ]);
   });
 });
+
+maybe('migration 14 (lot 5d, note d’effort des séances)', () => {
+  it('crée la table des notes d’effort, vide ; une ligne par séance, note ajoutée après la notification', () => {
+    const db = new DatabaseSync!(':memory:');
+    for (const sql of SCHEMA_MIGRATIONS.slice(0, 14)) db.exec(sql);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM session_effort').all()).toEqual([{ n: 0 }]);
+    db.prepare(
+      `INSERT INTO session_effort (session_id, day, start_ms, end_ms, exercise_type, minutes, notified_ms) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ).run('s1', '2026-12-02', 1, 2, 56, 60, 3);
+    db.prepare('UPDATE session_effort SET rpe = ?, perceived_load = ?, rated_ms = ? WHERE session_id = ?').run(6, 360, 4, 's1');
+    expect(db.prepare('SELECT rpe, perceived_load, notified_ms FROM session_effort').all()).toEqual([
+      { rpe: 6, perceived_load: 360, notified_ms: 3 },
+    ]);
+  });
+});

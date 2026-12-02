@@ -10,6 +10,7 @@ import { runAlertEngine } from '@/background/alertEngine';
 import { runDailyAnalyses } from '@/background/analysisEngine';
 import { runEffortReminder } from '@/background/effortReminder';
 import { runPeriodReminder } from '@/background/periodReminder';
+import { captureEveningScreenTime } from '@/background/screenTimeCapture';
 import { runStrengthReminder } from '@/background/strengthReminder';
 import { loadAlertsOverview, type AlertsOverview } from '@/db/alerts';
 import { loadNights } from '@/db/healthData';
@@ -137,6 +138,8 @@ export async function syncNow(origin: SyncOrigin = 'button'): Promise<void> {
     await runAlertEngine().catch(() => undefined);
     await runStrengthReminder().catch(() => undefined);
     await runEffortReminder().catch(() => undefined);
+    // Lot 5d : temps d'écran du soir (total seulement), tant qu'Android garde les événements.
+    await captureEveningScreenTime().catch(() => undefined);
     await runPeriodReminder().catch(() => undefined);
     await reloadFromDb();
     setState({ syncing: false, launched: true });

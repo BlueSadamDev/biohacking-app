@@ -169,3 +169,16 @@ maybe('migration 14 (lot 5d, note d’effort des séances)', () => {
     ]);
   });
 });
+
+maybe('migration 15 (lot 5d, temps d’écran du soir)', () => {
+  it('crée la table du temps d’écran, vide ; la mesure et la réponse du journal coexistent', () => {
+    const db = new DatabaseSync!(':memory:');
+    for (const sql of SCHEMA_MIGRATIONS.slice(0, 15)) db.exec(sql);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM screen_evening').all()).toEqual([{ n: 0 }]);
+    db.prepare('INSERT INTO screen_evening (day, measured_minutes, measured_ms) VALUES (?, ?, ?)').run('2026-12-01', 42, 1);
+    db.prepare('UPDATE screen_evening SET manual_minutes = ?, manual_ms = ? WHERE day = ?').run(90, 2, '2026-12-01');
+    expect(db.prepare('SELECT measured_minutes, manual_minutes FROM screen_evening').all()).toEqual([
+      { measured_minutes: 42, manual_minutes: 90 },
+    ]);
+  });
+});

@@ -8,8 +8,10 @@
 import { loadComputedLateMeal } from '@/db/behaviors';
 import { getDb, writeSql, writeTransaction } from '@/db/database';
 import { upsertRows } from '@/db/healthData';
+import { loadScreenEvenings, saveManualScreen } from '@/db/screenTime';
 import { addDays, dayKey } from '@/domain/dates';
 import { behaviorDayOf, journalRows, type Behavior } from '@/domain/journal';
+import { eveningScreenChoice } from '@/domain/screenTime';
 import { SETTINGS } from '@/domain/settings';
 
 export type MorningEntry = {
@@ -32,6 +34,11 @@ export type Journal = MorningEntry & {
    * enregistrés ce jour-là). false : rien de pré-rempli, à cocher à la main.
    */
   lateMealPrefilled: boolean;
+  /**
+   * Lot 5d : temps d'écran du soir (minutes : 0, 30, 90 ou 150) ; `measured` : pré-rempli d'après le
+   * téléphone (pas encore choisi à la main). null : rien à proposer, à choisir à la main.
+   */
+  screen: { minutes: number; measured: boolean } | null;
 };
 
 const MANUAL_ORIGIN = 'saisie manuelle';
@@ -54,6 +61,9 @@ export async function loadJournal(date: string = dayKey(new Date())): Promise<Jo
   const day = behaviorDayOf(date);
   const computed = saved ? undefined : (await loadComputedLateMeal(addDays(day, -1)).catch(() => new Map<string, boolean>())).get(day);
   if (computed) checked.add(SETTINGS.journal.lateMealBehaviorId);
+  // Lot 5d : la réponse du journal prime ; sinon, la mesure du téléphone.
+  const evening = (await loadScreenEvenings([day]).catch(() => new Map())).get(day);
+  const screen = eveningScreenChoice(evening?.manualMinutes ?? null, evening?.measuredMinutes ?? null);
   return {
     date,
     weightKg: weight?.kg ?? null,
@@ -64,6 +74,7 @@ export async function loadJournal(date: string = dayKey(new Date())): Promise<Jo
     checked,
     saved,
     lateMealPrefilled: computed !== undefined,
+    screen,
   };
 }
 
@@ -82,7 +93,13 @@ export async function filledJournalDates(dates: string[]): Promise<Set<string>> 
  * Enregistre le journal du matin `entry.date` (une seule fois par jour : un nouvel enregistrement
  * remplace le précédent). Comportements : une ligne oui / non par comportement affiché, pour la veille.
  */
-export async function saveJournal(entry: MorningEntry, visible: readonly Behavior[], checked: ReadonlySet<string>): Promise<void> {
+export async function saveJournal(
+  entry: MorningEntry,
+  visible: readonly Behavior[],
+  checked: ReadonlySet<string>,
+  /** Lot 5d : temps d'écran choisi à la main (undefined : pas touché, la mesure reste). */
+  screenMinutes?: number | null,
+): Promise<void> {
   const now = Date.now();
   const rows = journalRows(entry.date, visible, checked);
   await writeTransaction(async (tx) => {
@@ -105,6 +122,7 @@ export async function saveJournal(entry: MorningEntry, visible: readonly Behavio
       );
     }
   });
+  if (screenMinutes !== undefined) await saveManualScreen(behaviorDayOf(entry.date), screenMinutes, now);
   if (entry.weightKg === null) {
     // Champ vidé : on retire la saisie, la pesée Zepp du jour (s'il y en a une) reprend la main.
     await writeSql('DELETE FROM weight WHERE id = ?', weightId(entry.date));

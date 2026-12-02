@@ -11,6 +11,11 @@ export const JOURNAL = {
   noBehavior: 'Aucun comportement affiché : ajoute-en depuis « Gérer la liste ».',
   nothingChecked: 'Si tu n’as rien fait de tout ça, laisse tout décoché.',
   lateMealPrefilled: '« Repas tardif » est rempli d’après Suivi macro : corrige-le si besoin.',
+  /** Lot 5d : temps d'écran du soir. */
+  screenQuestion: 'Écran après 21 h',
+  screenChoices: ['Rien', 'Moins d’1 h', '1 à 2 h', 'Plus de 2 h'] as readonly string[],
+  screenMeasured: 'Rempli d’après ton téléphone : corrige-le si besoin.',
+  screenHelp: 'Téléphone, tablette ou ordinateur, entre 21 h et le coucher.',
   weightLabel: 'Poids (kg)',
   weightA11y: 'Poids en kg',
   weightPlaceholder: 'ex. 78,4',

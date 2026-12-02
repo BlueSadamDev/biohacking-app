@@ -3,8 +3,8 @@
 // autorisations, synchronisation manuelle.
 
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Linking, StyleSheet, View } from 'react-native';
 
 import {
   getNotificationPermission,
@@ -25,6 +25,8 @@ import { loadSourcesStatus, type SourcesStatus } from '@/db/healthData';
 import { SETTINGS } from '@/domain/settings';
 import { SOURCES } from '@/domain/texts/reglages';
 import { askReadPermissions, hasBackgroundAccess } from '@/sources/healthConnect';
+
+import { hasScreenTimeAccess, isScreenTimeAvailable, openScreenTimeSettings } from '../../modules/screen-time';
 
 /** Types lus pour le Helio Strap et la table où ils sont rangés. */
 const HELIO_TYPES: { label: string; table: string }[] = [
@@ -124,16 +126,24 @@ export default function SourcesScreen() {
   );
 }
 
-/** Autorisations : notifications et lecture en arrière-plan. */
+/** Autorisations : notifications, lecture en arrière-plan et temps d'écran (lot 5d). */
 function PermissionsCard() {
   const [permission, setPermission] = useState<NotificationPermission | null>(null);
   const [background, setBackground] = useState<boolean | null>(null);
+  const [screenTime, setScreenTime] = useState(false);
+  const screenTimeModule = isScreenTimeAvailable();
 
   const refresh = useCallback(() => {
+    setScreenTime(hasScreenTimeAccess());
     getNotificationPermission().then(setPermission).catch(() => setPermission(null));
     hasBackgroundAccess().then(setBackground).catch(() => setBackground(null));
   }, []);
   useFocusEffect(refresh);
+  // Retour des réglages Android (accès aux données d'utilisation) : l'état est relu.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && refresh());
+    return () => sub.remove();
+  }, [refresh]);
 
   async function allowNotifications() {
     // Après un refus, Android ne redemande plus : on ouvre les réglages de l'app.
@@ -170,6 +180,17 @@ function PermissionsCard() {
         <Pill text={background ? 'autorisée' : 'non autorisée'} color={background ? colors.good : colors.low} />
       </View>
       {background === false && <SecondaryButton title="Autoriser la lecture en arrière-plan" onPress={allowBackground} />}
+      <View style={styles.row}>
+        <AppText variant="bodySmall" style={styles.rowLabel}>
+          {SOURCES.screenTime}
+        </AppText>
+        <Pill
+          text={!screenTimeModule ? SOURCES.screenTimeMissing : screenTime ? SOURCES.screenTimeOn : SOURCES.screenTimeOff}
+          color={screenTime ? colors.good : colors.low}
+        />
+      </View>
+      {screenTimeModule && !screenTime && <SecondaryButton title={SOURCES.screenTimeAllow} onPress={() => openScreenTimeSettings()} />}
+      <AppText variant="small">{screenTimeModule ? SOURCES.screenTimeHelp : SOURCES.screenTimeNeedsApk}</AppText>
       <AppText variant="small">
         Sans lecture en arrière-plan, la nuit se synchronise seulement quand tu ouvres l’app : la notification
         t’invite alors à l’ouvrir.

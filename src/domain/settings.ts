@@ -343,6 +343,19 @@ export const SETTINGS = {
     sessionRpeMaxDelayHours: 6,
     /** L2 : séances sans note proposées dans l'onglet Sport sur les N derniers jours. */
     sessionRpeListDays: 7,
+    /**
+     * L9 : temps d'écran du soir (lot 5d). Écran allumé entre `eveningStartHour` h et le début du sommeil
+     * principal ; réponses du journal enregistrées en minutes (`choices`) ; moins de `noneBelowMinutes`
+     * minutes mesurées comptent pour « Rien » ; au-delà, pastille choisie par les bornes `upperMinutes`
+     * (moins d'1 h, 1 à 2 h, plus de 2 h). Mesure tentée pour les N derniers soirs à chaque synchro.
+     */
+    screenTime: {
+      eveningStartHour: 21,
+      choices: [0, 30, 90, 150] as readonly number[],
+      noneBelowMinutes: 5,
+      upperMinutes: [60, 120] as readonly number[],
+      captureDays: 7,
+    },
     /** L3 : séance intense finie moins d'une heure avant le coucher. */
     lateIntenseSession: {
       sleepMin: { mean: -15, sd: 20 },

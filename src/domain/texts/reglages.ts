@@ -21,6 +21,15 @@ export const SOURCES = {
   calibrationLeft: (n: number) =>
     `Encore ${countOf(n, 'nuit complète', 'nuits complètes')} (HRV et FC au repos) avant le score coloré.`,
   dataCheck: 'Contrôle des données',
+  /** Lot 5d : accès aux données d'utilisation (temps d'écran du soir). */
+  screenTime: 'Temps d’écran du soir',
+  screenTimeOn: 'autorisé',
+  screenTimeOff: 'non autorisé',
+  screenTimeMissing: 'indisponible',
+  screenTimeAllow: 'Autoriser',
+  screenTimeHelp:
+    'Pour pré-remplir « Écran après 21 h » dans le journal : active Aube dans « Accès aux données d’utilisation ». Aube ne garde que le total de minutes par soir, jamais les apps utilisées. Sans cet accès, tu réponds à la main.',
+  screenTimeNeedsApk: 'Installe le nouvel APK pour pré-remplir le temps d’écran.',
 } as const;
 
 /** Durée en secondes, au dixième : 1234 ms → « 1,2 s ». */

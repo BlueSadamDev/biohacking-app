@@ -2,17 +2,19 @@
 // Comportements de la veille (pastilles), puis poids, ressenti et note libre.
 // Sélecteur du jour : aujourd'hui et les 7 jours précédents, pour corriger un jour passé.
 // Les comportements cochés sont enregistrés pour la veille du jour choisi.
+// Lot 5d : « Écran après 21 h » (4 pastilles, choix unique), pré-rempli d'après le téléphone.
 
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { scheduleMorningNotifications } from '@/background/morningNotification';
+import { captureEveningScreenTime } from '@/background/screenTimeCapture';
 import { AppText } from '@/components/AppText';
 import { PrimaryButton } from '@/components/Buttons';
 import { RatingSelector } from '@/components/Controls';
 import { dateFromKey, formatDecimal } from '@/components/format';
-import { BehaviorChips, DayPicker, journalDayLabel } from '@/components/JournalViews';
+import { BehaviorChips, ChoiceChips, DayPicker, journalDayLabel } from '@/components/JournalViews';
 import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
 import { colors, fonts, radius } from '@/components/theme';
@@ -42,6 +44,10 @@ export default function JournalScreen() {
   const [checked, setChecked] = useState<Set<string>>(new Set());
   /** Lot 5b : « repas tardif » rempli d'après Suivi macro (mention sous les pastilles). */
   const [lateMealPrefilled, setLateMealPrefilled] = useState(false);
+  /** Lot 5d : temps d'écran (minutes), pré-rempli d'après le téléphone ou choisi à la main. */
+  const [screen, setScreen] = useState<number | null>(null);
+  const [screenMeasured, setScreenMeasured] = useState(false);
+  const [screenTouched, setScreenTouched] = useState(false);
   const [weight, setWeight] = useState('');
   const [ratings, setRatings] = useState<Ratings>({ energy: null, soreness: null, mood: null });
   const [note, setNote] = useState('');
@@ -61,15 +67,22 @@ export default function JournalScreen() {
   // Journal du jour choisi : on reprend ce qui est déjà enregistré pour le corriger.
   useEffect(() => {
     let active = true;
-    loadJournal(date).then((j) => {
-      if (!active) return;
-      setWeight(j.weightKg !== null ? formatDecimal(j.weightKg) : '');
-      setRatings({ energy: j.energy, soreness: j.soreness, mood: j.mood });
-      setNote(j.note);
-      setChecked(j.checked);
-      setSaved(j.saved);
-      setLateMealPrefilled(j.lateMealPrefilled);
-    });
+    // Lot 5d : mesure du temps d'écran des derniers soirs avant de relire le journal.
+    captureEveningScreenTime()
+      .catch(() => undefined)
+      .then(() => loadJournal(date))
+      .then((j) => {
+        if (!active) return;
+        setWeight(j.weightKg !== null ? formatDecimal(j.weightKg) : '');
+        setRatings({ energy: j.energy, soreness: j.soreness, mood: j.mood });
+        setNote(j.note);
+        setChecked(j.checked);
+        setSaved(j.saved);
+        setLateMealPrefilled(j.lateMealPrefilled);
+        setScreen(j.screen?.minutes ?? null);
+        setScreenMeasured(j.screen?.measured ?? false);
+        setScreenTouched(false);
+      });
     return () => {
       active = false;
     };
@@ -101,7 +114,7 @@ export default function JournalScreen() {
     setSaving(true);
     try {
       const visible = behaviors.filter((b) => b.visible);
-      await saveJournal({ date, weightKg: kg, ...ratings, note }, visible, checked);
+      await saveJournal({ date, weightKg: kg, ...ratings, note }, visible, checked, screenTouched ? screen : undefined);
       await reloadFromDb();
       setSaved(true);
       // Le rappel « Pense à ton journal » disparaît de la notification du matin.
@@ -153,6 +166,22 @@ export default function JournalScreen() {
         {lateMealPrefilled && visible.some((b) => b.id === SETTINGS.journal.lateMealBehaviorId) ? (
           <AppText variant="small">{JOURNAL.lateMealPrefilled}</AppText>
         ) : null}
+      </View>
+
+      <View style={styles.field}>
+        <AppText style={styles.question}>{JOURNAL.screenQuestion}</AppText>
+        <ChoiceChips
+          label={JOURNAL.screenQuestion}
+          items={SETTINGS.evidence.screenTime.choices.map((value, i) => ({ value, name: JOURNAL.screenChoices[i] }))}
+          value={screen}
+          onChange={(v) => {
+            touched();
+            setScreen(v);
+            setScreenTouched(true);
+            setScreenMeasured(false);
+          }}
+        />
+        <AppText variant="small">{screenMeasured ? JOURNAL.screenMeasured : JOURNAL.screenHelp}</AppText>
       </View>
 
       <View style={styles.field}>

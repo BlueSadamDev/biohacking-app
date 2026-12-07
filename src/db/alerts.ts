@@ -83,6 +83,15 @@ export async function loadAlertHistory(sinceDate: string): Promise<PastAlert[]> 
   return db.getAllAsync<PastAlert>('SELECT rule, date, level FROM alert WHERE date >= ?', sinceDate);
 }
 
+/** Alertes avec un avis depuis `since` (inclus) : type, jour et avis seulement (lot 5c). */
+export async function loadRatedAlerts(since: string): Promise<{ rule: AlertRule; date: string; feedback: AlertFeedback }[]> {
+  const db = await getDb();
+  return db.getAllAsync<{ rule: AlertRule; date: string; feedback: AlertFeedback }>(
+    'SELECT rule, date, feedback FROM alert WHERE date >= ? AND feedback IS NOT NULL',
+    since,
+  );
+}
+
 /** Toutes les alertes, de la plus récente à la plus ancienne. */
 export async function loadAlerts(): Promise<StoredAlert[]> {
   const db = await getDb();

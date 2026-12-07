@@ -180,8 +180,6 @@ export const SETTINGS = {
     estimateWindowDays: 28,
     /** Ratio en moyennes exponentielles (lot 5b) : jours de mise en route en plus des 28 jours. */
     ewmaWarmupDays: 56,
-    /** Contrôle des données : ancien et nouveau ratio affichés côte à côte jusqu'à cette date (comprise). */
-    ratioComparisonUntil: '2026-12-15',
     /** TRIMP = minutes × FCr × a × e^(k × FCr), FCr = (FC − FC repos) / (FC max − FC repos). */
     trimpA: 0.64,
     /** Une mesure de FC compte au plus pour N secondes (trous de mesure). */
@@ -456,6 +454,12 @@ export const SETTINGS = {
     /** Forme / fatigue : gain de prévision sur les jours de vérification pour une certitude forte, moyenne. */
     fitnessStrongGain: 0.15,
     fitnessModerateGain: 0.05,
+    /**
+     * Forme / fatigue (lot 5c) : certitude plafonnée à « faible » si la fourchette de la durée de fatigue est
+     * plus large que N jours, ou si l'estimation tombe au bord des durées testées (données qui ne départagent
+     * pas les durées).
+     */
+    fitnessMaxRangeDays: 4,
     /** Validation du score : valeurs de départ des corrélations (L16 : faible à modérée). */
     scoreEnergyPrior: { mean: 0.2, sd: 0.1 },
     scoreStrengthPrior: { mean: 0.1, sd: 0.15 },
@@ -557,6 +561,21 @@ export const SETTINGS = {
     /** Protéines : sous la cible plus de N jours sur les M derniers jours complets (avec repas). */
     proteinWindowDays: 7,
     proteinMaxDaysBelow: 3,
+  },
+
+  /**
+   * Ajustement des seuils d'alerte d'après les avis (lot 5c, F9 ; valeurs provisoires du 7 décembre 2026).
+   * Pour un type d'alerte : au moins `minFeedback` avis sur les `windowDays` derniers jours, dont au moins
+   * `falseShare` et au moins `minFalse` « Fausse alerte » → proposition d'assouplir d'un cran. Au plus
+   * `maxSteps` crans au-dessus du seuil d'origine, un ajustement tous les `cooldownDays` jours.
+   */
+  alertTuning: {
+    windowDays: 60,
+    minFeedback: 5,
+    falseShare: 0.4,
+    minFalse: 3,
+    maxSteps: 2,
+    cooldownDays: 30,
   },
 
   /** Plage silencieuse par défaut : aucune notification d'alerte entre ces heures. */

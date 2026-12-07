@@ -79,12 +79,6 @@ export const SYNC_RUNS = {
   error: (label: string) => `${label} : lecture impossible`,
 } as const;
 
-/** Écart en pour cent d'un ratio de charge, signé : 1,45 → « +45 % ». */
-function signedPercent(ratio: number): string {
-  const pct = Math.round((ratio - 1) * 100);
-  return `${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct)} %`;
-}
-
 /** Cartes « qualité des données » de Contrôle des données (lot 5b) : dates et comptages seulement. */
 export const QUALITY = {
   mergedTitle: 'Séances fusionnées (90 jours)',
@@ -105,12 +99,6 @@ export const QUALITY = {
   estimatedHelp: 'Activités sans assez de fréquence cardiaque : charge estimée d’après au moins 3 activités du même type des 28 derniers jours.',
   estimatedNone: 'Aucune charge estimée.',
   estimated: (date: string, type: string, duration: string) => `${date} · ${type} · ${duration}`,
-  ratioTitle: 'Charge de la semaine : ancien et nouveau calcul',
-  ratioHelp: (until: string) =>
-    `Affiché jusqu’au ${until} pour comparer. Seul le nouveau calcul (moyennes exponentielles) sert à l’accueil et aux alertes.`,
-  ratioMissing: 'Pas de comparaison possible aujourd’hui (profil cardiaque incomplet ou aucune charge).',
-  ratioOld: (ratio: number | null) => `Ancien (moyennes simples) : ${ratio === null ? 'non calculable' : signedPercent(ratio)}`,
-  ratioNew: (ratio: number | null) => `Nouveau (moyennes exponentielles) : ${ratio === null ? 'non calculable' : signedPercent(ratio)}`,
 } as const;
 
 /** Nombre au format français : 1 décimale au plus, signe « − » pour un nombre négatif. */
@@ -125,7 +113,7 @@ function frenchNumber(n: number, decimals = 1): string {
  */
 export const ANALYSES = {
   title: 'Analyses en préparation',
-  help: 'Calculées une fois par jour, en silence : elles ne s’afficheront ailleurs qu’au lot 5c.',
+  help: 'Calculées une fois par jour, en silence : elles s’afficheront dans Tendances à partir de l’étape 2 du lot 5c.',
   none: 'Pas encore calculées : elles le seront après la première synchro du matin.',
   computedAt: (date: string, time: string) => `Calculées le ${date} à ${time}.`,
   names: {
@@ -156,13 +144,6 @@ export const ANALYSES = {
   discoveriesNone: 'Aucune découverte pour l’instant.',
   status: { observed: 'observé', probable: 'probable', confirmed: 'confirmé', disappeared: 'disparu' } as Record<string, string>,
   discovery: (key: string, status: string, date: string) => `${ESTIMATES[key.split(':')[1]]?.label ?? key} : ${status} (au ${date})`,
-  linksTitle: 'Liens observés : avant et après les corrections',
-  linksHelp:
-    'Avant : ancien calcul. Après : écart à ta norme, liste fermée du référentiel, sans « comportement → score », corrigé des tests multiples. Les liens qui disparaissent sont en tête.',
-  linksBefore: 'Avant les corrections',
-  linksAfter: 'Après les corrections',
-  linksGone: 'Disparaissent',
-  linksNone: 'Aucun lien.',
 } as const;
 
 const plain = (unit: string, decimals = 1) => (v: number) => `${frenchNumber(v, decimals)} ${unit}`;
@@ -184,3 +165,31 @@ const ESTIMATES: Record<string, { label: string; format: (v: number) => string }
   lateSessionSleep: { label: 'Séance intense tardive → durée du sommeil', format: plain('min', 0) },
   lateSessionHrv: { label: 'Séance intense tardive → HRV de la nuit', format: plain('ms') },
 };
+
+/** Noms des types d'alerte, pour Contrôle des données (lot 5c). */
+const ALERT_RULE_NAMES: Record<string, string> = {
+  overload: 'Surcharge',
+  'illness-or-stress': 'Fatigue ou stress',
+  'load-high': 'Charge élevée',
+  'hrv-low': 'HRV basse',
+  'resting-hr-high': 'FC au repos haute',
+  'sleep-short': 'Sommeil court',
+  'bedtime-irregular': 'Coucher irrégulier',
+  'load-under': 'Sous-charge',
+  'protein-low': 'Protéines basses',
+  'weight-trend': 'Tendance du poids',
+  'strength-stagnation': 'Force qui stagne',
+};
+
+/** Carte « Avis sur les alertes » de Contrôle des données (lot 5c, étape 1) : comptages seulement. */
+export const ALERT_FEEDBACK = {
+  title: (days: number) => `Avis sur les alertes (${days} jours)`,
+  help: (minFeedback: number, sharePct: number, minFalse: number) =>
+    `Par type d’alerte. Un ajustement du seuil pourra être proposé à partir de ${minFeedback} avis, dont au moins ${sharePct} % et au moins ${minFalse} « Fausse alerte ».`,
+  none: 'Aucun avis donné sur cette période.',
+  rule: (rule: string) => ALERT_RULE_NAMES[rule] ?? rule,
+  counts: (total: number, useful: number, notUseful: number, falseAlarm: number) =>
+    `${countOf(total, 'avis', 'avis')} : ${useful} « Utile », ${notUseful} « Pas utile », ${falseAlarm} « Fausse alerte »`,
+  reaches: 'Seuil de proposition atteint.',
+  notYet: 'Seuil de proposition pas atteint.',
+} as const;

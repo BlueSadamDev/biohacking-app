@@ -3,7 +3,7 @@
 
 import { addDays } from '@/domain/dates';
 import { effortCheck, effortCombination, type EffortCheck } from '@/domain/effortLoad';
-import { dailyLoads, loadRatio, sessionChecks, sessionLoads, simpleLoadRatio, type LoadInputs, type SessionCheck } from '@/domain/load';
+import { dailyLoads, sessionChecks, sessionLoads, type LoadInputs, type SessionCheck } from '@/domain/load';
 import type { NightValue } from '@/domain/nightly';
 import { effectiveHrMax, trimpCoefficient } from '@/domain/profile';
 import { SETTINGS } from '@/domain/settings';
@@ -88,20 +88,3 @@ export async function loadEffortLoadView(nights: NightValue[], today: string, no
   return { check, comparison: { without: week(hrLoads), with: week(combined) } };
 }
 
-/**
- * Ancien et nouveau ratio de charge du jour (Contrôle des données, lot 5b), pour comparer pendant
- * quelques semaines. null si le profil cardiaque est incomplet.
- */
-export async function loadRatioComparison(
-  nights: NightValue[],
-  today: string,
-  now: Date,
-): Promise<{ simple: number | null; ewma: number | null } | null> {
-  const input = await loadLoadInputs(nights, today, now);
-  if (input.hrMax === null || input.coefficient === null) return null;
-  const daily = dailyLoads(sessionLoads(input.sessions, input.samples, nights, input.hrMax, input.coefficient, SETTINGS, input.effort));
-  return {
-    simple: simpleLoadRatio(daily, today).ratio,
-    ewma: loadRatio(daily, today, SETTINGS, input.historyStart).ratio,
-  };
-}

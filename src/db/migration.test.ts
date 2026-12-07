@@ -182,3 +182,24 @@ maybe('migration 15 (lot 5d, temps d’écran du soir)', () => {
     ]);
   });
 });
+
+maybe('migration 16 (lot 5c, certitude de « Forme et fatigue »)', () => {
+  it('efface une fois les lignes « Forme et fatigue » et le dernier calcul, sans toucher au reste', () => {
+    const db = new DatabaseSync!(':memory:');
+    for (const sql of SCHEMA_MIGRATIONS.slice(0, 15)) db.exec(sql);
+    const discovery = db.prepare(
+      'INSERT INTO discovery (key, day, estimate, low, high, certainty, status, strong_streak) VALUES (?, ?, 1, 1, 10, ?, ?, 0)',
+    );
+    discovery.run('fitness-fatigue:fatigueDays', '2026-12-06', 'moyenne', 'probable');
+    discovery.run('fitness-fatigue:fatigueDays', '2026-12-07', 'moyenne', 'probable');
+    discovery.run('late-meal:lateMealHrv', '2026-12-07', 'faible', 'observed');
+    const run = db.prepare('INSERT INTO analysis_run (day, computed_ms, results_json) VALUES (?, ?, ?)');
+    run.run('2026-12-06', 1, '[]');
+    run.run('2026-12-07', 2, '[]');
+
+    db.exec(SCHEMA_MIGRATIONS[15]);
+
+    expect(db.prepare('SELECT key FROM discovery').all()).toEqual([{ key: 'late-meal:lateMealHrv' }]);
+    expect(db.prepare('SELECT day FROM analysis_run').all()).toEqual([{ day: '2026-12-06' }]);
+  });
+});

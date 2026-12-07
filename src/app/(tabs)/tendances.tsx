@@ -1,22 +1,29 @@
-// Onglet Tendances (DESIGN.md, « Écrans du lot 3 »).
+// Onglet Tendances (DESIGN.md, « Écrans du lot 3 » et « Écrans du lot 5c »).
 // « Calculé sur tes 90 derniers jours » + « Ce que tes données disent », pastilles vers les détails
-// (HRV, FC au repos, Sommeil, Poids), « Liens observés » (3 au plus, du plus fort au plus faible),
-// puis les mentions en bas. Sans lien fiable : « Pas encore assez de données… ».
+// (HRV, FC au repos, Sommeil, Poids), « Ce que tes données montrent » (analyses assez sûres, ligne
+// « En préparation », lien vers Découvertes, rappel), « Liens observés » (3 au plus, du plus fort au
+// plus faible), puis la mention en bas. Sans lien fiable : « Pas encore assez de données… ».
 
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { ChevronRow } from '@/components/Buttons';
+import { InsightCard } from '@/components/InsightViews';
 import { WhySheet, type WhyRequest } from '@/components/CoachViews';
 import { LinkCard } from '@/components/LinkCard';
 import { isCoachAvailable } from '@/coach/availability';
 import { Screen } from '@/components/Screen';
 import { colors, fonts, radius } from '@/components/theme';
 import { useHealthData } from '@/components/useHealthData';
+import { loadDiscoveryHistory, loadLatestAnalysisRun } from '@/db/analyses';
+import { getUserSettings } from '@/db/appSettings';
 import { loadCorrelations } from '@/db/trendsData';
 import type { CorrelationReport } from '@/domain/correlations';
+import { discoveryJourneys, insightsOf } from '@/domain/insights';
 import { SETTINGS } from '@/domain/settings';
+import { INSIGHTS } from '@/domain/texts/insights';
 import { plainText } from '@/domain/texts/markup';
 
 const DETAILS: { label: string; href: Href }[] = [
@@ -26,11 +33,30 @@ const DETAILS: { label: string; href: Href }[] = [
   { label: 'Poids', href: '/detail/poids' },
 ];
 
+/** Section « Ce que tes données montrent » : cartes, ligne « En préparation », nombre de liens suivis. */
+type InsightsState = {
+  /** null : analyses pas encore calculées. */
+  insights: ReturnType<typeof insightsOf> | null;
+  followed: number;
+  caloriesKcal: number | null;
+};
+
+async function loadInsights(): Promise<InsightsState> {
+  const [run, history, user] = await Promise.all([loadLatestAnalysisRun(), loadDiscoveryHistory(), getUserSettings()]);
+  return {
+    insights: run ? insightsOf(run.results) : null,
+    followed: discoveryJourneys(history, run?.results).followed.length,
+    caloriesKcal: user.caloriesKcal,
+  };
+}
+
 export default function TrendsScreen() {
   const router = useRouter();
   const { nights, syncing, sync } = useHealthData();
   const [report, setReport] = useState<CorrelationReport | null>(null);
   const [error, setError] = useState(false);
+  const [insights, setInsights] = useState<InsightsState | null>(null);
+  const [insightsError, setInsightsError] = useState(false);
   const [coach, setCoach] = useState(false);
   const [why, setWhy] = useState<WhyRequest | null>(null);
 
@@ -50,6 +76,12 @@ export default function TrendsScreen() {
         setError(false);
       })
       .catch(() => setError(true));
+    loadInsights()
+      .then((r) => {
+        setInsights(r);
+        setInsightsError(false);
+      })
+      .catch(() => setInsightsError(true));
   }, []);
   useFocusEffect(refresh);
   // Après une synchro (nouvelles nuits), on recalcule.
@@ -78,6 +110,39 @@ export default function TrendsScreen() {
         ))}
       </View>
 
+      <AppText variant="label">{INSIGHTS.section}</AppText>
+      {insightsError ? (
+        <AppText variant="bodySmall">{INSIGHTS.error}</AppText>
+      ) : insights === null ? (
+        <ActivityIndicator color={colors.text} />
+      ) : (
+        <>
+          {insights.insights === null ? (
+            <AppText variant="bodySmall" style={styles.soft}>
+              {INSIGHTS.notYet}
+            </AppText>
+          ) : (
+            <>
+              {insights.insights.cards.length === 0 && (
+                <AppText variant="bodySmall" style={styles.soft}>
+                  {INSIGHTS.empty}
+                </AppText>
+              )}
+              {insights.insights.cards.map((card) => (
+                <InsightCard key={card.id} insight={card} caloriesKcal={insights.caloriesKcal} />
+              ))}
+              {insights.insights.pending.length > 0 && (
+                <AppText style={styles.pending}>{INSIGHTS.pending(insights.insights.pending)}</AppText>
+              )}
+            </>
+          )}
+          <ChevronRow label={INSIGHTS.discoveriesRow(insights.followed)} onPress={() => router.push('/decouvertes')} />
+        </>
+      )}
+      <AppText variant="small" style={styles.center}>
+        {INSIGHTS.reminder}
+      </AppText>
+
       <AppText variant="label">Liens observés</AppText>
       {error ? (
         <AppText variant="bodySmall">Impossible de calculer les liens. Tire vers le bas pour réessayer.</AppText>
@@ -105,9 +170,6 @@ export default function TrendsScreen() {
 
       <View style={styles.footer}>
         <AppText variant="small" style={styles.center}>
-          Un lien observé n’est pas une preuve de cause.
-        </AppText>
-        <AppText variant="small" style={styles.center}>
           Seuls les liens assez réguliers sur au moins {c.minDays} jours sont affichés.
         </AppText>
       </View>
@@ -128,6 +190,7 @@ const styles = StyleSheet.create({
   },
   pillText: { fontFamily: fonts.body500, fontSize: 13, color: colors.textSoft },
   soft: { color: colors.textSoft },
+  pending: { fontFamily: fonts.body400, fontSize: 13, color: colors.textMuted },
   footer: { gap: 4, marginTop: 8 },
   center: { textAlign: 'center' },
 });

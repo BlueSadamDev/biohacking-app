@@ -473,6 +473,12 @@ export const SETTINGS = {
     runWithoutNightHour: 12,
   },
 
+  /** Affichage des analyses dans Tendances (lot 5c, étape 2). */
+  insights: {
+    /** Validation du score : à partir de cette corrélation, le score suit « bien » (sinon « peu ») l'énergie ou la force. */
+    scoreGoodR: 0.3,
+  },
+
   correlations: {
     windowDays: 90,
     /** Jours comparables nécessaires (tous groupes confondus), et minimum par groupe. */

@@ -160,7 +160,7 @@ Rendre visibles les analyses du moteur statistique (lot 5b) qui ont assez de don
 - Chaque carte suit la charte des textes (constat, pourquoi, action) :
   - forme et fatigue (L1) : « La fatigue d'une grosse séance met environ *N jours* à s'effacer chez toi. » → « Espace tes séances dures d'au moins N jours. » ;
   - calories de maintien (L12) : « Tu maintiens ton poids autour de *2 400 kcal* (entre 2 250 et 2 550). » → comparaison avec la cible des Réglages, sans la modifier ;
-  - validation du score (L16) : « Ton score suit *bien / peu* ton énergie du matin. » Si le score ne prédit ni l'énergie ni la force après 60 jours, une note invite à revoir sa composition : décision prise avec l'utilisateur, jamais automatique ;
+  - validation du score (L16) : « Ton score suit *bien / peu* ton énergie du matin. » Si le score ne prédit ni l'énergie ni la force après 60 jours, une note invite à revoir sa composition : décision prise avec l'utilisateur, jamais automatique (note reportée à une étape suivante, décision du 7 décembre 2026 ; « bien » à partir d'une corrélation de 0,3) ;
   - alcool et caféine (L4, L5) : « À conditions égales, les soirs avec alcool, ta HRV est *5 ms plus basse* (entre 2 et 8). » ;
   - repas tardif (L10) et séance intense tardive (L3) : même tournure.
 - Bouton « Pourquoi ? » (coach) sur chaque carte : il s'appuie sur la rubrique « Ce que dit la recherche » de la fiche, sans inventer de mécanisme (docs/PREUVES.md, §1).

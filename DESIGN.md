@@ -545,8 +545,14 @@ Maquettes : rangée « Lot 5c · Insights » du canevas de maquettes (valeurs fi
   (« séance intense tardive : aucun soir concerné »).
 - **État vide** (aucune carte) : « Pas encore de résultat assez sûr. » suivi de la ligne « En
   préparation ».
+- Une analyse calculée dont aucune estimation n'atteint « moyenne » n'a pas de carte : elle va sur la
+  ligne « En préparation » (« repas tardif : encore incertain »). Avant le tout premier calcul :
+  « Pas encore calculé : ce sera fait après la première synchro du matin. »
+- Validation du score : « bien » à partir d'une corrélation de 0,3 (`insights.scoreGoodR`), sinon « peu ».
 - Puis une ligne « Découvertes · N liens suivis » (fond `surface`, rayon 14, 52 px, chevron), et le
-  rappel centré « Un lien observé n'est pas une preuve de cause. » (12, `textMuted`).
+  rappel centré « Un lien observé n'est pas une preuve de cause. » (12, `textMuted`). Ce rappel n'est plus répété
+  en bas des liens observés (seule reste « Seuls les liens assez réguliers… »). « N liens suivis » :
+  les liens du groupe « Suivis » de l'écran Découvertes.
 
 ### Découvertes (étape 2)
 - Retour + « Découvertes », phrase d'aide « Le parcours de chaque lien depuis son premier calcul.
@@ -570,7 +576,7 @@ Maquettes : rangée « Lot 5c · Insights » du canevas de maquettes (valeurs fi
 
 ### Contrôle des données (étape 1)
 - Cartes retirées : « Charge de la semaine : ancien et nouveau calcul » et « Liens observés : avant
-  et après les corrections ». « Historique des découvertes » sera retirée à l'étape 2 (remplacée par
+  et après les corrections ». « Historique des découvertes » est retirée à l'étape 2 (remplacée par
   l'écran Découvertes).
 - Nouvelle carte « Avis sur les alertes (60 jours) », même style que les autres cartes de contrôle :
   une ligne par type d'alerte avec un avis (nombre d'avis, puis « Utile », « Pas utile », « Fausse

@@ -36,9 +36,8 @@ import type { NightValue } from '@/domain/nightly';
 import { SETTINGS } from '@/domain/settings';
 import { runTotals, type SyncRun } from '@/domain/syncRuns';
 import { ALERT_FEEDBACK, ANALYSES, HISTORY, QUALITY, SOURCES, SYNC_RUNS } from '@/domain/texts/reglages';
-import { loadLatestAnalysisRun, loadLatestDiscoveries } from '@/db/analyses';
+import { loadLatestAnalysisRun } from '@/db/analyses';
 import type { AnalysisResult } from '@/domain/analyses';
-import type { Discovery } from '@/domain/discoveries';
 import {
   askReadPermissions,
   backfillHistory,
@@ -181,17 +180,13 @@ export default function InventoryScreen() {
       .catch(() => setFeedback(null));
   }, [sync]);
 
-  // Moteur statistique (lot 5b, étape 4) : analyses du jour, découvertes.
+  // Moteur statistique (lot 5b, étape 4) : analyses du jour (les découvertes ont leur écran depuis le lot 5c).
   const [analyses, setAnalyses] = useState<{ day: string; computedMs: number; results: AnalysisResult[] } | null | undefined>(undefined);
-  const [discoveries, setDiscoveries] = useState<Discovery[]>([]);
   useEffect(() => {
     if (syncing) return;
     loadLatestAnalysisRun()
       .then(setAnalyses)
       .catch(() => setAnalyses(null));
-    loadLatestDiscoveries()
-      .then((m) => setDiscoveries([...m.values()]))
-      .catch(() => setDiscoveries([]));
   }, [sync, syncing]);
 
   // Lot 5d : charge cardiaque et charge perçue (vérification, avant / après).
@@ -252,7 +247,6 @@ export default function InventoryScreen() {
           <QualitySection nights={nights} merges={merges} checks={checks} today={dayKey(state.readAt)} />
           <AlertFeedbackSection counts={feedback} />
           <AnalysesSection run={analyses} />
-          <DiscoveriesSection discoveries={discoveries} />
           <Text style={styles.section}>Inventaire</Text>
           <Text style={styles.meta}>Lu le {formatDate(state.readAt)}</Text>
           <Button title="Actualiser" onPress={load} />
@@ -456,7 +450,6 @@ function QualitySection({
   );
 }
 
-const fmtDay = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString('fr-FR');
 
 /** Analyses en préparation (lot 5b) : une ligne par analyse (statut, jours, estimation, fourchette, certitude). */
 function AnalysesSection({ run }: { run: { day: string; computedMs: number; results: AnalysisResult[] } | null | undefined }) {
@@ -516,20 +509,6 @@ function AlertFeedbackSection({ counts }: { counts: FeedbackCount[] | null | und
           <Text>{ALERT_FEEDBACK.counts(c.total, c.useful, c.notUseful, c.falseAlarm)}</Text>
           <Text style={styles.muted}>{c.reachesThreshold ? ALERT_FEEDBACK.reaches : ALERT_FEEDBACK.notYet}</Text>
         </View>
-      ))}
-    </View>
-  );
-}
-
-/** Historique des découvertes (lot 5b) : dernier état de chaque lien. */
-function DiscoveriesSection({ discoveries }: { discoveries: Discovery[] }) {
-  return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>{ANALYSES.discoveriesTitle}</Text>
-      <Text style={styles.muted}>{ANALYSES.discoveriesHelp}</Text>
-      {discoveries.length === 0 && <Text style={styles.block}>{ANALYSES.discoveriesNone}</Text>}
-      {discoveries.map((d) => (
-        <Text key={d.key}>{ANALYSES.discovery(d.key, ANALYSES.status[d.status] ?? d.status, fmtDay(d.day))}</Text>
       ))}
     </View>
   );

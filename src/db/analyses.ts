@@ -36,6 +36,13 @@ export async function loadLatestDiscoveries(): Promise<Map<string, Discovery>> {
   return new Map(rows.map((r) => [r.key, fromRow(r)]));
 }
 
+/** Tout l'historique des découvertes (écran Découvertes, lot 5c) : une ligne par lien et par jour. */
+export async function loadDiscoveryHistory(): Promise<Discovery[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<DiscoveryRow>('SELECT * FROM discovery ORDER BY key, day');
+  return rows.map(fromRow);
+}
+
 type DiscoveryRow = {
   key: string;
   day: string;

@@ -113,7 +113,7 @@ function frenchNumber(n: number, decimals = 1): string {
  */
 export const ANALYSES = {
   title: 'Analyses en préparation',
-  help: 'Calculées une fois par jour, en silence : elles s’afficheront dans Tendances à partir de l’étape 2 du lot 5c.',
+  help: 'Calculées une fois par jour. Celles qui sont assez sûres s’affichent dans Tendances ; le parcours de chaque lien est dans Découvertes.',
   none: 'Pas encore calculées : elles le seront après la première synchro du matin.',
   computedAt: (date: string, time: string) => `Calculées le ${date} à ${time}.`,
   names: {
@@ -139,11 +139,6 @@ export const ANALYSES = {
     if (!f) return `${key} : ${frenchNumber(value)} (de ${frenchNumber(low)} à ${frenchNumber(high)}), certitude ${certainty}`;
     return `${f.label} : ${f.format(value)} (de ${f.format(low)} à ${f.format(high)}), certitude ${certainty}`;
   },
-  discoveriesTitle: 'Historique des découvertes',
-  discoveriesHelp: 'Une ligne par lien et par jour, gardée en base. Ici, le dernier état de chaque lien.',
-  discoveriesNone: 'Aucune découverte pour l’instant.',
-  status: { observed: 'observé', probable: 'probable', confirmed: 'confirmé', disappeared: 'disparu' } as Record<string, string>,
-  discovery: (key: string, status: string, date: string) => `${ESTIMATES[key.split(':')[1]]?.label ?? key} : ${status} (au ${date})`,
 } as const;
 
 const plain = (unit: string, decimals = 1) => (v: number) => `${frenchNumber(v, decimals)} ${unit}`;

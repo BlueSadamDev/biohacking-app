@@ -56,6 +56,8 @@ export type AnalysisResult = {
   /** 'waiting' : pas encore assez de jours (n sur N) ; 'computed' : estimations disponibles. */
   status: 'waiting' | 'computed';
   days: number;
+  /** Comportements et séances tardives : jours « oui » parmi les jours étudiés (absent sinon, ou calcul ancien). */
+  yes?: number;
   required: number;
   /** Un résultat de sens inattendu demande deux fois plus de jours : il attend, signalé ici. */
   unexpected: boolean;
@@ -356,7 +358,7 @@ function exposureAnalysis(
       if (e) estimates.push(e);
     }
   }
-  return finish({ id, sheet, required: a.behaviorMinDays, days: rows.length, blocked, missing, estimates }, settings);
+  return finish({ id, sheet, required: a.behaviorMinDays, days: rows.length, yes, blocked, missing, estimates }, settings);
 }
 
 const hrv1 = (n1: NightValue) => n1.hrvMs;
@@ -402,6 +404,7 @@ export function alcoholCaffeineAnalysis(input: AnalysisInputs, settings: Setting
     sheet: 'L4, L5',
     status: computed.length ? 'computed' : 'waiting',
     days: main.days,
+    yes: main.yes,
     required: main.required,
     missing: computed.length ? undefined : main.missing,
     unexpected: alcohol.unexpected || caffeine.unexpected,

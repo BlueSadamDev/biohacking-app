@@ -160,6 +160,23 @@ function finish(result: Omit<AnalysisResult, 'status' | 'unexpected'>, settings:
 // 1. Forme / fatigue (L1)
 // ---------------------------------------------------------------------------
 
+/**
+ * Certitude de la durée de fatigue : d'après le gain de prévision sur les jours de vérification, mais au plus
+ * « faible » quand la fourchette est trop large ou que l'estimation tombe au bord des durées testées (lot 5c).
+ */
+export function fitnessCertainty(
+  gain: number,
+  fatigueDays: number,
+  range: { low: number; high: number },
+  settings: Settings = SETTINGS,
+): Certainty {
+  const a = settings.analyses;
+  const grid = settings.evidence.fitnessFatigue.fatigueGrid;
+  const atEdge = fatigueDays <= Math.min(...grid) || fatigueDays >= Math.max(...grid);
+  if (atEdge || range.high - range.low > a.fitnessMaxRangeDays) return 'faible';
+  return gain >= a.fitnessStrongGain ? 'forte' : gain >= a.fitnessModerateGain ? 'moyenne' : 'faible';
+}
+
 export function fitnessFatigueAnalysis(input: AnalysisInputs, settings: Settings = SETTINGS): AnalysisResult {
   const f = settings.evidence.fitnessFatigue;
   const base = { id: 'fitness-fatigue' as const, sheet: 'L1', required: f.minDays };
@@ -174,13 +191,12 @@ export function fitnessFatigueAnalysis(input: AnalysisInputs, settings: Settings
   const estimates: AnalysisEstimate[] = [];
   if (fit) {
     const gain = fit.baselineRmse > 0 ? 1 - fit.holdoutRmse / fit.baselineRmse : 0;
-    const a = settings.analyses;
     estimates.push({
       key: 'fatigueDays',
       estimate: fit.fatigueDays,
       low: fit.fatigueRange.low,
       high: fit.fatigueRange.high,
-      certainty: gain >= a.fitnessStrongGain ? 'forte' : gain >= a.fitnessModerateGain ? 'moyenne' : 'faible',
+      certainty: fitnessCertainty(gain, fit.fatigueDays, fit.fatigueRange, settings),
       // Garde-fou : la fatigue doit baisser la VFC (coefficient de la fatigue positif).
       unexpected: fit.coefficients[2] < 0,
     });

@@ -321,6 +321,13 @@ const MIGRATIONS: string[] = [
     manual_ms INTEGER
   );
   `,
+  // 16 – Lot 5c (étape 1) : la certitude de « Forme et fatigue » est plafonnée quand la fourchette est trop
+  // large. Ses lignes de l'historique des découvertes, enregistrées avec l'ancienne règle, sont effacées une
+  // fois, ainsi que le dernier calcul des analyses, refait aussitôt avec la nouvelle règle.
+  `
+  DELETE FROM discovery WHERE key LIKE 'fitness-fatigue:%';
+  DELETE FROM analysis_run WHERE day = (SELECT MAX(day) FROM analysis_run);
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

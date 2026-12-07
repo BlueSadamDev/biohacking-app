@@ -16,7 +16,8 @@
 // - plus de paires « comportement → score » (elles refont en partie « comportement → HRV ») ;
 // - correction de Benjamini–Hochberg sur l'ensemble des paires testées (p-value par permutation) ;
 // - séance du soir : « séance intense finie moins d'une heure avant le coucher » (L3).
-// L'ancien calcul reste disponible (`legacy`) pour la carte de comparaison de Contrôle des données.
+// L'ancien calcul reste disponible (`legacy`) : les tests s'en servent pour vérifier les règles de base (la carte
+// de comparaison de Contrôle des données a été retirée au lot 5c).
 
 import { bedtimeMinutes } from './alerts';
 import type { DailyWeight } from './daily';

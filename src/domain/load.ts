@@ -210,7 +210,7 @@ export type LoadRatio = { acute: number; chronic: number; ratio: number | null }
 
 /**
  * Ancien calcul (jusqu'au lot 5a) : moyennes simples sur 7 et 28 jours (la semaine est incluse dans les
- * 28 jours). Gardé pour la comparaison affichée dans Contrôle des données.
+ * 28 jours). Gardé comme référence pour les tests (la carte de comparaison a été retirée au lot 5c).
  */
 export function simpleLoadRatio(daily: Map<string, number>, date: string, settings: Settings = SETTINGS): LoadRatio {
   const acute = averagePerDay(daily, date, settings.load.acuteDays);

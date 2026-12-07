@@ -172,6 +172,7 @@ Rendre visibles les analyses du moteur statistique (lot 5b) qui ont assez de don
 - forte : « C'est net sur tes données. »
 - Résultat « inattendu » (sens contraire à une preuve forte, après deux fois plus de jours) : mention « Contraire à ce que dit la recherche : à confirmer. »
 - Rappel permanent en bas de la section : « Un lien observé n'est pas une preuve de cause. »
+- **Certitude de « Forme et fatigue »** (relecture du 7 décembre 2026) : sur les vraies données, la fourchette de la durée de fatigue couvrait toutes les durées testées (1 à 10 jours) et l'estimation tombait au bord (1 jour), avec pourtant une certitude « moyenne ». Règle ajoutée : la certitude est au plus « faible » si la fourchette dépasse 4 jours de large (`analyses.fitnessMaxRangeDays`) ou si l'estimation tombe au bord des durées testées. Les lignes déjà enregistrées de ce lien dans l'historique des découvertes sont effacées une fois et recalculées.
 
 **Historique des découvertes**
 
@@ -179,7 +180,7 @@ Rendre visibles les analyses du moteur statistique (lot 5b) qui ont assez de don
 
 **Ajustement des seuils d'alerte d'après les avis**
 
-- Par type d'alerte, avec au moins *N avis* (à fixer, proposition : 5) sur les 60 derniers jours : si au moins *40 %* (à fixer) sont « Fausse alerte », l'app **propose** d'assouplir le seuil d'un cran (par exemple HRV : 1 écart-type → 1,25 ; FC au repos : +5 → +6 bpm). Si la majorité est « Utile », rien ne change.
+- Par type d'alerte, avec au moins **5 avis** sur les 60 derniers jours : si au moins **40 %** et au moins **3** sont « Fausse alerte », l'app **propose** d'assouplir le seuil d'un cran (par exemple HRV : 1 écart-type → 1,25, réglage propre à l'alerte sans toucher à la norme du score ; FC au repos : +5 → +6 bpm ; sommeil court : 6 h → 5 h 45 ; coucher irrégulier : 90 → 105 min ; protéines : 3 → 4 jours sur 7). Si la majorité est « Utile », rien ne change. Au plus **2 crans** au-dessus du seuil d'origine ; l'alerte « fatigue ou stress » (FC au repos et HRV ensemble) n'est jamais assouplie. *Valeurs provisoires du 7 décembre 2026 (`alertTuning` dans settings.ts), à confirmer sur les comptages de la carte « Avis sur les alertes (60 jours) » de Contrôle des données (étape 1) avant l'étape 4.*
 - Proposition affichée dans Réglages > Notifications (« Ajuster l'alerte HRV basse ? »), avec le nombre d'avis qui la motivent ; jamais appliquée sans validation ; au plus un ajustement par type d'alerte tous les 30 jours ; ancien seuil rétablissable.
 - Chaque ajustement accepté est noté (date, ancien et nouveau seuil) et exporté.
 

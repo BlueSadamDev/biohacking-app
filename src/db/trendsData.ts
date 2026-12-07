@@ -1,7 +1,7 @@
 // Données de l'onglet Tendances : liens observés sur les 90 derniers jours (calcul local).
 
 import { intenseSessionEnds } from '@/domain/analyses';
-import { findLinks, type CorrelationInputs, type CorrelationReport, type Link } from '@/domain/correlations';
+import { findLinks, type CorrelationInputs, type CorrelationReport } from '@/domain/correlations';
 import { stepsByDay, weightByDay } from '@/domain/daily';
 import { dayKey } from '@/domain/dates';
 import { dailyLoads, sessionLoads, sessionsOnly } from '@/domain/load';
@@ -59,11 +59,3 @@ export async function loadCorrelations(now: Date = new Date()): Promise<Correlat
   return findLinks(await loadCorrelationInputs(now));
 }
 
-/**
- * Liens affichés avec l'ancien calcul (avant le lot 5b) et avec le nouveau, pour la carte de comparaison
- * temporaire de Contrôle des données (quels liens disparaissent avec les corrections).
- */
-export async function loadLinksComparison(now: Date = new Date()): Promise<{ before: Link[]; after: Link[] }> {
-  const input = await loadCorrelationInputs(now);
-  return { before: findLinks(input, SETTINGS, { legacy: true }).links, after: findLinks(input).links };
-}

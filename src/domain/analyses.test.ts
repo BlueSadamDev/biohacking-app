@@ -3,6 +3,7 @@
 import { series } from './__fixtures__/nights';
 import {
   alcoholCaffeineAnalysis,
+  fitnessCertainty,
   fitnessFatigueAnalysis,
   intenseSessionEnds,
   lateIntenseSession,
@@ -183,5 +184,23 @@ describe('séance intense finie moins d’une heure avant le coucher (L3)', () =
     const early = session(21, 0);
     expect(lateIntenseSession(intenseSessionEnds([late], hr(late, 110), 190)!, bed)).toBe(false);
     expect(lateIntenseSession(intenseSessionEnds([early], hr(early, 150), 190)!, bed)).toBe(false);
+  });
+});
+
+describe('forme / fatigue : certitude (lot 5c)', () => {
+  it('fourchette qui couvre toutes les durées testées : faible, même avec une bonne prévision', () => {
+    expect(fitnessCertainty(0.2, 3, { low: 1, high: 10 })).toBe('faible');
+  });
+  it('estimation au bord des durées testées (1 ou 10 jours) : faible', () => {
+    expect(fitnessCertainty(0.2, 1, { low: 1, high: 2 })).toBe('faible');
+    expect(fitnessCertainty(0.2, 10, { low: 9, high: 10 })).toBe('faible');
+  });
+  it('fourchette étroite à l’intérieur : la certitude suit le gain de prévision', () => {
+    expect(fitnessCertainty(0.2, 3, { low: 2, high: 4 })).toBe('forte');
+    expect(fitnessCertainty(0.1, 3, { low: 2, high: 6 })).toBe('moyenne');
+    expect(fitnessCertainty(0.01, 3, { low: 2, high: 4 })).toBe('faible');
+  });
+  it('fourchette de 5 jours (au-delà du réglage de 4) : faible', () => {
+    expect(fitnessCertainty(0.2, 4, { low: 2, high: 7 })).toBe('faible');
   });
 });

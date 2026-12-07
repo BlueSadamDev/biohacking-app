@@ -425,11 +425,12 @@ En-tête en mots : « Effet marqué | net | léger », suivi de « qui t'aide »
 
 ### Contrôle des données
 - Cartes « Séances fusionnées », « Nuits réunies », « Mesures écartées » (90 jours), « Charges
-  estimées » (28 jours) et, pendant 2 semaines, « Charge de la semaine : ancien et nouveau calcul ».
+  estimées » (28 jours) et, pendant 2 semaines, « Charge de la semaine : ancien et nouveau calcul »
+  (retirée au lot 5c).
   Dates et comptages seulement, même présentation que les autres cartes de cet écran.
 - Étape 4 (moteur statistique, jusqu'au lot 5c) : cartes « Analyses en préparation » (une ligne par
   analyse : statut, jours, estimation, fourchette, certitude), « Historique des découvertes » (dernier
-  état de chaque lien) et « Liens observés : avant et après les corrections » (temporaire). Aucun
+  état de chaque lien) et « Liens observés : avant et après les corrections » (temporaire, retirée au lot 5c). Aucun
   nouvel écran ni nouvelle carte sur l'accueil.
 
 ## Écrans du lot 5b
@@ -521,6 +522,59 @@ En-tête en mots : « Effet marqué | net | léger », suivi de « qui t'aide »
   sur 10. ». Ensuite : lien entre les deux charges (−1 à 1), facteur
   personnel, règle active ou non ; pendant 14 jours après l'activation, la
   charge des 7 derniers jours sans et avec les notes.
+
+## Écrans du lot 5c
+
+Maquettes : rangée « Lot 5c · Insights » du canevas de maquettes (valeurs fictives).
+
+### Tendances : « Ce que tes données montrent » (étape 2)
+- Libellé de section (12/500, MAJUSCULES) au-dessus de « Liens observés », sous les pastilles
+  des indicateurs.
+- Une carte `surface` par analyse calculée de certitude au moins « moyenne » :
+  - en-tête : nom de l'analyse (12/600, `#7DB8FF`) à gauche, jours étudiés en petit `textMuted`
+    à droite (« 41 jours, dont 9 « oui » ») ;
+  - constat en style « constat », le chiffre clé en relief ;
+  - fourchette et certitude en mots en `textSoft` 13 (« Entre 1 et 3 battements. C'est net sur
+    tes données. ») ;
+  - action en dernière ligne (14), en relief ;
+  - « Pourquoi ? » (étape 3) : lien texte `#7DB8FF` 13/600, zone tactile de 44 px.
+- Résultat inattendu : à la place de l'action, la mention « Contraire à ce que dit la recherche :
+  à confirmer. » sur fond `mid` à 14 %, texte `mid`, rayon 10.
+- Analyses en attente : une seule ligne en 13 `textMuted` sous les cartes (« En préparation :
+  calories de maintien, 4 pesées sur 8 · … »). Une analyse sans aucun jour concerné le dit
+  (« séance intense tardive : aucun soir concerné »).
+- **État vide** (aucune carte) : « Pas encore de résultat assez sûr. » suivi de la ligne « En
+  préparation ».
+- Puis une ligne « Découvertes · N liens suivis » (fond `surface`, rayon 14, 52 px, chevron), et le
+  rappel centré « Un lien observé n'est pas une preuve de cause. » (12, `textMuted`).
+
+### Découvertes (étape 2)
+- Retour + « Découvertes », phrase d'aide « Le parcours de chaque lien depuis son premier calcul.
+  Rien n'est effacé. ». Lecture seule.
+- Deux groupes : « Suivis », puis « Disparus ». Une carte par lien : nom (15/600) et pastille d'état
+  à droite, dernière phrase du lien (14), puis le parcours daté en petit (« 08/11 observé »).
+- Pastilles (fond teinté à 14 %, texte coloré) : « Confirmé » `good`, « Probable » `info`,
+  « Probable · inattendu » `mid`, « Observé » et « Disparu » neutres (`textMuted`, fond
+  `surfaceAlt` ou contour `border`).
+- En bas, en petit : le sens de chaque état et le rappel « Un lien observé n'est pas une preuve
+  de cause. ».
+
+### Réglages > Notifications : ajustement d'une alerte (étape 4)
+- Sous les réglages de notification, seulement quand un type d'alerte atteint le seuil : carte au
+  style de la carte « Recommandation du jour », en `info` (fond à 14 %, bordure 1 px). Libellé
+  « Ajuster l'alerte HRV basse ? », constat avec le nombre d'avis en relief, explication en
+  `textSoft`, seuil avant → après en petit, puis « Ajuster » (bouton principal) et « Garder tel
+  quel » (bouton secondaire) côte à côte. Rien n'est appliqué sans « Ajuster ».
+- Groupe « Alertes ajustées » : une ligne par ajustement (seuil avant → après, date, avis qui
+  l'ont motivé, prochain ajustement possible) et un bouton secondaire « Rétablir l'ancien seuil ».
+
+### Contrôle des données (étape 1)
+- Cartes retirées : « Charge de la semaine : ancien et nouveau calcul » et « Liens observés : avant
+  et après les corrections ». « Historique des découvertes » sera retirée à l'étape 2 (remplacée par
+  l'écran Découvertes).
+- Nouvelle carte « Avis sur les alertes (60 jours) », même style que les autres cartes de contrôle :
+  une ligne par type d'alerte avec un avis (nombre d'avis, puis « Utile », « Pas utile », « Fausse
+  alerte »), et « Seuil de proposition atteint » ou « pas atteint ». Comptages seulement.
 
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.

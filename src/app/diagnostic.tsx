@@ -15,7 +15,9 @@ import { colors, fonts } from '@/components/theme';
 import { formatDuration } from '@/components/format';
 import { useHealthData } from '@/components/useHealthData';
 import { countRows, loadExerciseMerges, loadExercises, loadNights } from '@/db/healthData';
-import { loadEffortLoadView, loadRatioComparison, loadSessionChecks, type EffortLoadView } from '@/db/loadData';
+import { loadEffortLoadView, loadSessionChecks, type EffortLoadView } from '@/db/loadData';
+import { loadRatedAlerts } from '@/db/alerts';
+import { feedbackByRule, type FeedbackCount } from '@/domain/alertFeedback';
 import { activeRunStartedMs, beginSyncRun, endSyncRun, loadSyncRuns, syncRunSaveError } from '@/db/syncRuns';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
 import { EFFORT_LOAD, LOAD_CHECK } from '@/domain/texts/sport';
@@ -33,13 +35,10 @@ import type { SessionCheck, SessionMerge } from '@/domain/load';
 import type { NightValue } from '@/domain/nightly';
 import { SETTINGS } from '@/domain/settings';
 import { runTotals, type SyncRun } from '@/domain/syncRuns';
-import { ANALYSES, HISTORY, QUALITY, SOURCES, SYNC_RUNS } from '@/domain/texts/reglages';
+import { ALERT_FEEDBACK, ANALYSES, HISTORY, QUALITY, SOURCES, SYNC_RUNS } from '@/domain/texts/reglages';
 import { loadLatestAnalysisRun, loadLatestDiscoveries } from '@/db/analyses';
-import { loadLinksComparison } from '@/db/trendsData';
 import type { AnalysisResult } from '@/domain/analyses';
-import type { Link } from '@/domain/correlations';
 import type { Discovery } from '@/domain/discoveries';
-import { plainText } from '@/domain/texts/markup';
 import {
   askReadPermissions,
   backfillHistory,
@@ -165,23 +164,26 @@ export default function InventoryScreen() {
       .catch(() => setTypes(null));
   }, [sync]);
 
-  // Qualité des données (lot 5b) : fusions de séances (90 jours) et ancien / nouveau ratio de charge.
+  // Qualité des données (lot 5b) : fusions de séances (90 jours).
   const [merges, setMerges] = useState<SessionMerge[] | null>(null);
-  const [ratios, setRatios] = useState<{ simple: number | null; ewma: number | null } | null | undefined>(undefined);
   useEffect(() => {
     loadExerciseMerges(Date.now() - 90 * 24 * 60 * 60 * 1000)
       .then(setMerges)
       .catch(() => setMerges(null));
-    const now = new Date();
-    loadRatioComparison(nights, dayKey(now), now)
-      .then(setRatios)
-      .catch(() => setRatios(null));
-  }, [nights, sync]);
+  }, [sync]);
 
-  // Moteur statistique (lot 5b, étape 4) : analyses du jour, découvertes, liens avant / après corrections.
+  // Avis sur les alertes par type (lot 5c, étape 1) : comptages des 60 derniers jours.
+  const [feedback, setFeedback] = useState<FeedbackCount[] | null | undefined>(undefined);
+  useEffect(() => {
+    const today = dayKey(new Date());
+    loadRatedAlerts(addDays(today, -(SETTINGS.alertTuning.windowDays - 1)))
+      .then((rows) => setFeedback(feedbackByRule(rows, today)))
+      .catch(() => setFeedback(null));
+  }, [sync]);
+
+  // Moteur statistique (lot 5b, étape 4) : analyses du jour, découvertes.
   const [analyses, setAnalyses] = useState<{ day: string; computedMs: number; results: AnalysisResult[] } | null | undefined>(undefined);
   const [discoveries, setDiscoveries] = useState<Discovery[]>([]);
-  const [linksCompared, setLinksCompared] = useState<{ before: Link[]; after: Link[] } | null>(null);
   useEffect(() => {
     if (syncing) return;
     loadLatestAnalysisRun()
@@ -190,9 +192,6 @@ export default function InventoryScreen() {
     loadLatestDiscoveries()
       .then((m) => setDiscoveries([...m.values()]))
       .catch(() => setDiscoveries([]));
-    loadLinksComparison()
-      .then(setLinksCompared)
-      .catch(() => setLinksCompared(null));
   }, [sync, syncing]);
 
   // Lot 5d : charge cardiaque et charge perçue (vérification, avant / après).
@@ -250,10 +249,10 @@ export default function InventoryScreen() {
           <SessionTypesSection types={types} />
           <LoadCheckSection checks={checks} />
           <EffortLoadSection view={effortLoad} />
-          <QualitySection nights={nights} merges={merges} checks={checks} ratios={ratios} today={dayKey(state.readAt)} />
+          <QualitySection nights={nights} merges={merges} checks={checks} today={dayKey(state.readAt)} />
+          <AlertFeedbackSection counts={feedback} />
           <AnalysesSection run={analyses} />
           <DiscoveriesSection discoveries={discoveries} />
-          <LinksComparisonSection compared={linksCompared} />
           <Text style={styles.section}>Inventaire</Text>
           <Text style={styles.meta}>Lu le {formatDate(state.readAt)}</Text>
           <Button title="Actualiser" onPress={load} />
@@ -396,7 +395,6 @@ function QualitySection({
   nights,
   merges,
   checks,
-  ratios,
   today,
 }: {
   /** Jour de la lecture de l'écran (pas d'horloge pendant l'affichage). */
@@ -404,14 +402,12 @@ function QualitySection({
   nights: NightValue[];
   merges: SessionMerge[] | null;
   checks: SessionCheck[] | null | undefined;
-  ratios: { simple: number | null; ewma: number | null } | null | undefined;
 }) {
   const since = addDays(today, -90);
   const recent = nights.filter((n) => n.date >= since);
   const joined = joinedNights(recent);
   const discarded = nightsWithDiscarded(recent);
   const estimated = (checks ?? []).filter((c) => c.estimated);
-  const until = SETTINGS.load.ratioComparisonUntil;
   return (
     <>
       {merges !== null && (
@@ -454,20 +450,6 @@ function QualitySection({
               {QUALITY.estimated(shortDate(c.date), exerciseTypeLabel(c.exerciseType), formatDuration(Math.round(c.durationMinutes)))}
             </Text>
           ))}
-        </View>
-      )}
-      {ratios !== undefined && today <= until && (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>{QUALITY.ratioTitle}</Text>
-          <Text style={styles.muted}>{QUALITY.ratioHelp(new Date(`${until}T12:00:00`).toLocaleDateString('fr-FR'))}</Text>
-          {ratios === null ? (
-            <Text style={styles.block}>{QUALITY.ratioMissing}</Text>
-          ) : (
-            <View style={styles.block}>
-              <Text>{QUALITY.ratioOld(ratios.simple)}</Text>
-              <Text>{QUALITY.ratioNew(ratios.ewma)}</Text>
-            </View>
-          )}
         </View>
       )}
     </>
@@ -519,6 +501,26 @@ function AnalysesSection({ run }: { run: { day: string; computedMs: number; resu
   );
 }
 
+/** Avis sur les alertes (lot 5c, étape 1) : comptages par type, et seuil de proposition atteint ou non. */
+function AlertFeedbackSection({ counts }: { counts: FeedbackCount[] | null | undefined }) {
+  if (counts === undefined || counts === null) return null;
+  const t = SETTINGS.alertTuning;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{ALERT_FEEDBACK.title(t.windowDays)}</Text>
+      <Text style={styles.muted}>{ALERT_FEEDBACK.help(t.minFeedback, Math.round(t.falseShare * 100), t.minFalse)}</Text>
+      {counts.length === 0 && <Text style={styles.block}>{ALERT_FEEDBACK.none}</Text>}
+      {counts.map((c) => (
+        <View key={c.rule} style={styles.origin}>
+          <Text style={styles.originName}>{ALERT_FEEDBACK.rule(c.rule)}</Text>
+          <Text>{ALERT_FEEDBACK.counts(c.total, c.useful, c.notUseful, c.falseAlarm)}</Text>
+          <Text style={styles.muted}>{c.reachesThreshold ? ALERT_FEEDBACK.reaches : ALERT_FEEDBACK.notYet}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Historique des découvertes (lot 5b) : dernier état de chaque lien. */
 function DiscoveriesSection({ discoveries }: { discoveries: Discovery[] }) {
   return (
@@ -529,27 +531,6 @@ function DiscoveriesSection({ discoveries }: { discoveries: Discovery[] }) {
       {discoveries.map((d) => (
         <Text key={d.key}>{ANALYSES.discovery(d.key, ANALYSES.status[d.status] ?? d.status, fmtDay(d.day))}</Text>
       ))}
-    </View>
-  );
-}
-
-/** Liens observés avant / après les corrections du lot 5b (carte temporaire, jusqu'au lot 5c). */
-function LinksComparisonSection({ compared }: { compared: { before: Link[]; after: Link[] } | null }) {
-  if (!compared) return null;
-  const afterIds = new Set(compared.after.map((l) => l.id));
-  const gone = compared.before.filter((l) => !afterIds.has(l.id));
-  const list = (links: Link[]) =>
-    links.length === 0 ? <Text style={styles.muted}>{ANALYSES.linksNone}</Text> : links.map((l) => <Text key={l.id}>• {plainText(l.sentence)}</Text>);
-  return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>{ANALYSES.linksTitle}</Text>
-      <Text style={styles.muted}>{ANALYSES.linksHelp}</Text>
-      <Text style={styles.originName}>{ANALYSES.linksGone}</Text>
-      {list(gone)}
-      <Text style={styles.originName}>{ANALYSES.linksBefore}</Text>
-      {list(compared.before)}
-      <Text style={styles.originName}>{ANALYSES.linksAfter}</Text>
-      {list(compared.after)}
     </View>
   );
 }

@@ -6,16 +6,26 @@ import { StyleSheet, View } from 'react-native';
 import type { DiscoveryStatus } from '@/domain/discoveries';
 import type { InsightCard as Insight, Journey } from '@/domain/insights';
 import { DISCOVERIES, INSIGHTS, insightAction, insightRange, insightSentence } from '@/domain/texts/insights';
+import { plainText } from '@/domain/texts/markup';
 
 import { AppText } from './AppText';
+import { WhyLink } from './CoachViews';
 import { RichText } from './RichText';
 import { colors, fonts, radius, tint } from './theme';
+
+/**
+ * Lignes du constat données au coach pour un « Pourquoi ? » (écrites par l'app, texte nu) : pour chaque
+ * estimation, constat, fourchette et certitude.
+ */
+export function insightFacts(insight: Insight): string[] {
+  return insight.items.map((e) => `${plainText(insightSentence(e))} ${insightRange(e)} ${INSIGHTS.certainty(e.certainty)}`);
+}
 
 /**
  * Carte d'une analyse : nom et jours étudiés, puis chaque constat (chiffre en relief) avec sa fourchette
  * et sa certitude en mots, puis l'action (ou, si le résultat va contre la recherche, la mention « à confirmer »).
  */
-export function InsightCard({ insight, caloriesKcal }: { insight: Insight; caloriesKcal: number | null }) {
+export function InsightCard({ insight, caloriesKcal, onWhy }: { insight: Insight; caloriesKcal: number | null; onWhy?: () => void }) {
   const main = insight.items[0];
   return (
     <View style={styles.card}>
@@ -38,6 +48,7 @@ export function InsightCard({ insight, caloriesKcal }: { insight: Insight; calor
       ) : (
         <RichText style={styles.action} text={insightAction(main, caloriesKcal)} />
       )}
+      {onWhy && <WhyLink onPress={onWhy} />}
     </View>
   );
 }

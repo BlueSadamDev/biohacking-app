@@ -670,7 +670,7 @@ export const SETTINGS = {
       /** Rubriques du constat pour une question ou un « Pourquoi ? » (au plus N). */
       factSections: 3,
       /** Rubriques du constat du bilan de la semaine (celles qui sont disponibles). */
-      weeklySections: ['recovery', 'sleep', 'hrv', 'restingHr', 'load', 'zone2', 'nutrition', 'strength', 'weight'] as readonly string[],
+      weeklySections: ['recovery', 'sleep', 'hrv', 'restingHr', 'load', 'zone2', 'nutrition', 'strength', 'weight', 'discoveries'] as readonly string[],
       /** Actions numérotées dans le bilan de la semaine (exactement). */
       weeklyMaxActions: 2,
       /** Bilan : essais du modèle avant le repli de l'app, et phrases gardées pour la synthèse. */
@@ -691,6 +691,8 @@ export const SETTINGS = {
       { pattern: 'force|exercice|stagn|record|squat|développé|developpe|soulevé|souleve|1rm|muscu', sections: ['strength', 'nutrition'] },
       { pattern: 'poids|gras|muscle|maigrir|grossir|kilo', sections: ['weight', 'nutrition', 'strength'] },
       { pattern: 'récup|recup|forme|fatigu|énergie', sections: ['recovery', 'hrv', 'restingHr', 'sleep'] },
+      // Lot 5c : découvertes des analyses (alcool, caféine, résultats « à conditions égales »).
+      { pattern: 'alcool|caf[ée]ine|café|découverte|decouverte|analyse', sections: ['discoveries'] },
     ] as readonly { pattern: string; sections: readonly string[] }[],
     /**
      * Bilan de la semaine (étape C4) : l'app décide elle-même ce qui a marché et ce qui coince,
@@ -783,6 +785,7 @@ export const SETTINGS = {
         nutrition: 'aucun repas récent enregistré dans Suivi macro',
         strength: 'aucune série enregistrée, saisis ta meilleure série dans l’onglet Sport',
         weight: 'aucune pesée récente',
+        discoveries: 'aucune découverte assez sûre dans tes analyses pour l’instant',
       } as Readonly<Record<string, string>>,
       general: [
         'Est-ce que je récupère bien ?',

@@ -3,6 +3,7 @@
 // résumé chiffré du coach. Rien ne sort du téléphone. Une source en erreur devient « non disponible ».
 
 import { loadAlerts } from '@/db/alerts';
+import { loadDiscoveryHistory, loadLatestAnalysisRun } from '@/db/analyses';
 import { loadNights } from '@/db/healthData';
 import { loadLoadInputs } from '@/db/loadData';
 import { loadYesterdayNutrition } from '@/db/nutritionData';
@@ -11,6 +12,7 @@ import { loadStrengthHistory } from '@/db/strength';
 import { loadCorrelations } from '@/db/trendsData';
 import { buildCoachContext, type CoachContext } from '@/domain/coachContext';
 import { addDays, dayKey } from '@/domain/dates';
+import { discoveryJourneys } from '@/domain/insights';
 import { behaviorFacts } from '@/domain/journal';
 import { loadBehaviorLog, loadBehaviors } from '@/db/behaviors';
 import { buildLoadSummary } from '@/domain/load';
@@ -32,13 +34,17 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
   ]);
   // Moyennes et normes du coach sans les jours étiquetés (la nuit du jour reste, comme sur l'accueil).
   const nights = withoutTaggedNights(allNights, periods, today);
-  const [load, nutrition, week, entries, alerts, correlations] = await Promise.all([
+  const [load, nutrition, week, entries, alerts, correlations, discoveries] = await Promise.all([
     orNull(loadLoadInputs(allNights, today, now).then(buildLoadSummary)),
     orNull(loadYesterdayNutrition(today, now)),
     orNull(loadSportWeek(now)),
     orNull(loadStrengthHistory(now)),
     orNull(loadAlerts()),
     orNull(loadCorrelations(now)),
+    // Découvertes (lot 5c) : liens suivis, d'après l'historique et le dernier calcul des analyses.
+    orNull(
+      Promise.all([loadDiscoveryHistory(), loadLatestAnalysisRun()]).then(([history, run]) => discoveryJourneys(history, run?.results).followed),
+    ),
   ]);
   const strength = entries ? strengthProgress(entries, today) : [];
   const body = await orNull(loadBodyComposition(strength, now));
@@ -55,5 +61,6 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
     links: correlations?.links ?? [],
     periods,
     behaviors: behaviorFacts(behaviors, behaviorLog, today),
+    discoveries: discoveries ?? [],
   });
 }

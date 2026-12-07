@@ -538,6 +538,9 @@ Maquettes : rangée « Lot 5c · Insights » du canevas de maquettes (valeurs fi
     tes données. ») ;
   - action en dernière ligne (14), en relief ;
   - « Pourquoi ? » (étape 3) : lien texte `#7DB8FF` 13/600, zone tactile de 44 px.
+    Masqué si le coach est désactivé ou le modèle absent. Il ouvre le même panneau que pour un lien
+    observé : « Chiffres utilisés » = constat, fourchette et certitude de la carte ; le modèle explique
+    à partir du résumé « Ce que dit la recherche » de la fiche (`src/domain/coachResearch.ts`, sans chiffre).
 - Résultat inattendu : à la place de l'action, la mention « Contraire à ce que dit la recherche :
   à confirmer. » sur fond `mid` à 14 %, texte `mid`, rayon 10.
 - Analyses en attente : une seule ligne en 13 `textMuted` sous les cartes (« En préparation :

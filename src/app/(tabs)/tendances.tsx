@@ -10,7 +10,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { ChevronRow } from '@/components/Buttons';
-import { InsightCard } from '@/components/InsightViews';
+import { InsightCard, insightFacts } from '@/components/InsightViews';
 import { WhySheet, type WhyRequest } from '@/components/CoachViews';
 import { LinkCard } from '@/components/LinkCard';
 import { isCoachAvailable } from '@/coach/availability';
@@ -21,6 +21,7 @@ import { loadDiscoveryHistory, loadLatestAnalysisRun } from '@/db/analyses';
 import { getUserSettings } from '@/db/appSettings';
 import { loadCorrelations } from '@/db/trendsData';
 import type { CorrelationReport } from '@/domain/correlations';
+import { researchFor } from '@/domain/coachResearch';
 import { discoveryJourneys, insightsOf } from '@/domain/insights';
 import { SETTINGS } from '@/domain/settings';
 import { INSIGHTS } from '@/domain/texts/insights';
@@ -129,7 +130,22 @@ export default function TrendsScreen() {
                 </AppText>
               )}
               {insights.insights.cards.map((card) => (
-                <InsightCard key={card.id} insight={card} caloriesKcal={insights.caloriesKcal} />
+                <InsightCard
+                  key={card.id}
+                  insight={card}
+                  caloriesKcal={insights.caloriesKcal}
+                  // « Pourquoi ? » (lot 5c, étape 3) seulement si le modèle du coach est installé.
+                  onWhy={
+                    coach
+                      ? () =>
+                          setWhy({
+                            task: { kind: 'why-insight', facts: insightFacts(card), research: researchFor(card.id, card.unexpected) },
+                            date: null,
+                            title: INSIGHTS.name(card.id),
+                          })
+                      : undefined
+                  }
+                />
               ))}
               {insights.insights.pending.length > 0 && (
                 <AppText style={styles.pending}>{INSIGHTS.pending(insights.insights.pending)}</AppText>

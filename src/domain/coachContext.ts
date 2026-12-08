@@ -8,6 +8,7 @@ import type { Alert, SelectedAlert } from './alerts';
 import { LEVEL_LABEL } from './alerts';
 import type { BodyComposition, WeightTrend } from './bodyComposition';
 import type { Link } from './correlations';
+import type { Journey } from './insights';
 import { extractNumbers } from './coachNumbers';
 import { addDays } from './dates';
 import type { LoadStatus, LoadSummary } from './load';
@@ -21,6 +22,7 @@ import type { MorningRecap } from './recap';
 import { SETTINGS, type Settings } from './settings';
 import { EXERCISE_LABEL, type ExerciseProgress, type StrengthTrend } from './strength';
 import { countOf } from './texts/common';
+import { DISCOVERIES, insightRange, insightSentence } from './texts/insights';
 import { plainText } from './texts/markup';
 import { loadComparison, loadPercent } from './texts/today';
 import type { WeekActivity } from './zones';
@@ -48,6 +50,8 @@ export type CoachInputs = {
   periods?: readonly Period[];
   /** Journal du matin (lot 5a) : comportements des 7 derniers jours, déjà comptés par l'app. */
   behaviors?: BehaviorFact[];
+  /** Découvertes (lot 5c) : liens probables ou confirmés des analyses, avec leur dernière estimation. */
+  discoveries?: Pick<Journey, 'estimateKey' | 'status' | 'last'>[];
 };
 
 export type SectionKey =
@@ -64,7 +68,8 @@ export type SectionKey =
   | 'alerts'
   | 'links'
   | 'period'
-  | 'behaviors';
+  | 'behaviors'
+  | 'discoveries';
 
 export type CoachSection = {
   key: SectionKey;
@@ -412,6 +417,24 @@ function linksSection(i: CoachInputs): CoachSection {
 }
 
 /**
+ * Découvertes (lot 5c) : liens probables ou confirmés des analyses (« à conditions égales »), avec
+ * l'estimation et sa fourchette écrites par l'app. Sans découverte assez sûre : non disponible.
+ */
+function discoveriesSection(i: CoachInputs): CoachSection {
+  const title = 'Découvertes de tes analyses (probables ou confirmées)';
+  const list = (i.discoveries ?? []).filter((d) => (d.status === 'probable' || d.status === 'confirmed') && d.last);
+  if (list.length === 0) return section('discoveries', title, null, { count: 0 });
+  const line = list
+    .map((d) => {
+      const e = { key: d.estimateKey, ...d.last! };
+      const status = d.status === 'confirmed' ? 'confirmé' : 'probable';
+      return `${DISCOVERIES.name(d.estimateKey).toLowerCase()} (${status}) : ${plainText(insightSentence(e)).replace(/\.$/, '')}, ${insightRange(e).replace(/\.$/, '').toLowerCase()}`;
+    })
+    .join(' | ');
+  return section('discoveries', title, line, { count: list.length });
+}
+
+/**
  * Période (lot 5a) : période en cours et jours étiquetés des 7 derniers jours. Ce n'est ni un succès
  * ni un échec : les jours étiquetés sont simplement mis à part (normes, alertes, liens observés).
  */
@@ -477,6 +500,7 @@ export function buildCoachContext(i: CoachInputs, settings: Settings = SETTINGS)
     linksSection(i),
     periodSection(i, settings),
     behaviorsSection(i, settings),
+    discoveriesSection(i),
   ];
   const text = [`Résumé de mes données calculé par l’app Aube (au ${i.today}) :`, ...sections.map((s) => `- ${s.line}`)].join('\n');
   return { date: i.today, calibrating: !cal.done, sections, text, numbers: [...new Set(extractNumbers(text))] };

@@ -13,6 +13,11 @@ export type CoachTask =
   | { kind: 'weekly'; worked?: string[]; stuck?: string[]; sections?: string[] }
   | { kind: 'why-alert'; title: string; theme: AlertTheme }
   | { kind: 'why-link'; sentence: string }
+  /**
+   * Carte de « Ce que tes données montrent » (lot 5c) : `facts` = constat, fourchette et certitude écrits
+   * par l'app ; `research` = « Ce que dit la recherche » de la fiche, sans chiffre (coachResearch.ts).
+   */
+  | { kind: 'why-insight'; facts: string[]; research: string }
   | { kind: 'question'; text: string };
 
 export const COACH_SYSTEM_PROMPT = [
@@ -49,6 +54,8 @@ function request(task: CoachTask, settings: Settings): string {
       return `Explique simplement pourquoi j'ai reçu l'alerte « ${task.title} », en 2 phrases au plus, puis une ligne « Action : … ».`;
     case 'why-link':
       return `Explique simplement ce lien observé : « ${task.sentence} », en 2 phrases au plus, en rappelant qu'un lien n'est pas une preuve de cause, puis une ligne « Action : … ».`;
+    case 'why-insight':
+      return "Explique simplement ce résultat de mes données, en 2 phrases au plus, en t'appuyant seulement sur ce que dit la recherche, sans inventer d'autre explication, et en rappelant qu'un lien n'est pas une preuve de cause, puis une ligne « Action : … ».";
     case 'question':
       return [
         `« ${task.text.trim()} »`,
@@ -83,7 +90,7 @@ export function factsFor(context: CoachContext, task: CoachTask, settings: Setti
   const g = settings.coach.generation;
   if (task.kind === 'weekly') return pick(context, task.sections?.length ? task.sections : g.weeklySections);
   // Lien observé : le constat est le lien lui-même (voir factLines), pas d'autres rubriques.
-  if (task.kind === 'why-link') return [];
+  if (task.kind === 'why-link' || task.kind === 'why-insight') return [];
   const focus = focusSections(task, settings).filter((k) => k !== 'alerts' && k !== 'links');
   return pick(context, focus.length ? focus : ['recovery', 'sleep', 'load']).slice(0, g.factSections);
 }
@@ -91,6 +98,7 @@ export function factsFor(context: CoachContext, task: CoachTask, settings: Setti
 /** Lignes « Chiffres utilisés » affichées sous le conseil (écrites par l'app). */
 export function factLines(context: CoachContext, task: CoachTask, settings: Settings = SETTINGS): string[] {
   if (task.kind === 'why-link') return [`Lien observé : ${task.sentence}`];
+  if (task.kind === 'why-insight') return task.facts;
   return factsFor(context, task, settings).map((s) => s.line);
 }
 
@@ -100,8 +108,9 @@ export function buildUserMessage(context: CoachContext, task: CoachTask, setting
   const extra = task.kind === 'why-alert' ? pick(context, ['alerts']) : task.kind === 'why-link' ? pick(context, ['links']) : [];
   const parts = [
     `Mes chiffres, calculés par l'app Aube (au ${context.date}) :`,
-    lines([...extra, ...factsFor(context, task, settings)]),
+    task.kind === 'why-insight' ? task.facts.map((l) => `- ${l}`).join('\n') : lines([...extra, ...factsFor(context, task, settings)]),
   ];
+  if (task.kind === 'why-insight') parts.push(`Ce que dit la recherche : ${task.research}`);
   if (task.kind === 'weekly' && (task.worked || task.stuck)) {
     parts.push(`Ce qui a marché (décidé par l'app) : ${task.worked?.length ? task.worked.join(' ; ') : 'rien de particulier'}.`);
     parts.push(`Ce qui coince (décidé par l'app) : ${task.stuck?.length ? task.stuck.join(' ; ') : 'rien de particulier'}.`);

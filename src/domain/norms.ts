@@ -26,14 +26,19 @@ export function standardDeviation(values: number[]): number | null {
 export type HrvBaseline = { mean: number; sd: number; low: number; high: number; nights: number };
 
 /** Plage normale de ln(rMSSD) sur les nuits précédant `date` (la nuit du jour exclue). */
-export function hrvBaseline(nights: NightValue[], date: string, settings: Settings = SETTINGS): HrvBaseline | null {
+/** `k` : largeur de la plage en écarts-types (par défaut celle de la norme ; l'alerte HRV a son propre réglage). */
+export function hrvBaseline(
+  nights: NightValue[],
+  date: string,
+  settings: Settings = SETTINGS,
+  k: number = settings.norms.hrvRangeSd,
+): HrvBaseline | null {
   const values = nightsBetween(nights, addDays(date, -settings.norms.hrvBaselineDays), addDays(date, -1))
     .map((n) => n.lnRmssd)
     .filter((v): v is number => v !== null);
   if (values.length < settings.norms.baselineMinNights) return null;
   const m = mean(values)!;
   const sd = standardDeviation(values)!;
-  const k = settings.norms.hrvRangeSd;
   return { mean: m, sd, low: m - k * sd, high: m + k * sd, nights: values.length };
 }
 
@@ -48,12 +53,17 @@ export type HrvNorm = {
   position: NormPosition | null;
 };
 
-export function hrvNorm(nights: NightValue[], date: string, settings: Settings = SETTINGS): HrvNorm {
+export function hrvNorm(
+  nights: NightValue[],
+  date: string,
+  settings: Settings = SETTINGS,
+  k: number = settings.norms.hrvRangeSd,
+): HrvNorm {
   const short = nightsBetween(nights, addDays(date, -(settings.norms.hrvShortWindowDays - 1)), date)
     .map((n) => n.lnRmssd)
     .filter((v): v is number => v !== null);
   const shortMean = short.length >= settings.norms.hrvShortWindowMinNights ? mean(short) : null;
-  const baseline = hrvBaseline(nights, date, settings);
+  const baseline = hrvBaseline(nights, date, settings, k);
   let position: NormPosition | null = null;
   if (shortMean !== null && baseline) {
     position = shortMean < baseline.low ? 'below' : shortMean > baseline.high ? 'above' : 'within';

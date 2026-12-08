@@ -9,6 +9,7 @@
 //   les urgentes partent tout de suite, sauf pendant la plage silencieuse.
 
 import type { DailyWeight } from './daily';
+import { thresholdAt, type TunableRule, type TuningLevels } from './alertTuning';
 import { addDays } from './dates';
 import { loadRatio } from './load';
 import type { NightValue } from './nightly';
@@ -97,6 +98,11 @@ export type AlertInputs = {
    * Les alertes reprennent donc le lendemain de la fin d'une période.
    */
   periods?: readonly Period[];
+  /**
+   * Crans d'assouplissement acceptés (lot 5c, étape 4) ; absents = seuils d'origine. Les combinaisons
+   * (« surcharge », « fatigue ou stress ») gardent toujours les seuils d'origine.
+   */
+  tuning?: TuningLevels;
   today: string;
 };
 
@@ -108,14 +114,22 @@ function make(rule: AlertRule, date: string, level: AlertLevel, theme: AlertThem
 // Signaux (sans texte) : utilisés seuls ou combinés
 // ---------------------------------------------------------------------------
 
-/** HRV : moyenne 7 j sous la plage normale, ou N nuits d'affilée sous la plage. */
-export function hrvLowSignal(nights: NightValue[], date: string, settings: Settings = SETTINGS): { mean7Below: boolean; nightsBelow: number } | null {
-  const norm = hrvNorm(nights, date, settings);
+/**
+ * HRV : moyenne 7 j sous la plage, ou N nuits d'affilée sous la plage. `k` : largeur de la plage en
+ * écarts-types (réglage propre à l'alerte, distinct de la norme du score).
+ */
+export function hrvLowSignal(
+  nights: NightValue[],
+  date: string,
+  settings: Settings = SETTINGS,
+  k: number = settings.alerts.hrvLowSd,
+): { mean7Below: boolean; nightsBelow: number } | null {
+  const norm = hrvNorm(nights, date, settings, k);
   let streak = 0;
   for (let i = 0; i < settings.alerts.hrvConsecutiveNights; i++) {
     const d = addDays(date, -i);
     const n = nights.find((x) => x.date === d);
-    const base = hrvBaseline(nights, d, settings);
+    const base = hrvBaseline(nights, d, settings, k);
     if (!n || n.lnRmssd === null || !base || n.lnRmssd >= base.low) break;
     streak++;
   }
@@ -125,11 +139,16 @@ export function hrvLowSignal(nights: NightValue[], date: string, settings: Setti
 }
 
 /** FC au repos : plus de N bpm au-dessus de la moyenne 30 j, M jours d'affilée. Renvoie l'écart du jour. */
-export function restingHrHighSignal(nights: NightValue[], date: string, settings: Settings = SETTINGS): number | null {
+export function restingHrHighSignal(
+  nights: NightValue[],
+  date: string,
+  settings: Settings = SETTINGS,
+  deltaBpm: number = settings.alerts.restingHrDeltaBpm,
+): number | null {
   let todayDelta: number | null = null;
   for (let i = 0; i < settings.alerts.restingHrDays; i++) {
     const delta = restingHrNorm(nights, addDays(date, -i), settings).delta;
-    if (delta === null || delta <= settings.alerts.restingHrDeltaBpm) return null;
+    if (delta === null || delta <= deltaBpm) return null;
     if (i === 0) todayDelta = delta;
   }
   return todayDelta;
@@ -169,14 +188,19 @@ export function evaluateAlerts(raw: AlertInputs, settings: Settings = SETTINGS):
   };
   const { nights, today } = input;
   const result: Alert[] = [];
+  // Seuil en vigueur d'une alerte qu'on peut assouplir (cran accepté, ou seuil d'origine).
+  const limit = (rule: TunableRule) => thresholdAt(rule, raw.tuning?.[rule] ?? 0, settings);
 
-  const hrv = hrvLowSignal(nights, today, settings);
-  const rhrDelta = restingHrHighSignal(nights, today, settings);
+  // Signaux aux seuils d'origine (combinaisons, jamais assouplies) et aux seuils en vigueur (alertes seules).
+  const hrvOrigin = hrvLowSignal(nights, today, settings);
+  const rhrOrigin = restingHrHighSignal(nights, today, settings);
+  const hrv = hrvLowSignal(nights, today, settings, limit('hrv-low'));
+  const rhrDelta = restingHrHighSignal(nights, today, settings, limit('resting-hr-high'));
   const ratio = ratioOn(input, today, settings);
 
   // Combinaisons HRV basse + FC au repos haute.
-  if (hrv && rhrDelta !== null) {
-    const bpm = Math.round(rhrDelta);
+  if (hrvOrigin && rhrOrigin !== null) {
+    const bpm = Math.round(rhrOrigin);
     const averageDays = settings.norms.restingHrBaselineDays;
     if (ratio !== null && ratio > a.overloadRatio) {
       result.push(make('overload', today, 'important', 'load', ALERT_TEXT.overload(bpm, averageDays, loadPercent(ratio))));
@@ -224,11 +248,10 @@ export function evaluateAlerts(raw: AlertInputs, settings: Settings = SETTINGS):
 
   // Sommeil court : au moins N nuits sur les M dernières sous le seuil.
   const recent = Array.from({ length: a.sleepWindowNights }, (_, i) => nights.find((n) => n.date === addDays(today, -i)));
-  const short = recent.filter((n) => n && n.asleepMinutes < a.sleepShortMinutes).length;
+  const sleepLimit = limit('sleep-short');
+  const short = recent.filter((n) => n && n.asleepMinutes < sleepLimit).length;
   if (short >= a.sleepShortNights) {
-    result.push(
-      make('sleep-short', today, 'watch', 'recovery', ALERT_TEXT.sleepShort(a.sleepShortMinutes / 60, short, a.sleepWindowNights)),
-    );
+    result.push(make('sleep-short', today, 'watch', 'recovery', ALERT_TEXT.sleepShort(sleepLimit, short, a.sleepWindowNights)));
   }
 
   // Heure de coucher irrégulière.
@@ -237,7 +260,7 @@ export function evaluateAlerts(raw: AlertInputs, settings: Settings = SETTINGS):
     .map((n) => bedtimeMinutes(n.sleep.start));
   if (week.length >= a.bedtimeMinNights) {
     const spread = Math.max(...week) - Math.min(...week);
-    if (spread > a.bedtimeSpreadMinutes) {
+    if (spread > limit('bedtime-irregular')) {
       const h = Math.floor(spread / 60);
       const m = Math.round(spread % 60);
       result.push(
@@ -255,7 +278,7 @@ export function evaluateAlerts(raw: AlertInputs, settings: Settings = SETTINGS):
       const day = input.nutrition.get(addDays(today, -i));
       if (day && day.proteinG !== null && day.proteinG < settings.nutrition.reachedFraction * target) below++;
     }
-    if (below > a.proteinMaxDaysBelow) {
+    if (below > limit('protein-low')) {
       result.push(make('protein-low', today, 'watch', 'nutrition', ALERT_TEXT.proteinLow(target, below, a.proteinWindowDays)));
     }
   }

@@ -203,3 +203,24 @@ maybe('migration 16 (lot 5c, certitude de « Forme et fatigue »)', () => {
     expect(db.prepare('SELECT day FROM analysis_run').all()).toEqual([{ day: '2026-12-06' }]);
   });
 });
+
+maybe('migration 17 (lot 5c, étape 4)', () => {
+  it('crée la table des ajustements, vide, sans toucher aux alertes existantes', () => {
+    const db = new DatabaseSync!(':memory:');
+    for (const sql of SCHEMA_MIGRATIONS.slice(0, 16)) db.exec(sql);
+    db.prepare(
+      `INSERT INTO alert (id, rule, date, level, theme, title, finding, cause, action, delivery, persistent, created_ms, read, feedback)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run('hrv-low-2026-12-01', 'hrv-low', '2026-12-01', 'watch', 'recovery', 't', 'f', 'c', 'a', 'recap', 0, 1, 0, 'false-alarm');
+
+    db.exec(SCHEMA_MIGRATIONS[16]);
+
+    expect(db.prepare('SELECT COUNT(*) AS n FROM alert_tuning').all()).toEqual([{ n: 0 }]);
+    expect(db.prepare('SELECT rule, feedback FROM alert').all()).toEqual([{ rule: 'hrv-low', feedback: 'false-alarm' }]);
+    db.prepare(
+      `INSERT INTO alert_tuning (rule, day, kind, from_level, to_level, from_value, to_value, feedback_total, false_alarms, created_ms)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run('hrv-low', '2026-12-08', 'adjust', 0, 1, 1, 1.25, 5, 3, 2);
+    expect(db.prepare('SELECT kind, to_value, test FROM alert_tuning').all()).toEqual([{ kind: 'adjust', to_value: 1.25, test: 0 }]);
+  });
+});

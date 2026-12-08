@@ -584,6 +584,9 @@ Maquettes : rangée « Lot 5c · Insights » du canevas de maquettes (valeurs fi
 - Nouvelle carte « Avis sur les alertes (60 jours) », même style que les autres cartes de contrôle :
   une ligne par type d'alerte avec un avis (nombre d'avis, puis « Utile », « Pas utile », « Fausse
   alerte »), et « Seuil de proposition atteint » ou « pas atteint ». Comptages seulement.
+- Étape 4, APK de développement seulement : carte « Tester l'ajustement d'une alerte », un bouton par
+  alerte qu'on peut assouplir (grisé au cran maximal). La proposition forcée s'affiche dans Réglages >
+  Notifications avec un constat sans relief (« Proposition de test… »).
 
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.

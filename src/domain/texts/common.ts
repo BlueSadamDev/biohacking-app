@@ -21,6 +21,13 @@ function defaultPlural(word: string): string {
   return /[sxz]$/.test(word) ? word : `${word}s`;
 }
 
+/** Durée en heures et minutes : 360 → « 6 h », 345 → « 5 h 45 ». */
+export function hoursMinutes(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`;
+}
+
 /** Liste en français : « a », « a et b », « a, b et c ». */
 export function joinList(items: readonly string[]): string {
   if (items.length <= 1) return items[0] ?? '';

@@ -1,6 +1,6 @@
 // Avis sur les alertes, par type (lot 5c, F9). Calcul pur. Sert la carte « Avis sur les alertes » de
 // Contrôle des données (étape 1) et, plus tard, la proposition d'ajustement des seuils (étape 4).
-// Règle (settings.alertTuning, valeurs provisoires) : au moins N avis sur les 60 derniers jours, dont au
+// Règle (settings.alertTuning, valeurs confirmées le 8 décembre 2026) : au moins N avis sur les 60 derniers jours, dont au
 // moins 40 % et au moins 3 « Fausse alerte » → le type atteint le seuil de proposition.
 
 import type { AlertFeedback, AlertRule } from './alerts';

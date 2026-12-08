@@ -8,11 +8,13 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 
 import { saveAlerts, loadAlertHistory } from '@/db/alerts';
+import { loadTuningDecisions } from '@/db/alertTuning';
 import { getUserSettings } from '@/db/appSettings';
 import { loadMeals, loadNights, loadWeights } from '@/db/healthData';
 import { loadLoadInputs } from '@/db/loadData';
 import { loadStrengthHistory } from '@/db/strength';
 import { evaluateAlerts, LEVEL_LABEL, selectAlerts, type SelectedAlert } from '@/domain/alerts';
+import { currentLevels } from '@/domain/alertTuning';
 import { calibrationStatus } from '@/domain/calibration';
 import { weightByDay } from '@/domain/daily';
 import { addDays, dayKey, daysBetween } from '@/domain/dates';
@@ -73,10 +75,11 @@ async function run(now: Date): Promise<SelectedAlert[]> {
   const loadHistoryDays = loadInputs.historyStart ? daysBetween(loadInputs.historyStart, today) + 1 : 0;
 
   const weeks = 7 * (a.weightWeeks + 1) + 1;
-  const [weights, meals, strength] = await Promise.all([
+  const [weights, meals, strength, decisions] = await Promise.all([
     loadWeights(now.getTime() - weeks * DAY_MS),
     loadMeals(now.getTime() - (a.proteinWindowDays + 2) * DAY_MS),
     loadStrengthHistory(now),
+    loadTuningDecisions(),
   ]);
 
   const candidates = evaluateAlerts({
@@ -88,6 +91,8 @@ async function run(now: Date): Promise<SelectedAlert[]> {
     proteinGPerKg: user.proteinGPerKg,
     strength,
     periods,
+    // Lot 5c (étape 4) : seuils assouplis acceptés dans Réglages > Notifications.
+    tuning: currentLevels(decisions),
     today,
   });
 

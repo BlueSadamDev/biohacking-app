@@ -2,7 +2,7 @@
 // en relief, pourquoi qui parle du signal (jamais d'une cause médicale), action en dernier.
 // Les nombres arrivent déjà calculés par alerts.ts : ici, seulement leur mise en mots.
 
-import { countOf } from './common';
+import { countOf, hoursMinutes } from './common';
 
 type AlertText = { title: string; finding: string; cause: string; action: string };
 
@@ -59,9 +59,10 @@ export const ALERT_TEXT = {
     action: '*Ajoute une séance cette semaine* pour reprendre progressivement.',
   }),
 
-  sleepShort: (hours: number, short: number, window: number): AlertText => ({
+  /** `minutes` : seuil du sommeil court (6 h, ou moins après un ajustement : « 5 h 45 »). */
+  sleepShort: (minutes: number, short: number, window: number): AlertText => ({
     title: 'Nuits trop courtes',
-    finding: `Tu as dormi moins de ${fr(hours, hours % 1 === 0 ? 0 : 1)} h *${short} nuits sur ${window}*.`,
+    finding: `Tu as dormi moins de ${hoursMinutes(minutes)} *${short} nuits sur ${window}*.`,
     cause: 'Le manque de sommeil s’accumule : ta récupération et ta HRV vont en pâtir.',
     action: '*Avance ton coucher de 30 min* ce soir et lâche les écrans la dernière heure.',
   }),

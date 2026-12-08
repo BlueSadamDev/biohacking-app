@@ -169,6 +169,11 @@ describe('sommeil', () => {
     const alert = evaluate(base({ nights })).find((a) => a.rule === 'bedtime-irregular');
     expect(alert?.finding).toContain('2 h 30');
   });
+  it('coucher qui varie de 1 h 40 : alerte au seuil d’origine (1 h 30), plus après un cran (1 h 45)', () => {
+    const nights = bedtimes([[22, 0], [23, 0], [23, 40], [22, 30], [23, 0], [22, 45], [23, 15]]);
+    expect(rules(evaluate(base({ nights })))).toContain('bedtime-irregular');
+    expect(rules(evaluate(base({ nights, tuning: { 'bedtime-irregular': 1 } })))).not.toContain('bedtime-irregular');
+  });
   it('coucher régulier de part et d’autre de minuit : pas d’alerte', () => {
     const nights = bedtimes([[23, 30], [0, 15], [23, 45], [0, 0], [23, 30], [0, 20], [23, 50]]);
     expect(rules(evaluate(base({ nights })))).not.toContain('bedtime-irregular');
@@ -223,6 +228,39 @@ describe('force (lot 3)', () => {
   it('force en hausse : pas d’alerte', () => {
     const strength = weeklySets(TODAY, 'squat', 10, (i) => 100 + 2.5 * i);
     expect(evaluate(base({ strength }))).toEqual([]);
+  });
+});
+
+describe('seuils ajustés (lot 5c, étape 4)', () => {
+  it('HRV : 3 nuits à 44 ms déclenchent l’alerte au seuil d’origine, plus après un cran', () => {
+    const nights = nightsWith({ count: 3, hrvMs: 44 });
+    expect(rules(evaluate(base({ nights })))).toEqual(['hrv-low']);
+    expect(evaluate(base({ nights, tuning: { 'hrv-low': 1 } }))).toEqual([]);
+    // Plus bas que 43 ms, l'alerte sonne encore après deux crans.
+    expect(rules(evaluate(base({ nights: nightsWith({ count: 3, hrvMs: 42 }), tuning: { 'hrv-low': 2 } })))).toEqual(['hrv-low']);
+  });
+  it('FC au repos : +6 bpm déclenche à +5, pas à +6', () => {
+    const nights = nightsWith({ count: 2, restingHr: 61 });
+    expect(rules(evaluate(base({ nights })))).toEqual(['resting-hr-high']);
+    expect(evaluate(base({ nights, tuning: { 'resting-hr-high': 1 } }))).toEqual([]);
+  });
+  it('sommeil court : 5 h 50 compte sous 6 h, pas sous 5 h 45 ; le texte donne le seuil en vigueur', () => {
+    const nights = nightsWith({ count: 3, asleepMinutes: 350 });
+    expect(rules(evaluate(base({ nights })))).toContain('sleep-short');
+    expect(rules(evaluate(base({ nights, tuning: { 'sleep-short': 1 } })))).not.toContain('sleep-short');
+    const shorter = evaluate(base({ nights: nightsWith({ count: 3, asleepMinutes: 300 }), tuning: { 'sleep-short': 1 } }));
+    expect(shorter.find((a) => a.rule === 'sleep-short')?.finding).toContain('moins de 5 h 45');
+  });
+  it('protéines : 4 jours sur 7 sous la cible déclenchent à 3, pas à 4', () => {
+    const weights = weightsFrom([[0, 80]]);
+    const nutrition = nutritionByDay([100, 100, 100, 100, 150, 150, 150].map((g, i) => meal(at(2026, 3, 30 - i, 12), { proteinG: g })));
+    expect(rules(evaluate(base({ weights, nutrition })))).toEqual(['protein-low']);
+    expect(evaluate(base({ weights, nutrition, tuning: { 'protein-low': 1 } }))).toEqual([]);
+  });
+  it('« fatigue ou stress » garde les seuils d’origine, même avec HRV et FC au repos assouplies', () => {
+    const nights = nightsWith({ count: 3, hrvMs: 44, restingHr: 61 });
+    expect(rules(evaluate(base({ nights })))).toEqual(['illness-or-stress']);
+    expect(rules(evaluate(base({ nights, tuning: { 'hrv-low': 2, 'resting-hr-high': 2 } })))).toEqual(['illness-or-stress']);
   });
 });
 

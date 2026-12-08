@@ -6,6 +6,7 @@ import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { scheduleMorningNotifications } from '@/background/morningNotification';
+import { AdjustedAlertRow, TuningProposalCard } from '@/components/AlertTuningViews';
 import { AppText } from '@/components/AppText';
 import { formatDecimal } from '@/components/format';
 import { Screen } from '@/components/Screen';
@@ -20,12 +21,24 @@ import {
 } from '@/components/SettingsControls';
 import { colors } from '@/components/theme';
 import { reloadFromDb } from '@/components/useHealthData';
+import { loadRatedAlerts } from '@/db/alerts';
+import { getForcedTuningRule, loadTuningDecisions, saveTuningDecision, setForcedTuningRule } from '@/db/alertTuning';
 import { getUserSettings, setUserSetting } from '@/db/appSettings';
 import { clearConversation } from '@/db/coachMessages';
 import { eraseAllData, exportAllToCsv } from '@/db/dataAdmin';
 import { loadWeights } from '@/db/healthData';
+import {
+  adjustedAlerts,
+  currentLevels,
+  forcedProposal,
+  tuningProposals,
+  type AdjustedAlert,
+  type TunableRule,
+  type TuningKind,
+  type TuningProposal,
+} from '@/domain/alertTuning';
 import { weightByDay } from '@/domain/daily';
-import { dayKey } from '@/domain/dates';
+import { addDays, dayKey } from '@/domain/dates';
 import { formatTime, shiftTime, type TimeOfDay } from '@/domain/notification';
 import {
   averageWeight,
@@ -38,13 +51,40 @@ import {
   type UserSettings,
 } from '@/domain/profile';
 import { SETTINGS } from '@/domain/settings';
-import { REGLAGES } from '@/domain/texts/reglages';
+import { ALERT_TUNING, REGLAGES } from '@/domain/texts/reglages';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SEX_OPTIONS = [
   { value: 'male', label: 'Homme' },
   { value: 'female', label: 'Femme' },
 ] as const;
+
+type TuningView = {
+  proposals: TuningProposal[];
+  /** Alerte de la proposition forcée (APK de développement), ou null. */
+  forced: TunableRule | null;
+  adjusted: AdjustedAlert[];
+};
+
+/** Propositions d'ajustement du jour et alertes déjà ajustées (lot 5c, étape 4). */
+async function loadTuningView(): Promise<TuningView> {
+  const today = dayKey(new Date());
+  const [rated, decisions, forcedRule] = await Promise.all([
+    loadRatedAlerts(addDays(today, -(SETTINGS.alertTuning.windowDays - 1))),
+    loadTuningDecisions(),
+    __DEV__ ? getForcedTuningRule() : Promise.resolve(null),
+  ]);
+  const proposals = tuningProposals(rated, decisions, today);
+  let forced: TunableRule | null = null;
+  if (forcedRule && !proposals.some((p) => p.rule === forcedRule)) {
+    const p = forcedProposal(forcedRule, rated, decisions, today);
+    if (p) {
+      proposals.unshift(p);
+      forced = forcedRule;
+    }
+  }
+  return { proposals, forced, adjusted: adjustedAlerts(decisions) };
+}
 
 const asInt = (v: number) => String(v);
 const asDecimal = (v: number) => formatDecimal(v, 1);
@@ -56,14 +96,87 @@ export default function SettingsScreen() {
   const [busy, setBusy] = useState<'export' | 'erase' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [coachMessage, setCoachMessage] = useState<string | null>(null);
+  const [tuning, setTuning] = useState<TuningView | null>(null);
+  const [tuningBusy, setTuningBusy] = useState(false);
+  const [tuningMessage, setTuningMessage] = useState<string | null>(null);
+
+  const refreshTuning = useCallback(() => {
+    loadTuningView()
+      .then(setTuning)
+      .catch(() => setTuning(null));
+  }, []);
 
   const refresh = useCallback(() => {
     getUserSettings().then(setUser).catch(() => setUser(null));
+    refreshTuning();
     loadWeights(Date.now() - (SETTINGS.targets.weightAverageDays + 1) * DAY_MS)
       .then((w) => setWeight(averageWeight(weightByDay(w), dayKey(new Date()))))
       .catch(() => setWeight(null));
-  }, []);
+  }, [refreshTuning]);
   useFocusEffect(refresh);
+
+  /** « Ajuster » ou « Garder tel quel » : la décision est notée, le seuil change seulement avec « Ajuster ». */
+  async function decide(p: TuningProposal, kind: Extract<TuningKind, 'adjust' | 'keep'>) {
+    setTuningBusy(true);
+    setTuningMessage(null);
+    const test = tuning?.forced === p.rule;
+    try {
+      await saveTuningDecision(
+        {
+          rule: p.rule,
+          day: dayKey(new Date()),
+          kind,
+          fromLevel: p.fromLevel,
+          toLevel: kind === 'adjust' ? p.toLevel : p.fromLevel,
+          total: p.total,
+          falseAlarm: p.falseAlarm,
+        },
+        test,
+      );
+      if (test) await setForcedTuningRule(null);
+      setTuningMessage(kind === 'adjust' ? ALERT_TUNING.adjusted : ALERT_TUNING.kept(SETTINGS.alertTuning.cooldownDays));
+    } catch {
+      setTuningMessage(ALERT_TUNING.saveFailed);
+    } finally {
+      setTuningBusy(false);
+      refreshTuning();
+    }
+  }
+
+  /** « Rétablir l'ancien seuil » : retour au cran d'avant le dernier ajustement, après confirmation. */
+  function confirmRestore(item: AdjustedAlert) {
+    Alert.alert(ALERT_TUNING.restoreConfirmTitle, ALERT_TUNING.restoreConfirm(SETTINGS.alertTuning.cooldownDays), [
+      { text: ALERT_TUNING.cancel, style: 'cancel' },
+      {
+        text: ALERT_TUNING.restore,
+        onPress: async () => {
+          setTuningBusy(true);
+          setTuningMessage(null);
+          try {
+            const decisions = await loadTuningDecisions();
+            await saveTuningDecision(
+              {
+                rule: item.rule,
+                day: dayKey(new Date()),
+                kind: 'restore',
+                fromLevel: currentLevels(decisions)[item.rule] ?? 0,
+                toLevel: item.adjustment.fromLevel,
+                total: 0,
+                falseAlarm: 0,
+              },
+              false,
+            );
+            setTuningMessage(ALERT_TUNING.restored);
+          } catch {
+            setTuningMessage(ALERT_TUNING.saveFailed);
+          } finally {
+            setTuningBusy(false);
+            refreshTuning();
+          }
+        },
+      },
+    ]);
+  }
 
   async function save<K extends keyof UserSettings>(key: K, value: UserSettings[K]) {
     setUser((u) => (u ? { ...u, [key]: value } : u));
@@ -93,7 +206,7 @@ export default function SettingsScreen() {
   function confirmErase() {
     Alert.alert(
       'Effacer toutes les données ?',
-      'Tes saisies (journal du matin, poids, ressenti, musculation, périodes), les bilans et la conversation du coach seront perdus définitivement. Les données de Health Connect seront relues à la prochaine synchro. Tes réglages sont conservés.',
+      'Tes saisies (journal du matin, poids, ressenti, musculation, périodes), les bilans et la conversation du coach, et les ajustements d’alertes seront perdus définitivement. Les données de Health Connect seront relues à la prochaine synchro. Tes réglages sont conservés.',
       [
         { text: 'Annuler', style: 'cancel' },
         {
@@ -256,7 +369,7 @@ export default function SettingsScreen() {
         </SettingRow>
       </SettingsGroup>
 
-      <SettingsGroup title="Notifications">
+      <SettingsGroup title="Notifications" footer={tuningMessage ?? undefined}>
         <SettingRow label="Heure du récap">
           <TimeStepper
             label="Heure du récap"
@@ -285,6 +398,25 @@ export default function SettingsScreen() {
           <Switch label="Alertes" value={user.alertsEnabled} onChange={(v) => save('alertsEnabled', v)} />
         </SettingRow>
       </SettingsGroup>
+
+      {tuning?.proposals.map((p) => (
+        <TuningProposalCard
+          key={p.rule}
+          proposal={p}
+          test={tuning.forced === p.rule}
+          busy={tuningBusy}
+          onAdjust={() => decide(p, 'adjust')}
+          onKeep={() => decide(p, 'keep')}
+        />
+      ))}
+
+      {tuning && tuning.adjusted.length > 0 && (
+        <SettingsGroup title={ALERT_TUNING.groupTitle}>
+          {tuning.adjusted.map((item) => (
+            <AdjustedAlertRow key={item.rule} item={item} busy={tuningBusy} onRestore={() => confirmRestore(item)} />
+          ))}
+        </SettingsGroup>
+      )}
 
       <SettingsGroup title="Coach" footer={coachMessage ?? undefined}>
         <SettingRow label="Coach">

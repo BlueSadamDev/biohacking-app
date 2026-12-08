@@ -328,6 +328,26 @@ const MIGRATIONS: string[] = [
   DELETE FROM discovery WHERE key LIKE 'fitness-fatigue:%';
   DELETE FROM analysis_run WHERE day = (SELECT MAX(day) FROM analysis_run);
   `,
+  // 17 – Lot 5c (étape 4) : décisions sur l'ajustement des seuils d'alerte (« adjust » : Ajuster ; « keep » :
+  // Garder tel quel ; « restore » : Rétablir l'ancien seuil). Crans et seuils avant / après, avis qui ont
+  // motivé la proposition ; `test` = 1 pour une proposition forcée depuis l'APK de développement. Ajout seulement.
+  `
+  CREATE TABLE alert_tuning (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    rule TEXT NOT NULL,
+    day TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    from_level INTEGER NOT NULL,
+    to_level INTEGER NOT NULL,
+    from_value REAL NOT NULL,
+    to_value REAL NOT NULL,
+    feedback_total INTEGER NOT NULL,
+    false_alarms INTEGER NOT NULL,
+    test INTEGER NOT NULL DEFAULT 0,
+    created_ms INTEGER NOT NULL
+  );
+  CREATE INDEX alert_tuning_rule ON alert_tuning (rule);
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

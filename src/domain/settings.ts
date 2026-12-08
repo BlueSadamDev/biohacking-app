@@ -546,6 +546,11 @@ export const SETTINGS = {
     persistentWindowDays: 14,
     /** HRV : N nuits d'affilée sous la plage normale. */
     hrvConsecutiveNights: 3,
+    /**
+     * Seuil propre à l'alerte HRV basse (lot 5c, F9) : moyenne − k écarts-types. Même valeur de départ que
+     * `norms.hrvRangeSd`, mais l'ajuster ne change ni la norme affichée ni le score.
+     */
+    hrvLowSd: 1,
     /** FC au repos : plus de N bpm au-dessus de la moyenne 30 j, pendant M jours d'affilée. */
     restingHrDeltaBpm: 5,
     restingHrDays: 2,
@@ -570,7 +575,7 @@ export const SETTINGS = {
   },
 
   /**
-   * Ajustement des seuils d'alerte d'après les avis (lot 5c, F9 ; valeurs provisoires du 7 décembre 2026).
+   * Ajustement des seuils d'alerte d'après les avis (lot 5c, F9 ; valeurs du 7 décembre 2026, confirmées le 8 décembre 2026).
    * Pour un type d'alerte : au moins `minFeedback` avis sur les `windowDays` derniers jours, dont au moins
    * `falseShare` et au moins `minFalse` « Fausse alerte » → proposition d'assouplir d'un cran. Au plus
    * `maxSteps` crans au-dessus du seuil d'origine, un ajustement tous les `cooldownDays` jours.
@@ -582,6 +587,17 @@ export const SETTINGS = {
     minFalse: 3,
     maxSteps: 2,
     cooldownDays: 30,
+    /**
+     * Alertes qu'on peut assouplir : réglage de `alerts` modifié et valeur d'un cran (signe = sens de
+     * l'assouplissement). Les autres alertes, dont « fatigue ou stress », ne sont jamais assouplies.
+     */
+    steps: {
+      'hrv-low': { setting: 'hrvLowSd', step: 0.25 },
+      'resting-hr-high': { setting: 'restingHrDeltaBpm', step: 1 },
+      'sleep-short': { setting: 'sleepShortMinutes', step: -15 },
+      'bedtime-irregular': { setting: 'bedtimeSpreadMinutes', step: 15 },
+      'protein-low': { setting: 'proteinMaxDaysBelow', step: 1 },
+    },
   },
 
   /** Plage silencieuse par défaut : aucune notification d'alerte entre ces heures. */

@@ -37,6 +37,8 @@ const EXPORT_TABLES: { table: string; file: string }[] = [
   // Lot 5d : note d'effort de chaque séance.
   { table: 'session_effort', file: 'effort-seances' },
   { table: 'screen_evening', file: 'ecran-soir' },
+  // Lot 5c : ajustements des seuils d'alerte (date, ancien et nouveau seuil).
+  { table: 'alert_tuning', file: 'alertes-ajustees' },
   { table: 'app_setting', file: 'reglages' },
 ];
 
@@ -68,6 +70,8 @@ const ERASE_TABLES = [
   'discovery',
   'session_effort',
   'screen_evening',
+  // Lot 5c : les seuils d'alerte reviennent à leur valeur d'origine.
+  'alert_tuning',
 ];
 
 /** Texte nu (sans astérisques de relief) pour chaque colonne de texte d'une ligne. */

@@ -18,6 +18,8 @@ import { countRows, loadExerciseMerges, loadExercises, loadNights } from '@/db/h
 import { loadEffortLoadView, loadSessionChecks, type EffortLoadView } from '@/db/loadData';
 import { loadRatedAlerts } from '@/db/alerts';
 import { feedbackByRule, type FeedbackCount } from '@/domain/alertFeedback';
+import { loadTuningDecisions, setForcedTuningRule } from '@/db/alertTuning';
+import { currentLevels, TUNABLE_RULES, type TunableRule, type TuningLevels } from '@/domain/alertTuning';
 import { activeRunStartedMs, beginSyncRun, endSyncRun, loadSyncRuns, syncRunSaveError } from '@/db/syncRuns';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
 import { EFFORT_LOAD, LOAD_CHECK } from '@/domain/texts/sport';
@@ -35,7 +37,7 @@ import type { SessionCheck, SessionMerge } from '@/domain/load';
 import type { NightValue } from '@/domain/nightly';
 import { SETTINGS } from '@/domain/settings';
 import { runTotals, type SyncRun } from '@/domain/syncRuns';
-import { ALERT_FEEDBACK, ANALYSES, HISTORY, QUALITY, SOURCES, SYNC_RUNS } from '@/domain/texts/reglages';
+import { ALERT_FEEDBACK, ALERT_TUNING, ALERT_TUNING_TEST, ANALYSES, HISTORY, QUALITY, SOURCES, SYNC_RUNS } from '@/domain/texts/reglages';
 import { loadLatestAnalysisRun } from '@/db/analyses';
 import type { AnalysisResult } from '@/domain/analyses';
 import {
@@ -246,6 +248,7 @@ export default function InventoryScreen() {
           <EffortLoadSection view={effortLoad} />
           <QualitySection nights={nights} merges={merges} checks={checks} today={dayKey(state.readAt)} />
           <AlertFeedbackSection counts={feedback} />
+          {__DEV__ && <AlertTuningTestSection />}
           <AnalysesSection run={analyses} />
           <Text style={styles.section}>Inventaire</Text>
           <Text style={styles.meta}>Lu le {formatDate(state.readAt)}</Text>
@@ -510,6 +513,45 @@ function AlertFeedbackSection({ counts }: { counts: FeedbackCount[] | null | und
           <Text style={styles.muted}>{c.reachesThreshold ? ALERT_FEEDBACK.reaches : ALERT_FEEDBACK.notYet}</Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+/**
+ * Test de l'ajustement d'une alerte (lot 5c, étape 4), APK de développement seulement : force la proposition
+ * d'une alerte dans Réglages > Notifications, même sans assez d'avis. Aucune donnée inventée.
+ */
+function AlertTuningTestSection() {
+  const [levels, setLevels] = useState<TuningLevels | null>(null);
+  const [done, setDone] = useState<TunableRule | null>(null);
+  useEffect(() => {
+    loadTuningDecisions()
+      .then((d) => setLevels(currentLevels(d)))
+      .catch(() => setLevels(null));
+  }, []);
+  if (!levels) return null;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{ALERT_TUNING_TEST.title}</Text>
+      <Text style={styles.muted}>{ALERT_TUNING_TEST.help}</Text>
+      {TUNABLE_RULES.map((rule) => {
+        const maxed = (levels[rule] ?? 0) >= SETTINGS.alertTuning.maxSteps;
+        const name = ALERT_TUNING.ruleName(rule);
+        return (
+          <View key={rule} style={styles.block}>
+            <Button
+              title={maxed ? `${name} (${ALERT_TUNING_TEST.maxed})` : name}
+              disabled={maxed}
+              onPress={() => {
+                setForcedTuningRule(rule)
+                  .then(() => setDone(rule))
+                  .catch(() => setDone(null));
+              }}
+            />
+          </View>
+        );
+      })}
+      {done && <Text style={styles.block}>{ALERT_TUNING_TEST.done(ALERT_TUNING.ruleName(done))}</Text>}
     </View>
   );
 }

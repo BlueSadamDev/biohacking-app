@@ -1,6 +1,6 @@
 // Textes de Réglages, Sources de données et Mes périodes (lot 5a.1, DESIGN.md « Textes »).
 
-import { countOf } from './common';
+import { countOf, hoursMinutes } from './common';
 
 export const REGLAGES = {
   exportFailed: 'L’export a échoué : choisis un autre dossier et réessaie.',
@@ -187,4 +187,70 @@ export const ALERT_FEEDBACK = {
     `${countOf(total, 'avis', 'avis')} : ${useful} « Utile », ${notUseful} « Pas utile », ${falseAlarm} « Fausse alerte »`,
   reaches: 'Seuil de proposition atteint.',
   notYet: 'Seuil de proposition pas atteint.',
+} as const;
+
+/** Nom d'alerte dans une phrase : minuscule initiale, sauf sigle (« HRV basse », « sommeil court »). */
+function inSentence(name: string): string {
+  return /^[A-Z]{2}/.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1);
+}
+
+/** Seuil d'une alerte qu'on peut assouplir, en mots (carte d'ajustement et « Alertes ajustées »). */
+function tuningThreshold(rule: string, value: number, proteinWindowDays: number): string {
+  switch (rule) {
+    case 'hrv-low':
+      return `${countOf(value, 'écart-type', 'écarts-types')} sous ta moyenne`;
+    case 'resting-hr-high':
+      return `${countOf(value, 'battement')} au-dessus de ta moyenne`;
+    case 'sleep-short':
+      return `moins de ${hoursMinutes(value)} par nuit`;
+    case 'bedtime-irregular':
+      return `${value} min d’écart entre tes couchers`;
+    case 'protein-low':
+      return `plus de ${value} jours sur ${proteinWindowDays} sous ta cible`;
+    default:
+      return String(value);
+  }
+}
+
+/** Réglages > Notifications : ajustement d'une alerte d'après les avis (lot 5c, étape 4). */
+export const ALERT_TUNING = {
+  proposalLabel: (rule: string) => `Ajuster l’alerte ${inSentence(ALERT_RULE_NAMES[rule] ?? rule)} ?`,
+  finding: (falseAlarm: number, total: number, days: number) =>
+    `Ces ${days} derniers jours, *${falseAlarm} de tes ${total} avis* sur cette alerte disent « Fausse alerte ».`,
+  /** Proposition forcée depuis Contrôle des données (APK de développement) : les vrais comptages, sans relief. */
+  testFinding: (falseAlarm: number, total: number) =>
+    `Proposition de test : le seuil d’avis n’est pas atteint (${countOf(total, 'avis', 'avis')}, dont ${falseAlarm} « Fausse alerte »).`,
+  why: (rule: string) =>
+    rule === 'hrv-low'
+      ? 'Un seuil un cran plus souple fera sonner cette alerte un peu moins souvent. Ta norme et ton score ne changent pas.'
+      : 'Un seuil un cran plus souple fera sonner cette alerte un peu moins souvent. Tu pourras rétablir l’ancien seuil.',
+  change: (rule: string, from: number, to: number, proteinWindowDays: number) =>
+    `Seuil : ${tuningThreshold(rule, from, proteinWindowDays)} → ${tuningThreshold(rule, to, proteinWindowDays)}`,
+  adjust: 'Ajuster',
+  keep: 'Garder tel quel',
+  adjusted: 'Alerte ajustée : le nouveau seuil compte dès la prochaine synchro.',
+  kept: (days: number) => `Seuil gardé. Pas de nouvelle proposition pour cette alerte avant ${days} jours.`,
+  saveFailed: 'Pas enregistré. Réessaie dans un instant.',
+  /** Groupe « Alertes ajustées ». */
+  groupTitle: 'Alertes ajustées',
+  ruleName: (rule: string) => ALERT_RULE_NAMES[rule] ?? rule,
+  adjustedOn: (date: string, falseAlarm: number, total: number) =>
+    total > 0
+      ? `Ajustée le ${date}, d’après ${falseAlarm} « Fausse alerte » sur ${countOf(total, 'avis', 'avis')}.`
+      : `Ajustée le ${date}.`,
+  nextOn: (date: string) => `Prochain ajustement possible à partir du ${date}.`,
+  restore: 'Rétablir l’ancien seuil',
+  restoreConfirmTitle: 'Rétablir l’ancien seuil ?',
+  restoreConfirm: (days: number) =>
+    `L’alerte reprend son seuil précédent. Aucun nouvel ajustement ne sera proposé pour elle avant ${days} jours.`,
+  cancel: 'Annuler',
+  restored: 'Ancien seuil rétabli : il compte dès la prochaine synchro.',
+} as const;
+
+/** Bouton de test de Contrôle des données (APK de développement seulement). */
+export const ALERT_TUNING_TEST = {
+  title: 'Tester l’ajustement d’une alerte',
+  help: 'APK de développement seulement. Choisis une alerte : sa proposition s’affiche dans Réglages > Notifications, même sans assez d’avis. « Ajuster » change vraiment le seuil ; « Rétablir l’ancien seuil » le remet.',
+  maxed: 'cran maximal atteint',
+  done: (name: string) => `Proposition prête pour « ${name} » : ouvre Réglages.`,
 } as const;

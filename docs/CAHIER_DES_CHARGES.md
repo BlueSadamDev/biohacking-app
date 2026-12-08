@@ -146,7 +146,7 @@ Noter en 15 secondes ce que j'ai fait la veille, pour comprendre plus tard ce qu
 
 ### F9 – Insights (lot 5c, fin de la pause)
 
-Rendre visibles les analyses du moteur statistique (lot 5b) qui ont assez de données, sans jamais présenter un résultat comme une preuve ni comme un diagnostic. *Validé le 2 décembre 2026 (PR #26) ; les seuils chiffrés marqués « à fixer » le seront après la relecture des résultats réels.*
+Rendre visibles les analyses du moteur statistique (lot 5b) qui ont assez de données, sans jamais présenter un résultat comme une preuve ni comme un diagnostic. *Validé le 2 décembre 2026 (PR #26) ; les seuils chiffrés marqués « à fixer » le seront après la relecture des résultats réels. Terminé (PR #32 à #35).*
 
 **Préalables** (avant tout développement) :
 
@@ -451,4 +451,4 @@ Le risque HRV est levé : Zepp transmet la HRV. La Suunto, absente de Health Con
 8. ~~Lot 5a.1 : écriture et relief (textes et mise en forme, section 7).~~ Fait (PR #19). Pause d'usage en cours depuis le 16 novembre 2026 (section 7).
 9. ~~Lot 5b : moteur d'analyses, en 4 étapes (section 7).~~ Fait (PR #22 à #25).
 10. ~~Lot 5d : collecte complémentaire (F10), en 4 étapes.~~ Fait (PR #27 à #30). Fait pendant la pause, avant le lot 5c.
-11. Lot 5c : insights (F9), après la fin de la pause (au plus tôt le 7 décembre 2026) et la relecture des résultats réels.
+11. ~~Lot 5c : insights (F9), après la fin de la pause (au plus tôt le 7 décembre 2026) et la relecture des résultats réels.~~ Fait (PR #32 à #35). Condition de passage vérifiée le 8 décembre 2026 : cartes cohérentes avec Contrôle des données, ajustement testé sur l'alerte HRV basse (« Ajuster » puis « Rétablir l'ancien seuil »).

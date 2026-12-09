@@ -1,7 +1,7 @@
 // Accueil – récap du matin (DESIGN.md, écran 1 et accueil du lot 2).
 
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState, type ComponentProps } from 'react';
+import { useCallback, useEffect, useState, type ComponentProps } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { scheduleMorningNotifications } from '@/background/morningNotification';
@@ -9,10 +9,14 @@ import { AccessBanner } from '@/components/AccessBanner';
 import { AppText } from '@/components/AppText';
 import { AlertsButton, TodayAlertCard } from '@/components/AlertViews';
 import { PrimaryButton, SecondaryButton } from '@/components/Buttons';
+import { HomeExperimentCard } from '@/components/ExperimentViews';
 import { PeriodBanner, PeriodButton, PeriodSheet } from '@/components/PeriodViews';
 import { setAlertFeedback } from '@/db/alerts';
+import { getUserSettings } from '@/db/appSettings';
+import { loadExperiments } from '@/db/experiments';
 import { newPeriodId, savePeriod } from '@/db/periods';
 import { dayKey } from '@/domain/dates';
+import { homeExperiment, reminderTime, type HomeExperiment } from '@/domain/experimentView';
 import { validatePeriod, type Period, type PeriodType } from '@/domain/periods';
 import { Card, Pill } from '@/components/Card';
 import { RichText } from '@/components/RichText';
@@ -30,6 +34,7 @@ import { colors, fonts, space, zoneColor } from '@/components/theme';
 import { useHealthData } from '@/components/useHealthData';
 import type { Metric, MorningRecap } from '@/domain/recap';
 import { ERRORS } from '@/domain/texts/common';
+import { clock } from '@/domain/texts/experiments';
 import { HOME } from '@/domain/texts/today';
 
 const METRICS: Metric[] = ['hrv', 'restingHr', 'sleep'];
@@ -47,11 +52,27 @@ function ringOf(recap: MorningRecap | null): ComponentProps<typeof RecoveryRing>
   return { kind: 'score', score: recovery.score, color: zoneColor(recommendation.zone) };
 }
 
+/** Carte « Expérience du jour » (lot 5e) et heure du rappel du jour (null : pas de rappel aujourd'hui). */
+type ExperimentCardState = { home: HomeExperiment; reminder: string | null } | null;
+
+async function loadExperimentCard(periods: readonly Period[], today: string): Promise<ExperimentCardState> {
+  const [experiments, user] = await Promise.all([loadExperiments(), getUserSettings()]);
+  const home = homeExperiment(experiments, periods, today);
+  if (!home) return null;
+  const at =
+    home.state === 'today' && user.experimentReminderEnabled
+      ? reminderTime(home.experiment.kind, home.experiment.hour, home.arm, today, { start: user.quietStart, end: user.quietEnd })
+      : null;
+  const date = at === null ? null : new Date(at);
+  return { home, reminder: date ? clock(date.getHours() * 60 + date.getMinutes()) : null };
+}
+
 export default function HomeScreen() {
   const router = useRouter();
   const { loading, syncing, access, recap, nights, periods, load, alerts, nutrition, journalFilled, error, sync, syncOnReturn, reload } =
     useHealthData();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [experiment, setExperiment] = useState<ExperimentCardState>(null);
   const today = dayKey(new Date());
   const period = recap?.period ?? null;
 
@@ -88,6 +109,14 @@ export default function HomeScreen() {
       reload();
     }, [reload]),
   );
+  // Expérience en cours (lot 5e) : relue au retour sur l'accueil et après chaque synchro.
+  const refreshExperiment = useCallback(() => {
+    loadExperimentCard(periods, today)
+      .then(setExperiment)
+      .catch(() => setExperiment(null));
+  }, [periods, today]);
+  useFocusEffect(refreshExperiment);
+  useEffect(refreshExperiment, [nights, refreshExperiment]);
 
   const recommendation = recap?.recommendation;
 
@@ -149,6 +178,15 @@ export default function HomeScreen() {
             <PeriodBanner period={period} today={today} onEnd={() => endPeriod(period)} />
           ) : (
             recommendation && <RecommendationCard recommendation={recommendation} />
+          )}
+
+          {/* Expérience en cours (lot 5e) : consigne du jour, pause, ou résultat tout juste prêt. */}
+          {experiment && (
+            <HomeExperimentCard
+              home={experiment.home}
+              reminder={experiment.reminder}
+              onOpen={() => router.push({ pathname: '/experience', params: { id: experiment.home.experiment.id } })}
+            />
           )}
 
           {/* Alerte du jour : seulement s'il y en a une, jamais pendant la calibration ni pendant une période. */}

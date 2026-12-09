@@ -3,16 +3,20 @@
 // Sélecteur du jour : aujourd'hui et les 7 jours précédents, pour corriger un jour passé.
 // Les comportements cochés sont enregistrés pour la veille du jour choisi.
 // Lot 5d : « Écran après 21 h » (4 pastilles, choix unique), pré-rempli d'après le téléphone.
+// Lot 5e : « Consigne d'hier suivie ? » en haut, si la veille avait une consigne d'expérience ; pré-remplie
+// d'après le journal à l'écran (et Suivi macro, le téléphone, la séance). La saisie prime toujours.
 
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { scheduleMorningNotifications } from '@/background/morningNotification';
+import { runExperimentEngine } from '@/background/experimentEngine';
 import { captureEveningScreenTime } from '@/background/screenTimeCapture';
 import { AppText } from '@/components/AppText';
 import { PrimaryButton } from '@/components/Buttons';
 import { RatingSelector } from '@/components/Controls';
+import { ExperimentQuestion } from '@/components/ExperimentViews';
 import { dateFromKey, formatDecimal } from '@/components/format';
 import { BehaviorChips, ChoiceChips, DayPicker, journalDayLabel } from '@/components/JournalViews';
 import { RichText } from '@/components/RichText';
@@ -20,11 +24,17 @@ import { BackHeader, Screen } from '@/components/Screen';
 import { colors, fonts, radius } from '@/components/theme';
 import { reloadFromDb } from '@/components/useHealthData';
 import { loadBehaviors } from '@/db/behaviors';
+import { loadPrefillData, type PrefillData } from '@/db/experimentData';
+import { loadExperimentDays, loadExperiments, saveExperimentAnswer } from '@/db/experiments';
+import { loadPeriods } from '@/db/periods';
 import { parseWeight } from '@/domain/daily';
 import { addDays, dayKey } from '@/domain/dates';
+import type { Arm, DayAnswer, Experiment } from '@/domain/experiments';
+import { armOn, deduceFromJournal, runningExperiment } from '@/domain/experimentView';
 import { behaviorDayOf, editableJournalDates, type Behavior } from '@/domain/journal';
 import { SETTINGS } from '@/domain/settings';
 import { ERRORS } from '@/domain/texts/common';
+import { JOURNAL_EXPERIMENT, type PrefillSource } from '@/domain/texts/experiments';
 import { JOURNAL } from '@/domain/texts/journal';
 import { loadJournal, saveJournal } from '@/sources/manualEntry';
 
@@ -35,6 +45,19 @@ const FEELINGS: { key: keyof Ratings; label: string; hint: string }[] = [
   { key: 'soreness', ...JOURNAL.feelings.soreness },
   { key: 'mood', ...JOURNAL.feelings.mood },
 ];
+
+/** Consigne d'expérience de la veille du jour choisi (lot 5e) : expérience, consigne, réponse enregistrée. */
+type ExperimentDay = { experiment: Experiment; arm: Arm; day: string; stored: DayAnswer | null; prefill: PrefillData };
+
+async function loadExperimentDay(day: string, today: string): Promise<ExperimentDay | null> {
+  const experiment = runningExperiment(await loadExperiments());
+  if (!experiment) return null;
+  const arm = armOn(experiment, await loadPeriods(), day, today);
+  if (arm === null || day >= today) return null;
+  const [days, prefill] = await Promise.all([loadExperimentDays(experiment.id), loadPrefillData(experiment, day)]);
+  const stored = days.get(day);
+  return { experiment, arm, day, stored: stored ? { followed: stored.followed, source: stored.source } : null, prefill };
+}
 
 export default function JournalScreen() {
   const router = useRouter();
@@ -51,6 +74,9 @@ export default function JournalScreen() {
   const [weight, setWeight] = useState('');
   const [ratings, setRatings] = useState<Ratings>({ energy: null, soreness: null, mood: null });
   const [note, setNote] = useState('');
+  /** Lot 5e : consigne de la veille, et réponse choisie à la main (null : pas touchée). */
+  const [experimentDay, setExperimentDay] = useState<ExperimentDay | null>(null);
+  const [manualAnswer, setManualAnswer] = useState<{ value: boolean | null } | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,10 +109,17 @@ export default function JournalScreen() {
         setScreenMeasured(j.screen?.measured ?? false);
         setScreenTouched(false);
       });
+    loadExperimentDay(behaviorDayOf(date), today)
+      .catch(() => null)
+      .then((d) => {
+        if (!active) return;
+        setExperimentDay(d);
+        setManualAnswer(null);
+      });
     return () => {
       active = false;
     };
-  }, [date]);
+  }, [date, today]);
 
   const touched = () => setSaved(false);
   const edit = <T,>(setter: (v: T) => void) => (v: T) => {
@@ -115,6 +148,12 @@ export default function JournalScreen() {
     try {
       const visible = behaviors.filter((b) => b.visible);
       await saveJournal({ date, weightKg: kg, ...ratings, note }, visible, checked, screenTouched ? screen : undefined);
+      // Réponse effacée à la main : enregistrée vide (le jour compte alors comme « pas de réponse »).
+      if (experimentDay && (answer.value !== null || answer.manual)) {
+        await saveExperimentAnswer(experimentDay.experiment.id, experimentDay.day, experimentDay.arm, answer.value, answer.manual ? 'manual' : 'deduced');
+      }
+      // Lot 5e : la réponse du dernier jour peut terminer l'expérience.
+      if (experimentDay) await runExperimentEngine().catch(() => undefined);
       await reloadFromDb();
       setSaved(true);
       // Le rappel « Pense à ton journal » disparaît de la notification du matin.
@@ -128,6 +167,41 @@ export default function JournalScreen() {
 
   const visible = behaviors.filter((b) => b.visible);
   const yesterday = addDays(today, -1);
+
+  // Lot 5e : réponse affichée. La saisie à la main (maintenant ou enregistrée) prime ; sinon, déduite du journal
+  // tel qu'il est à l'écran.
+  const answer = ((): { value: boolean | null; manual: boolean; source: PrefillSource } => {
+    if (!experimentDay) return { value: null, manual: false, source: null };
+    if (manualAnswer) return { value: manualAnswer.value, manual: true, source: null };
+    const { stored } = experimentDay;
+    if (stored?.source === 'manual' && stored.followed !== null) return { value: stored.followed, manual: true, source: null };
+    const { experiment, arm, day, prefill } = experimentDay;
+    const value = deduceFromJournal(experiment.kind, experiment.hour, arm, day, prefill, {
+      checked,
+      visible: new Set(visible.map((b) => b.id)),
+      screenMinutes: screen,
+    });
+    return { value, manual: false, source: value === null ? null : prefillSource(experiment.kind) };
+  })();
+
+  function prefillSource(kind: Experiment['kind']): PrefillSource {
+    switch (kind) {
+      case 'caffeine':
+      case 'alcohol': {
+        const b = visible.find((x) => x.id === kind);
+        return b ? { kind: 'behavior', name: b.name, checked: checked.has(kind) } : null;
+      }
+      case 'late-meal': {
+        const b = visible.find((x) => x.id === SETTINGS.journal.lateMealBehaviorId);
+        if (lateMealPrefilled) return { kind: 'meals' };
+        return b ? { kind: 'behavior', name: b.name, checked: checked.has(b.id) } : null;
+      }
+      case 'screen':
+        return screenMeasured ? { kind: 'phone' } : { kind: 'journal-screen' };
+      case 'late-session':
+        return { kind: 'session' };
+    }
+  }
   const eve = behaviorDayOf(date);
   const eveLabel =
     date === today
@@ -147,6 +221,25 @@ export default function JournalScreen() {
         label={(d) => journalDayLabel(d, today, yesterday)}
         onChange={setDate}
       />
+
+      {experimentDay && (
+        <ExperimentQuestion
+          kind={experimentDay.experiment.kind}
+          hour={experimentDay.experiment.hour}
+          arm={experimentDay.arm}
+          title={
+            date === today
+              ? JOURNAL_EXPERIMENT.question
+              : JOURNAL_EXPERIMENT.questionOn(dateFromKey(eve).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))
+          }
+          value={answer.value}
+          source={answer.source}
+          onChange={(v) => {
+            touched();
+            setManualAnswer({ value: v });
+          }}
+        />
+      )}
 
       <View style={styles.field}>
         <View style={styles.rowBetween}>

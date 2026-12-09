@@ -5,6 +5,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 
+import { runExperimentEngine } from '@/background/experimentEngine';
 import { scheduleMorningNotifications } from '@/background/morningNotification';
 import { AdjustedAlertRow, TuningProposalCard } from '@/components/AlertTuningViews';
 import { AppText } from '@/components/AppText';
@@ -26,7 +27,9 @@ import { getForcedTuningRule, loadTuningDecisions, saveTuningDecision, setForced
 import { getUserSettings, setUserSetting } from '@/db/appSettings';
 import { clearConversation } from '@/db/coachMessages';
 import { eraseAllData, exportAllToCsv } from '@/db/dataAdmin';
+import { loadExperiments } from '@/db/experiments';
 import { loadWeights } from '@/db/healthData';
+import { loadPeriods } from '@/db/periods';
 import {
   adjustedAlerts,
   currentLevels,
@@ -39,6 +42,8 @@ import {
 } from '@/domain/alertTuning';
 import { weightByDay } from '@/domain/daily';
 import { addDays, dayKey } from '@/domain/dates';
+import { experimentSchedule } from '@/domain/experiments';
+import { reminderTime, runningExperiment } from '@/domain/experimentView';
 import { formatTime, shiftTime, type TimeOfDay } from '@/domain/notification';
 import {
   averageWeight,
@@ -51,6 +56,7 @@ import {
   type UserSettings,
 } from '@/domain/profile';
 import { SETTINGS } from '@/domain/settings';
+import { clock, EXPERIMENT_SETTINGS } from '@/domain/texts/experiments';
 import { ALERT_TUNING, REGLAGES } from '@/domain/texts/reglages';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -86,6 +92,18 @@ async function loadTuningView(): Promise<TuningView> {
   return { proposals, forced, adjusted: adjustedAlerts(decisions) };
 }
 
+/** Lot 5e : expérience en cours, et heure du rappel d'aujourd'hui (sans tenir compte de l'interrupteur). */
+async function loadExperimentReminder(user: UserSettings): Promise<{ running: boolean; todayAt: string | null }> {
+  const today = dayKey(new Date());
+  const [experiments, periods] = await Promise.all([loadExperiments(), loadPeriods()]);
+  const running = runningExperiment(experiments);
+  if (!running) return { running: false, todayAt: null };
+  const arm = experimentSchedule(running, periods, today).todayArm;
+  const at = arm === null ? null : reminderTime(running.kind, running.hour, arm, today, { start: user.quietStart, end: user.quietEnd });
+  const date = at === null ? null : new Date(at);
+  return { running: true, todayAt: date ? clock(date.getHours() * 60 + date.getMinutes()) : null };
+}
+
 const asInt = (v: number) => String(v);
 const asDecimal = (v: number) => formatDecimal(v, 1);
 
@@ -99,6 +117,7 @@ export default function SettingsScreen() {
   const [tuning, setTuning] = useState<TuningView | null>(null);
   const [tuningBusy, setTuningBusy] = useState(false);
   const [tuningMessage, setTuningMessage] = useState<string | null>(null);
+  const [experimentReminder, setExperimentReminder] = useState<{ running: boolean; todayAt: string | null } | null>(null);
 
   const refreshTuning = useCallback(() => {
     loadTuningView()
@@ -107,7 +126,14 @@ export default function SettingsScreen() {
   }, []);
 
   const refresh = useCallback(() => {
-    getUserSettings().then(setUser).catch(() => setUser(null));
+    getUserSettings()
+      .then((u) => {
+        setUser(u);
+        loadExperimentReminder(u)
+          .then(setExperimentReminder)
+          .catch(() => setExperimentReminder(null));
+      })
+      .catch(() => setUser(null));
     refreshTuning();
     loadWeights(Date.now() - (SETTINGS.targets.weightAverageDays + 1) * DAY_MS)
       .then((w) => setWeight(averageWeight(weightByDay(w), dayKey(new Date()))))
@@ -182,6 +208,14 @@ export default function SettingsScreen() {
     setUser((u) => (u ? { ...u, [key]: value } : u));
     await setUserSetting(key, value);
     if (key === 'notificationTime') await scheduleMorningNotifications().catch(() => undefined);
+    // Lot 5e : le rappel d'expérience suit l'interrupteur et les heures de silence.
+    if (key === 'experimentReminderEnabled' || key === 'quietStart' || key === 'quietEnd') {
+      await runExperimentEngine().catch(() => undefined);
+      const next = { ...user!, [key]: value } as UserSettings;
+      loadExperimentReminder(next)
+        .then(setExperimentReminder)
+        .catch(() => undefined);
+    }
   }
 
   function shift(key: 'notificationTime' | 'quietStart' | 'quietEnd', delta: number) {
@@ -396,6 +430,15 @@ export default function SettingsScreen() {
         </SettingRow>
         <SettingRow label="Alertes">
           <Switch label="Alertes" value={user.alertsEnabled} onChange={(v) => save('alertsEnabled', v)} />
+        </SettingRow>
+        <SettingRow
+          label={EXPERIMENT_SETTINGS.label}
+          hint={experimentReminder?.running ? EXPERIMENT_SETTINGS.help(experimentReminder.todayAt) : EXPERIMENT_SETTINGS.none}>
+          <Switch
+            label={EXPERIMENT_SETTINGS.a11y}
+            value={user.experimentReminderEnabled}
+            onChange={(v) => save('experimentReminderEnabled', v)}
+          />
         </SettingRow>
       </SettingsGroup>
 

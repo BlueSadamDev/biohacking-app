@@ -1055,6 +1055,70 @@ export const SETTINGS = {
     reminder: 'Pense à ton journal du matin.',
   },
 
+  /**
+   * Expériences (lot 5e, cahier des charges F11) : tests « avec / sans » tirés au sort, sur une liste fermée
+   * de comportements qui ont une fiche dans docs/PREUVES.md. Une seule mesure principale par expérience
+   * (la seule qui reçoit un verdict) ; les autres sont montrées à titre d'information.
+   */
+  experiments: {
+    /** Liste fermée, dans l'ordre d'affichage. */
+    kinds: ['caffeine', 'alcohol', 'late-meal', 'screen', 'late-session'] as readonly ('caffeine' | 'alcohol' | 'late-meal' | 'screen' | 'late-session')[],
+    /**
+     * Pour chaque expérience : fiche, mesure principale, mesures d'information, sens attendu de l'effet
+     * (« avec » moins « sans ») quand la preuve est forte (docs/PREUVES.md, §5), sinon null.
+     */
+    definitions: {
+      caffeine: { sheet: 'L5', primary: 'sleep', info: ['hrv'], expectedSign: -1 },
+      alcohol: { sheet: 'L4', primary: 'hrv', info: ['sleep', 'nightHr'], expectedSign: -1 },
+      'late-meal': { sheet: 'L10', primary: 'nightHr', info: ['hrv'], expectedSign: null },
+      screen: { sheet: 'L9', primary: 'bedtime', info: ['sleep'], expectedSign: null },
+      'late-session': { sheet: 'L3', primary: 'sleep', info: ['hrv'], expectedSign: null },
+    } as Readonly<
+      Record<
+        'caffeine' | 'alcohol' | 'late-meal' | 'screen' | 'late-session',
+        { sheet: string; primary: 'sleep' | 'hrv' | 'nightHr' | 'bedtime'; info: readonly ('sleep' | 'hrv' | 'nightHr' | 'bedtime')[]; expectedSign: -1 | 1 | null }
+      >
+    >,
+    /** Tirage par blocs : dans chaque bloc, autant de jours « avec » que « sans », ordre au hasard. */
+    blockSize: 4,
+    /** Jours prévus ; prolongation unique (en blocs de 4, puis un bloc de 2) quand il manque des jours. */
+    plannedDays: 20,
+    extensionDays: 10,
+    /** Séance intense tardive : les jours sans séance intense ne comptent pas ; on continue jusqu'à N jours. */
+    sessionMaxDays: 42,
+    /** Minimum de jours valables dans chaque groupe pour calculer un résultat. */
+    minPerGroup: 6,
+    /** Résultat « fragile » au-delà de cette part de jours retirés parce que la consigne n'a pas été suivie. */
+    maxNotFollowedShare: 0.25,
+    /** Au-delà de N jours de pause (période en cours), l'app propose d'arrêter l'expérience. */
+    maxPauseDays: 14,
+    /** Certitude : « nette » sous `strongP` (et fourchette d'un seul côté de zéro), « probable » sous `probableP`. */
+    strongP: 0.05,
+    probableP: 0.2,
+    /** Test de permutation (redistributions au hasard) et fourchette par bootstrap (tirages). */
+    permutations: 2000,
+    resamples: 1000,
+    /**
+     * Taille d'effet qui compte, par mesure (minutes de sommeil, bpm, minutes d'heure du coucher). VFC :
+     * plus petit changement qui compte (M2, `evidence.hrvSwcFactor`), calculé sur les 60 nuits d'avant.
+     */
+    minEffect: { sleep: 15, nightHr: 1, bedtime: 10 },
+    hrvSwcDays: 60,
+    /** Caféine : heures testées, heure de départ, longueur de la fenêtre du café des jours « avec ». */
+    caffeineHours: [12, 14, 16] as readonly number[],
+    caffeineDefaultHour: 14,
+    caffeineWindowHours: 2,
+    /** Heure du comportement « Caféine après 14 h » du journal (sert à déduire si la consigne a été suivie). */
+    caffeineBehaviorHour: 14,
+    /** Écran du soir : « sans » suivi avec au plus N minutes d'écran mesurées après 21 h. */
+    screenToleranceMinutes: 5,
+    /**
+     * Séance intense tardive : « avec » = finie moins d'une heure avant le coucher (`evidence.lateIntenseSession`) ;
+     * « sans » = finie au moins N minutes avant le coucher.
+     */
+    earlySessionBeforeMinutes: 180,
+  },
+
   /** Base de données locale. */
   database: {
     /**

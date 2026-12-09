@@ -260,7 +260,7 @@ Vérifier sur moi, en tirant les jours au sort, si un comportement change vraime
 **2. Déroulement**
 
 - **Une expérience à la fois.** Écran de présentation : consigne, mesure principale, durée, ce que dit la recherche (fiche). Début le lendemain.
-- **Durée** : 20 jours prévus (10 « avec », 10 « sans »). S'il manque des jours valables à la fin, une seule prolongation de 10 jours au plus. Séance intense tardive : l'expérience continue jusqu'à 6 jours valables de chaque côté, 42 jours au plus.
+- **Durée** : 20 jours prévus (10 « avec », 10 « sans »). S'il manque des jours valables à la fin, une seule prolongation de 10 jours au plus (blocs de 4, 4 et 2 jours ; le dernier : 1 « avec », 1 « sans »). Séance intense tardive : l'expérience continue jusqu'à 6 jours valables de chaque côté, 42 jours au plus ; un jour sans séance intense consomme quand même sa consigne (décision du 9 décembre 2026).
 - **Tirage au sort par blocs de 4 jours** : dans chaque bloc, 2 jours « avec » et 2 « sans », dans un ordre tiré au hasard, pour rester équilibré même si l'expérience s'arrête tôt. La graine du tirage (point de départ du hasard) est enregistrée : le tirage peut être refait à l'identique.
 - **Consigne connue au jour le jour** : seule la consigne du jour est affichée, jamais le plan complet.
 - **Rappels** :
@@ -310,9 +310,9 @@ Vérifier sur moi, en tirant les jours au sort, si un comportement change vraime
 
 0. Documents : F11, fiche L17, maquettes, DESIGN.md.
 1. Moteur et données des expériences : tirage, pause, calcul, certitude, tables, export et effacement ; tests Jest, sans écran.
-2. Écrans des expériences, question du journal, rappels.
-3. Cible d'effort du jour : calcul et tests, accueil, récap du matin.
-4. Coach et Contrôle des données.
+2. Écrans des expériences, question du journal, rappels, carte « Expériences » de Contrôle des données.
+3. Cible d'effort du jour : calcul et tests, accueil, récap du matin, carte de Contrôle des données.
+4. Coach. *(Cartes de Contrôle des données déplacées aux étapes 2 et 3 le 9 décembre 2026 : sans écran pour lancer une expérience, une carte à l'étape 1 resterait vide.)*
 
 *Condition de passage : une expérience menée jusqu'au bout, avec un résultat cohérent avec Contrôle des données (compter 3 à 4 semaines) ; cible d'effort affichée 2 semaines et jugée cohérente avec le ressenti ; aucun texte formulé comme une preuve ou un diagnostic.*
 

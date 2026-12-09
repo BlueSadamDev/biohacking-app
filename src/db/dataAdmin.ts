@@ -12,7 +12,7 @@ import { getDb, writeTransaction } from './database';
 import { invalidateNights } from './healthData';
 
 /** Tables exportées, avec le nom du fichier CSV. */
-const EXPORT_TABLES: { table: string; file: string }[] = [
+export const EXPORT_TABLES: { table: string; file: string }[] = [
   { table: 'hc_sleep', file: 'sommeil' },
   { table: 'hc_hrv', file: 'hrv' },
   { table: 'hc_resting_hr', file: 'fc-repos' },
@@ -39,11 +39,14 @@ const EXPORT_TABLES: { table: string; file: string }[] = [
   { table: 'screen_evening', file: 'ecran-soir' },
   // Lot 5c : ajustements des seuils d'alerte (date, ancien et nouveau seuil).
   { table: 'alert_tuning', file: 'alertes-ajustees' },
+  // Lot 5e : expériences (tirage, statut, résultat) et consigne de chaque jour.
+  { table: 'experiment', file: 'experiences' },
+  { table: 'experiment_day', file: 'experiences-jours' },
   { table: 'app_setting', file: 'reglages' },
 ];
 
 /** Tables effacées : toutes les données, sauf les réglages. */
-const ERASE_TABLES = [
+export const ERASE_TABLES = [
   'hc_sleep',
   'hc_hrv',
   'hc_resting_hr',
@@ -72,6 +75,9 @@ const ERASE_TABLES = [
   'screen_evening',
   // Lot 5c : les seuils d'alerte reviennent à leur valeur d'origine.
   'alert_tuning',
+  // Lot 5e : expériences.
+  'experiment',
+  'experiment_day',
 ];
 
 /** Texte nu (sans astérisques de relief) pour chaque colonne de texte d'une ligne. */

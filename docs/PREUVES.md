@@ -1,6 +1,6 @@
 # Référentiel des preuves – Aube
 
-Version du 24 novembre 2026. À relire une fois par an, ou quand un lien de mes données s'écarte fortement d'une fiche.
+Version du 24 novembre 2026, complétée le 9 décembre 2026 (fiche L17). À relire une fois par an, ou quand un lien de mes données s'écarte fortement d'une fiche.
 
 ## 1. À quoi sert ce document
 
@@ -419,6 +419,42 @@ Aube n'a qu'une personne et peu de jours de données. Ce référentiel apporte c
 **Référence**
 - Saw et al. 2016, British Journal of Sports Medicine : https://pmc.ncbi.nlm.nih.gov/articles/PMC4789708
 
+### L17 – Ratio de charge et cible d'effort du jour
+
+**Ce que dit la recherche**
+- Le ratio aigu / chronique (charge de la dernière semaine comparée à celle des 3 à 6 dernières semaines) vient d'études sur des sportifs professionnels de sports collectifs (rugby, football australien). Une forte hausse brutale de la charge y est associée à plus de blessures : chez des joueurs de rugby, un ratio d'au moins 1,6 allait avec un risque de blessure en match 3,4 à 5,8 fois plus élevé (étude de 2016 sur le rugby à XIII, résumée par Gabbett 2016). Une zone « équilibrée » autour de 0,8 à 1,3 en a été tirée.
+- Revue systématique de 2020 (Andrade et al.) : un ratio élevé est associé à plus de blessures qu'un ratio bas ou moyen ; aucun lien clair pour un ratio bas. Les méthodes varient beaucoup d'une étude à l'autre.
+- Les moyennes exponentielles (charge aiguë sur 7 jours, chronique sur 28) tiennent compte de l'effacement progressif de la forme et de la fatigue ; elles repèrent mieux les hausses de risque que les moyennes simples (Williams et al. 2017, Murray et al. 2017). Aube les utilise depuis le lot 5b.
+- Critiques sérieuses :
+  - aucune étude n'a montré qu'**ajuster** sa charge d'après ce ratio réduit les blessures : c'est un indicateur associé au risque, pas une cause démontrée (Impellizzeri et al. 2020) ;
+  - un ratio entre deux nombres liés crée des artefacts statistiques ; la semaine aiguë fait partie de la moyenne chronique, ce qui crée à lui seul une corrélation artificielle (Lolli et al. 2019).
+- Adapter l'entraînement du jour à la VFC du matin (entraînement « guidé par la VFC ») : plusieurs méta-analyses trouvent un avantage faible et incertain sur la performance par rapport à un plan fixe, un effet plus net sur la VFC elle-même et peut-être moins de personnes qui ne progressent pas (Granero-Gallegos et al. 2020, Manresa-Rocamora et al. 2021).
+- Aucune étude trouvée sur une « cible d'effort du jour » calculée à partir d'un score de récupération : les cibles des bracelets du commerce ne sont pas publiées de façon vérifiable et ne servent pas de preuve (§6).
+
+**Niveau de preuve** : faible. Moyen seulement pour l'association entre hausse brutale de charge et blessure chez les sportifs collectifs ; faible pour l'usage du ratio comme consigne individuelle et pour l'adaptation au score du matin.
+
+**Valeur de départ pour Aube**
+- La cible d'effort est un **repère de prudence**, pas une prescription : elle évite surtout les hausses brutales de charge. Elle ne promet aucun effet sur les blessures ni sur la performance.
+- Base : charge chronique par jour (moyenne exponentielle sur 28 jours, lot 5b).
+- Selon le score de récupération du jour : 70 ou plus → base × 1,0 à 1,5 ; 40 à 69 → base × 0,6 à 1,0 ; moins de 40 → base × 0,5 au plus. Ces coefficients sont des **choix pratiques**, pas des valeurs publiées.
+- Plafond : la charge qui ferait dépasser 1,3 au ratio aigu / chronique (haut de la zone « équilibrée », déjà utilisée par Aube : `load.balancedMax`). Le seuil d'alerte reste 1,5.
+- Pas de cible quand la charge n'est pas fiable, pendant la calibration ou un jour étiqueté.
+
+**Conséquences pour Aube**
+- Textes : « repère », jamais « objectif à atteindre » ; aucune mention de risque de blessure chiffré.
+- Le coach explique d'où vient la cible (charge habituelle, score du jour) sans lui attribuer d'effet démontré.
+- À revoir après le lot 5e : si la cible ne suit pas mon ressenti (énergie, courbatures) sur 2 semaines, on change les coefficients avec l'utilisateur, jamais automatiquement.
+
+**Références**
+- Gabbett 2016, British Journal of Sports Medicine – le paradoxe entraînement / prévention des blessures : https://bjsm.bmj.com/content/50/5/273.abstract
+- Andrade et al. 2020, Sports Medicine – revue systématique ratio de charge et blessures : https://www.pubmed.gov/32572824/
+- Williams et al. 2017, British Journal of Sports Medicine – ratio en moyennes exponentielles : https://pubmed.ncbi.nlm.nih.gov/27650255/
+- Murray et al. 2017, British Journal of Sports Medicine – moyennes exponentielles et risque : https://bjsm.bmj.com/content/51/9/749.long
+- Impellizzeri et al. 2020, IJSPP – limites conceptuelles du ratio : https://opus.lib.uts.edu.au/handle/10453/141898
+- Lolli et al. 2019, British Journal of Sports Medicine – couplage mathématique : https://pmc.ncbi.nlm.nih.gov/articles/PMC6863659
+- Granero-Gallegos et al. 2020, IJERPH – entraînement guidé par la VFC et VO2max : https://pmc.ncbi.nlm.nih.gov/articles/PMC7663087
+- Manresa-Rocamora et al. 2021, IJERPH – entraînement guidé par la VFC, méta-analyse : https://pmc.ncbi.nlm.nih.gov/articles/PMC8507742
+
 ---
 
 ## 4. Valeurs pour settings.ts
@@ -459,6 +495,10 @@ Noms proposés ; Claude Code les adapte aux conventions du fichier. Les effets s
 | `evidence.illness.consecutiveNights` | 2 | — | nuits | L14 |
 | `evidence.illness.respRateRise` | 3 | — | respirations par minute | L14 |
 | `evidence.zone2.restingHrBpmPer12Weeks` | −1 | 1,5 | bpm (pour +60 min/semaine) | L15 |
+| `effortTarget.highScoreFactor` | 1,0 à 1,5 | — | × charge chronique par jour (score ≥ 70) | L17 |
+| `effortTarget.midScoreFactor` | 0,6 à 1,0 | — | × charge chronique par jour (score 40 à 69) | L17 |
+| `effortTarget.lowScoreFactorMax` | 0,5 | — | × charge chronique par jour (score < 40) | L17 |
+| `effortTarget.maxRatio` | 1,3 | — | ratio aigu / chronique (= `load.balancedMax`) | L17 |
 
 ## 5. Garde-fous de plausibilité
 

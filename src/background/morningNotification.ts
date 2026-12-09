@@ -9,17 +9,21 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 
 import { loadAlerts } from '@/db/alerts';
+import { loadExperiments } from '@/db/experiments';
 import { getNotificationTime } from '@/db/appSettings';
 import { loadNights } from '@/db/healthData';
 import { loadNutritionView } from '@/db/nutritionData';
 import { loadPeriods } from '@/db/periods';
 import { filledJournalDates } from '@/sources/manualEntry';
 import { addDays, dayKey } from '@/domain/dates';
+import { experimentSchedule } from '@/domain/experiments';
+import { runningExperiment } from '@/domain/experimentView';
 import { nextOccurrences, notificationText } from '@/domain/notification';
 import { idsToCancel, notificationId } from '@/domain/notificationIds';
 import { nutritionReminder } from '@/domain/nutrition';
 import { buildRecap } from '@/domain/recap';
 import { SETTINGS } from '@/domain/settings';
+import { EXPERIMENT_NOTIFICATION } from '@/domain/texts/experiments';
 
 const CHANNEL_ID = 'recap-matin';
 
@@ -73,12 +77,15 @@ async function schedule(now: Date): Promise<void> {
   if ((await getNotificationPermission()) !== 'granted') return;
   await ensureChannel();
   const today = dayKey(now);
-  const [time, nights, alerts, periods] = await Promise.all([
+  const [time, nights, alerts, periods, experiments] = await Promise.all([
     getNotificationTime(),
     loadNights(),
     loadAlerts().catch(() => []),
     loadPeriods().catch(() => []),
+    loadExperiments().catch(() => []),
   ]);
+  // Lot 5e : consigne du jour de l'expérience en cours, dans le récap de ce matin-là seulement.
+  const experiment = runningExperiment(experiments);
   const mornings = nextOccurrences(now, time, SETTINGS.notification.daysAhead);
   // Journal du matin déjà rempli (on reprogramme aussi après chaque enregistrement du journal).
   const filled = await filledJournalDates(mornings.map((d) => dayKey(d))).catch(() => new Set<string>());
@@ -105,8 +112,20 @@ async function schedule(now: Date): Promise<void> {
         watchAlerts,
         nutritionReminder: nutrition ? nutritionReminder(nutrition) : null,
         journalMissing: !filled.has(key),
+        experimentLine: experimentLine(experiment, periods, key),
       }),
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL_ID },
     });
   }
+}
+
+/** Ligne « Expérience : … » du récap du matin `day` (null : pas de consigne ce jour-là). */
+function experimentLine(
+  experiment: ReturnType<typeof runningExperiment>,
+  periods: Parameters<typeof experimentSchedule>[1],
+  day: string,
+): string | null {
+  if (!experiment || day < experiment.start) return null;
+  const arm = experimentSchedule(experiment, periods, day).todayArm;
+  return arm ? EXPERIMENT_NOTIFICATION.recap(experiment.kind, experiment.hour, arm) : null;
 }

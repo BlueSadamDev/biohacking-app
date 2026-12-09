@@ -9,6 +9,7 @@ import { scheduleMorningNotifications } from '@/background/morningNotification';
 import { runAlertEngine } from '@/background/alertEngine';
 import { runDailyAnalyses } from '@/background/analysisEngine';
 import { runEffortReminder } from '@/background/effortReminder';
+import { runExperimentEngine } from '@/background/experimentEngine';
 import { runPeriodReminder } from '@/background/periodReminder';
 import { captureEveningScreenTime } from '@/background/screenTimeCapture';
 import { runStrengthReminder } from '@/background/strengthReminder';
@@ -141,6 +142,8 @@ export async function syncNow(origin: SyncOrigin = 'button'): Promise<void> {
     // Lot 5d : temps d'écran du soir (total seulement), tant qu'Android garde les événements.
     await captureEveningScreenTime().catch(() => undefined);
     await runPeriodReminder().catch(() => undefined);
+    // Lot 5e : consigne du jour, résultat figé à la fin, rappel du jour.
+    await runExperimentEngine().catch(() => undefined);
     await reloadFromDb();
     setState({ syncing: false, launched: true });
     recorder.markHomeReady();

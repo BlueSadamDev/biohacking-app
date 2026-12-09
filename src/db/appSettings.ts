@@ -24,6 +24,7 @@ const KEYS: Record<keyof UserSettings, string> = {
   quietEnd: 'quiet_end',
   alertsEnabled: 'alerts_enabled',
   coachEnabled: 'coach_enabled',
+  experimentReminderEnabled: 'experiment_reminder_enabled',
 };
 
 function parseTime(value: string | undefined): TimeOfDay | null {
@@ -65,6 +66,9 @@ export async function getUserSettings(): Promise<UserSettings> {
     quietEnd: parseTime(raw.get(KEYS.quietEnd)) ?? d.quietEnd,
     alertsEnabled: raw.has(KEYS.alertsEnabled) ? raw.get(KEYS.alertsEnabled) === '1' : d.alertsEnabled,
     coachEnabled: raw.has(KEYS.coachEnabled) ? raw.get(KEYS.coachEnabled) === '1' : d.coachEnabled,
+    experimentReminderEnabled: raw.has(KEYS.experimentReminderEnabled)
+      ? raw.get(KEYS.experimentReminderEnabled) === '1'
+      : d.experimentReminderEnabled,
   };
 }
 

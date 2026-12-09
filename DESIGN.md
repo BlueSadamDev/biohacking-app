@@ -604,6 +604,11 @@ fictives). Elle remplace les pistes « Expériences personnelles » et « cible 
 - Pendant une période : « Ton expérience est *en pause* pendant ta période « Voyage ». » et « Les
   jours prévus reprendront à la fin de la période. ». Jamais le plan des jours suivants.
 
+- Autres états (étape 2) : « Ton expérience commence demain : tu découvriras la consigne le matin. »
+  la veille du premier jour ; « Toutes les consignes sont données : le résultat arrive après la
+  dernière nuit. » en attendant le résultat ; puis, pendant 3 jours après la fin, la carte entière est
+  un lien « Ton expérience est terminée : *voir le résultat*. » (pas de notification en plus).
+
 ### Accueil : carte « Cible d’effort du jour » (étape 3)
 - Carte `surface` sous la carte d'expérience (ou sous l'anneau). Libellé « Cible d’effort du jour ».
 - Constat : « Vise entre *60 et 90* de charge aujourd’hui. » (chiffres en Space Grotesk 600).
@@ -655,7 +660,8 @@ fictives). Elle remplace les pistes « Expériences personnelles » et « cible 
   - « Ce que dit la recherche » : résumé de la fiche en `textSoft`, sans chiffre.
 - Alcool : consigne « avec » écrite « Verre permis ce soir (1 à 2 au plus), si tu en as envie. ».
   Séance intense tardive : « Si tu fais une séance intense aujourd’hui : finis-la … ».
-- Phrase sur les périodes (pause automatique), puis bouton principal « Commencer demain ».
+- Phrase sur les périodes (pause automatique), puis bouton principal « Commencer demain ». APK de
+  développement seulement : bouton secondaire « Commencer aujourd’hui (test) ».
 
 ### Résultat d’une expérience (étape 2)
 - Retour, date de fin et durée en `textMuted`, titre = nom, rappel des deux consignes et de la mesure.
@@ -671,8 +677,10 @@ fictives). Elle remplace les pistes « Expériences personnelles » et « cible 
     fond `mid` à 14 %, texte `mid`, rayon 10, à la place de l'action ;
   - résultat fragile (plus d'un quart des jours retirés) : même encadré `mid`, « Résultat fragile :
     plus d’un quart des jours ont été retirés. ».
-- Carte « Heure du coucher moyenne » (ou la mesure principale) : deux barres « Avec » (`#5C6B7E`)
-  et « Sans » (`info`), valeur en Space Grotesk 600 à droite. Absente si pas de résultat.
+- Carte « <mesure principale> : écart à ta moyenne » : deux barres « Avec » (`#5C6B7E`) et « Sans »
+  (`info`), écart moyen à la moyenne des 30 nuits d'avant (« +12 min », « −3 ms »), valeur en Space
+  Grotesk 600 à droite. Absente si pas de résultat. *(Étape 2 : l'écart remplace la valeur moyenne,
+  pour que les deux barres se lisent comme le calcul.)*
 - Carte « Jours utilisés » : comptages en phrase, puis les mesures d'information en `textMuted`
   (« À titre d’information, sans verdict : … »).
 - En bas, le rappel « Un résultat d’expérience vaut pour toi, sur cette période : ce n’est pas une
@@ -692,6 +700,8 @@ fictives). Elle remplace les pistes « Expériences personnelles » et « cible 
 - Nouvelle ligne sous « Alertes » : interrupteur « Rappel d’expérience » (actif par défaut) et, en
   12 `textMuted`, « Une fois par jour, avant le moment qui compte (aujourd’hui à 13 h 30). Jamais
   pendant les heures de silence. ». Sans expérience en cours : « Aucune expérience en cours. ».
+  Alcool : rappel les jours « sans » seulement. Un rappel qui tomberait dans les heures de silence
+  n'est pas envoyé (ni décalé : après le silence, le moment qui compte serait passé).
 
 ### Contrôle des données (étapes 2 et 3)
 - Carte « Expériences » (texte nu, sans relief) : expérience en cours, tirage (blocs, graine),

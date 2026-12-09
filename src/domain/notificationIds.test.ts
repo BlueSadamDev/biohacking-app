@@ -6,6 +6,7 @@ describe('identifiants des notifications', () => {
   it('un identifiant par type et par clé, et son type se relit', () => {
     expect(notificationId('recap', '2026-12-02')).toBe('recap:2026-12-02');
     expect(kindOf('session-rpe:abc')).toBe('session-rpe');
+    expect(kindOf('experiment:2026-12-10')).toBe('experiment');
     expect(kindOf('alert:hrv-low:2026-12-01')).toBe('alert');
     expect(kindOf('3f2a-9c1e')).toBeNull();
   });

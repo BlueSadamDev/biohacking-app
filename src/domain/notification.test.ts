@@ -44,6 +44,13 @@ describe('texte de la notification', () => {
     const recap = buildRecap(series(TODAY, 10), TODAY);
     expect(notificationText(recap).body).toBe('Calibration : 10 / 28 jours. Écoute tes sensations aujourd’hui.');
   });
+  it('expérience en cours : la consigne du jour s’ajoute au récap (lot 5e)', () => {
+    const recap = buildRecap(series(TODAY, 10), TODAY);
+    const line = 'Expérience : Aujourd’hui : aucune caféine après 14 h.';
+    expect(notificationText(recap, { experimentLine: line }).body).toBe(
+      `Calibration : 10 / 28 jours. Écoute tes sensations aujourd’hui. ${line}`,
+    );
+  });
   it('nuit pas encore synchronisée : invite à ouvrir l’app', () => {
     expect(notificationText(buildRecap(history, TODAY)).body).toMatch(/Ouvre Aube/);
     expect(notificationText(null).body).toMatch(/Ouvre Aube/);

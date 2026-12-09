@@ -38,7 +38,13 @@ export type NotificationText = { title: string; body: string };
  * Compléments du récap : rappel nutrition de la veille, titres des alertes non urgentes regroupées,
  * rappel du journal du matin (lot 5a) quand il n'est pas rempli.
  */
-export type RecapExtras = { nutritionReminder?: string | null; watchAlerts?: string[]; journalMissing?: boolean };
+export type RecapExtras = {
+  nutritionReminder?: string | null;
+  watchAlerts?: string[];
+  journalMissing?: boolean;
+  /** Lot 5e : consigne du jour de l'expérience en cours (texte nu). */
+  experimentLine?: string | null;
+};
 
 /** Texte de la notification pour le récap d'un jour (null = nuit pas encore connue). */
 export function notificationText(
@@ -60,6 +66,7 @@ export function notificationText(
   } else {
     body = NOTIFICATION.score(recap.recovery.score, recap.recommendation.status, action);
   }
+  if (extras.experimentLine) body += ` ${extras.experimentLine}`;
   if (extras.watchAlerts?.length) body += ` ${NOTIFICATION.watch(extras.watchAlerts)}`;
   if (extras.nutritionReminder) body += ` ${extras.nutritionReminder}`;
   if (extras.journalMissing) body += ` ${settings.journal.reminder}`;

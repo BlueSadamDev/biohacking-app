@@ -377,6 +377,11 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (experiment_id, day)
   );
   `,
+  // 19 – Lot 5e (étape 2) : premier jour de la prolongation (`extended_from`). Les jours entre la fin et la
+  // prolongation ne reçoivent pas de consigne après coup. Ajout seulement.
+  `
+  ALTER TABLE experiment ADD COLUMN extended_from TEXT;
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

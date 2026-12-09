@@ -85,6 +85,15 @@ describe('calendrier', () => {
     expect(done.allAssigned).toBe(true);
     expect(experimentSchedule(experiment('caffeine', { extended: true }), [], addDays(START, 40)).assigned).toBe(30);
   });
+
+  it('prolongée après coup : aucune consigne entre la fin prévue et le premier jour de la prolongation', () => {
+    const exp = experiment('caffeine', { extended: true, extendedFrom: addDays(START, 25) });
+    const s = experimentSchedule(exp, [], addDays(START, 40));
+    expect(s.assigned).toBe(30);
+    expect(s.days.map((d) => d.date)).not.toContain(addDays(START, 22));
+    expect(s.days[20].date).toBe(addDays(START, 25));
+    expect(s.days[20].index).toBe(20);
+  });
 });
 
 describe('consigne suivie, déduite des données', () => {
@@ -254,7 +263,7 @@ describe('outils', () => {
 
   it('heure limite de la caféine', () => {
     const noEffect: ExperimentResult = {
-      status: 'computed', metric: 'sleep', effect: -2, low: -10, high: 6, p: 0.7, minEffect: 15, certainty: 'no-effect',
+      status: 'computed', metric: 'sleep', effect: -2, withMean: -1, withoutMean: 1, low: -10, high: 6, p: 0.7, minEffect: 15, certainty: 'no-effect',
       unexpected: false, fragile: false, withDays: 10, withoutDays: 10, removed: { 'not-followed': 0, unknown: 0, period: 0, 'no-session': 0, 'no-measure': 0 }, info: [],
     };
     const shorter: ExperimentResult = { ...noEffect, effect: -30, low: -45, high: -15, p: 0.01, certainty: 'strong' };

@@ -34,6 +34,9 @@ export type ExperimentResult =
       metric: Metric;
       /** Moyenne « avec » − moyenne « sans », dans l'unité de la mesure (minutes, ms, bpm). */
       effect: number;
+      /** Écart moyen à la norme des jours « avec » et des jours « sans » (barres de l'écran Résultat). */
+      withMean: number;
+      withoutMean: number;
       low: number;
       high: number;
       p: number;
@@ -61,6 +64,8 @@ export type Experiment = {
   /** Jours prévus au lancement (20 ; 42 pour la séance intense tardive). */
   plannedDays: number;
   extended: boolean;
+  /** Premier jour de la prolongation (null : pas prolongée) : les jours d'avant, après la fin prévue, sont sans consigne. */
+  extendedFrom: string | null;
   status: ExperimentStatus;
   /** Jour de fin (terminée) ou d'arrêt ; null en cours. */
   end: string | null;
@@ -158,6 +163,8 @@ export function experimentSchedule(
   let index = 0;
   let pauseDays = 0;
   for (let day = experiment.start; day <= last && index < total; day = addDays(day, 1)) {
+    // Entre la fin prévue et la prolongation : aucune consigne (ni pause).
+    if (index >= experiment.plannedDays && experiment.extendedFrom !== null && day < experiment.extendedFrom) continue;
     if (isTaggedDay(day, periods)) {
       days.push({ date: day, arm: null, index: null });
       pauseDays++;
@@ -518,6 +525,8 @@ export function experimentResult(experiment: Experiment, inputs: EvaluationInput
     status: 'computed',
     metric: definition.primary,
     effect,
+    withMean: mean(rows.filter((r) => r.arm === 'with').map((r) => r.value)),
+    withoutMean: mean(rows.filter((r) => r.arm === 'without').map((r) => r.value)),
     low: ci.low,
     high: ci.high,
     p,

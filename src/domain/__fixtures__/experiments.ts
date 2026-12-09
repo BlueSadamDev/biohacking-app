@@ -17,6 +17,7 @@ export function experiment(kind: ExperimentKind = 'caffeine', overrides: Partial
     start: START,
     plannedDays: kind === 'late-session' ? 42 : 20,
     extended: false,
+    extendedFrom: null,
     status: 'running',
     end: null,
     result: null,

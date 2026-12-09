@@ -15,6 +15,7 @@ type ExperimentRow = {
   start_date: string;
   planned_days: number;
   extended: number;
+  extended_from: string | null;
   status: string;
   end_date: string | null;
   result_json: string | null;
@@ -45,6 +46,7 @@ export function fromRow(r: ExperimentRow): Experiment | null {
     start: r.start_date,
     plannedDays: r.planned_days,
     extended: r.extended === 1,
+    extendedFrom: r.extended_from ?? null,
     status: r.status,
     end: r.end_date,
     result: parseResult(r.result_json),
@@ -101,10 +103,11 @@ export async function stopExperiment(id: string, day: string, now = Date.now()):
   await writeSql("UPDATE experiment SET status = 'stopped', end_date = ?, updated_ms = ? WHERE id = ?", day, now, id);
 }
 
-/** Prolonge une expérience (une seule fois) : elle reprend, sans résultat. */
-export async function extendExperiment(id: string, now = Date.now()): Promise<void> {
+/** Prolonge une expérience (une seule fois) : elle reprend le jour `from` (le lendemain), sans résultat. */
+export async function extendExperiment(id: string, from: string, now = Date.now()): Promise<void> {
   await writeSql(
-    "UPDATE experiment SET extended = 1, status = 'running', end_date = NULL, result_json = NULL, updated_ms = ? WHERE id = ? AND extended = 0",
+    "UPDATE experiment SET extended = 1, extended_from = ?, status = 'running', end_date = NULL, result_json = NULL, updated_ms = ? WHERE id = ? AND extended = 0",
+    from,
     now,
     id,
   );

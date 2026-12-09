@@ -693,7 +693,7 @@ fictives). Elle remplace les pistes « Expériences personnelles » et « cible 
   12 `textMuted`, « Une fois par jour, avant le moment qui compte (aujourd’hui à 13 h 30). Jamais
   pendant les heures de silence. ». Sans expérience en cours : « Aucune expérience en cours. ».
 
-### Contrôle des données (étapes 1 et 3)
+### Contrôle des données (étapes 2 et 3)
 - Carte « Expériences » (texte nu, sans relief) : expérience en cours, tirage (blocs, graine),
   jours valables et retirés par motif, valeur p (« calculée à la fin de l’expérience » tant
   qu'elle est en cours), résultats terminés (effet, fourchette, valeur p, jours). APK de

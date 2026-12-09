@@ -224,3 +224,22 @@ maybe('migration 17 (lot 5c, étape 4)', () => {
     expect(db.prepare('SELECT kind, to_value, test FROM alert_tuning').all()).toEqual([{ kind: 'adjust', to_value: 1.25, test: 0 }]);
   });
 });
+
+maybe('migration 18 (lot 5e, étape 1)', () => {
+  it('crée les tables des expériences, vides, sans toucher au journal existant', () => {
+    const db = new DatabaseSync!(':memory:');
+    for (const sql of SCHEMA_MIGRATIONS.slice(0, 17)) db.exec(sql);
+    db.prepare('INSERT INTO behavior_entry (day, behavior_id, done) VALUES (?, ?, ?)').run('2026-12-01', 'caffeine', 1);
+
+    db.exec(SCHEMA_MIGRATIONS[17]);
+
+    expect(db.prepare('SELECT COUNT(*) AS n FROM experiment').all()).toEqual([{ n: 0 }]);
+    expect(db.prepare('SELECT day, behavior_id, done FROM behavior_entry').all()).toEqual([{ day: '2026-12-01', behavior_id: 'caffeine', done: 1 }]);
+    db.prepare(
+      `INSERT INTO experiment (id, kind, hour, seed, start_date, planned_days, status, created_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run('experiment-1', 'caffeine', 14, 12345, '2026-12-10', 20, 'running', 1);
+    db.prepare('INSERT INTO experiment_day (experiment_id, day, arm) VALUES (?, ?, ?)').run('experiment-1', '2026-12-10', 'with');
+    expect(db.prepare('SELECT extended, end_date, result_json FROM experiment').all()).toEqual([{ extended: 0, end_date: null, result_json: null }]);
+    expect(db.prepare('SELECT arm, followed FROM experiment_day').all()).toEqual([{ arm: 'with', followed: null }]);
+  });
+});

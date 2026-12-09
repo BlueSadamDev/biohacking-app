@@ -348,6 +348,35 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX alert_tuning_rule ON alert_tuning (rule);
   `,
+  // 18 – Lot 5e (étape 1) : expériences « avec / sans » tirées au sort. `experiment` : type, heure testée
+  // (caféine), graine du tirage, jours prévus, prolongation, statut (« running », « finished », « stopped »),
+  // résultat figé (JSON). `experiment_day` : consigne reçue chaque jour et réponse à « Consigne d'hier
+  // suivie ? » (1 / 0 / vide), saisie ou déduite des données. Ajout seulement.
+  `
+  CREATE TABLE experiment (
+    id TEXT PRIMARY KEY NOT NULL,
+    kind TEXT NOT NULL,
+    hour INTEGER,
+    seed INTEGER NOT NULL,
+    start_date TEXT NOT NULL,
+    planned_days INTEGER NOT NULL,
+    extended INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL,
+    end_date TEXT,
+    result_json TEXT,
+    created_ms INTEGER NOT NULL,
+    updated_ms INTEGER
+  );
+  CREATE TABLE experiment_day (
+    experiment_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    arm TEXT NOT NULL,
+    followed INTEGER,
+    source TEXT,
+    saved_ms INTEGER,
+    PRIMARY KEY (experiment_id, day)
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

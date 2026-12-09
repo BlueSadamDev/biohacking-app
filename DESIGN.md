@@ -588,6 +588,121 @@ Maquettes : rangée « Lot 5c · Insights » du canevas de maquettes (valeurs fi
   alerte qu'on peut assouplir (grisé au cran maximal). La proposition forcée s'affiche dans Réglages >
   Notifications avec un constat sans relief (« Proposition de test… »).
 
+## Écrans du lot 5e
+
+Maquettes : rangée « Lot 5e · Expériences et cible d'effort » du canevas de maquettes (valeurs
+fictives). Elle remplace les pistes « Expériences personnelles » et « cible d'effort » de la rangée
+« Lot 5 · Habitudes et pilotage » (calendrier du plan visible, magnésium : écartés par F11).
+
+### Accueil : carte « Expérience du jour » (étape 2)
+- Sous l'anneau (et sous le bandeau de période s'il y en a un), seulement quand une expérience est
+  en cours. Style de la carte « Recommandation du jour » en `info` : fond à 14 %, bordure 1 px.
+- Libellé « Expérience du jour » (12/500, MAJUSCULES, `#7DB8FF`) et « jour n sur 20 » à droite
+  (12, `textSoft`) ; constat (16/500) avec la consigne en relief (« Aujourd’hui : *aucune caféine
+  après 14 h*. ») ; ligne en `textSoft` 13 (« Tiré au sort pour l’expérience « … ». Rappel à
+  13 h 30. ») ; lien « Voir l’expérience » (13/600, zone tactile de 44 px).
+- Pendant une période : « Ton expérience est *en pause* pendant ta période « Voyage ». » et « Les
+  jours prévus reprendront à la fin de la période. ». Jamais le plan des jours suivants.
+
+### Accueil : carte « Cible d’effort du jour » (étape 3)
+- Carte `surface` sous la carte d'expérience (ou sous l'anneau). Libellé « Cible d’effort du jour ».
+- Constat : « Vise entre *60 et 90* de charge aujourd’hui. » (chiffres en Space Grotesk 600).
+  Puis, en `textSoft` 13 : l'équivalent en minutes et la raison en mots (« Environ 40 à 60 min
+  d’effort modéré. Ta récupération est bonne : un peu plus que ton rythme habituel reste
+  raisonnable. »).
+- Jauge (composant « Jauge ») : remplissage `info` = charge déjà faite ; la fourchette de la cible
+  en cadre pointillé `#7DB8FF` de 14 px de haut sur la piste ; bornes 0 et maximum de l'échelle en
+  11 `textMuted`, « Déjà fait : n » au milieu.
+- Dernière ligne, toujours : « Un repère de prudence, pas un objectif à atteindre. » (12,
+  `textMuted`). Jamais « objectif », « à atteindre » seul, ni risque de blessure (fiche L17).
+- Pas de cible : la raison en une phrase avec l'action (« Pas de cible aujourd’hui : ta charge
+  n’est *pas assez mesurée*. » + « Porte le bracelet pendant tes séances. »). Calibration : « Pas de
+  cible avant 28 jours de données : n / 28. ». Période : la phrase du type (F7) remplace la cible.
+
+### Mes expériences (étape 2)
+- Ouvert depuis Tendances, ligne « Mes expériences » sous la ligne « Découvertes » (même style :
+  fond `surface`, rayon 14, 52 px, chevron, « · 1 en cours » en `textMuted`).
+- Retour « Tendances », titre « Mes expériences », phrase d'aide « Teste un comportement sur toi :
+  chaque jour est tiré au sort « avec » ou « sans ». ».
+- **En cours** : carte `surface` : nom et heure testée (12/600, `#7DB8FF`), « jour n sur N » à
+  droite ; consigne du jour en constat ; « Mesure principale : … » (`textSoft` 13) ; jauge de
+  progression (jours écoulés) et comptages en 12 `textMuted` (« Jours valables : 4 avec, 3 sans · 1
+  retiré (consigne non suivie) ») ; phrase « Le résultat s’affichera à la fin : regarder en cours de
+  route ferait prendre le hasard pour un effet. » ; bouton secondaire « Arrêter l’expérience »
+  (confirmation : « Les jours déjà notés sont gardés, mais tu n’auras pas de résultat si le minimum
+  n’est pas atteint. »). Jamais d'effet ni de valeur pendant l'expérience.
+- **Terminées** : une ligne par expérience (64 px, chevron) : nom (14/600), date de fin en petit,
+  pastille à droite : « Net » `good`, « Probable » `info`, « Probable · inattendu » `mid`, « Pas
+  d’effet notable » contour `border` texte `textSoft`, « Pas de conclusion », « Pas assez de jours »
+  et « Arrêtée » neutres (`surfaceAlt`, `textMuted`). Une ligne ouvre l'écran Résultat.
+- **Choisir une expérience** : les 5 expériences de F11 (nom 14/600, « mesure : … · durée » en
+  12). Grisées (opacité 0,6, non cliquables) quand une expérience est en cours, avec la phrase
+  « Une expérience à la fois : termine ou arrête celle en cours pour en lancer une autre. ».
+- En bas, centré (12, `textMuted`) : « Un résultat d’expérience vaut pour toi, sur cette période :
+  ce n’est pas une preuve. »
+
+### Présentation d’une expérience (étape 2)
+- Retour « Mes expériences », titre = nom de l'expérience, phrase d'aide (ce qu'on cherche à savoir).
+- Caféine seulement : « Heure testée », 3 boutons égaux de 44 px (12 h, 14 h, 16 h ; choisi = fond
+  `text`, texte `bg`), puis la phrase sur l'heure suivante proposée.
+- Cartes `surface`, libellés de section :
+  - « Ce que tu vas faire » : pastilles « avec » (fond `info`, texte `bg`) et « sans » (contour
+    `info`, texte `#7DB8FF`), 52 × 24, suivies de la consigne (la partie qui change en relief) ;
+    puis le tirage (« Chaque jour est tiré au sort : 10 jours avec, 10 sans… Tu découvres la
+    consigne le matin même. ») et la saisie (« Chaque matin, le journal te demande si tu as suivi la
+    consigne de la veille. ») ;
+  - « Ce qui est mesuré » : la mesure principale en relief, les mesures d'information en `textMuted` ;
+  - « Ce que dit la recherche » : résumé de la fiche en `textSoft`, sans chiffre.
+- Alcool : consigne « avec » écrite « Verre permis ce soir (1 à 2 au plus), si tu en as envie. ».
+  Séance intense tardive : « Si tu fais une séance intense aujourd’hui : finis-la … ».
+- Phrase sur les périodes (pause automatique), puis bouton principal « Commencer demain ».
+
+### Résultat d’une expérience (étape 2)
+- Retour, date de fin et durée en `textMuted`, titre = nom, rappel des deux consignes et de la mesure.
+- Carte « Résultat » au style des cartes de 5c : libellé `#7DB8FF` et pastille d'état à droite ;
+  constat (chiffre clé en relief), fourchette et certitude en mots en `textSoft` 13 (formulations de
+  F11), action en dernière ligne, « Pourquoi ? » (masqué sans coach).
+- Variantes :
+  - « Pas d’effet notable » : constat « … *ne change pas* de façon notable », action « *Pas besoin
+    de changer* cette habitude … » ;
+  - « Pas assez de jours » : constat avec les jours manquants, bouton principal « Prolonger de 10
+    jours » (une seule fois) ;
+  - contraire à la recherche : mention « Contraire à ce que dit la recherche : à confirmer. » sur
+    fond `mid` à 14 %, texte `mid`, rayon 10, à la place de l'action ;
+  - résultat fragile (plus d'un quart des jours retirés) : même encadré `mid`, « Résultat fragile :
+    plus d’un quart des jours ont été retirés. ».
+- Carte « Heure du coucher moyenne » (ou la mesure principale) : deux barres « Avec » (`#5C6B7E`)
+  et « Sans » (`info`), valeur en Space Grotesk 600 à droite. Absente si pas de résultat.
+- Carte « Jours utilisés » : comptages en phrase, puis les mesures d'information en `textMuted`
+  (« À titre d’information, sans verdict : … »).
+- En bas, le rappel « Un résultat d’expérience vaut pour toi, sur cette période : ce n’est pas une
+  preuve. ».
+
+### Journal du matin : consigne d’hier suivie ? (étape 2)
+- En haut du journal, avant « Hier, tu as… », seulement si la veille avait une consigne. Carte
+  `info` à 10 %, bordure `info`, rayon 16 : libellé « Expérience · <nom court> », question
+  « Consigne d’hier suivie ? » (15/600), rappel de la consigne (« Hier : un café entre 14 h et
+  16 h. », `textSoft` 13), deux pastilles « Oui » / « Non » (style des pastilles de comportement,
+  choix unique).
+- Pré-rempli : ligne d'aide « Rempli parce que « Caféine après 14 h » est cochée : corrige-le si
+  besoin. » (ou « d’après Suivi macro », « d’après ton téléphone », « d’après ta séance »). Sinon :
+  « Réponds pour que ce jour compte dans l’expérience. ».
+
+### Réglages > Notifications (étape 2)
+- Nouvelle ligne sous « Alertes » : interrupteur « Rappel d’expérience » (actif par défaut) et, en
+  12 `textMuted`, « Une fois par jour, avant le moment qui compte (aujourd’hui à 13 h 30). Jamais
+  pendant les heures de silence. ». Sans expérience en cours : « Aucune expérience en cours. ».
+
+### Contrôle des données (étapes 1 et 3)
+- Carte « Expériences » (texte nu, sans relief) : expérience en cours, tirage (blocs, graine),
+  jours valables et retirés par motif, valeur p (« calculée à la fin de l’expérience » tant
+  qu'elle est en cours), résultats terminés (effet, fourchette, valeur p, jours). APK de
+  développement seulement : bouton secondaire « Calculer maintenant » et la phrase « Calcule sur
+  les vrais jours déjà notés, sans rien inventer. » ; le calcul s'affiche dans cette carte
+  seulement, jamais sur l'écran de l'expérience.
+- Carte « Cible d’effort du jour » : charge habituelle par jour, score et coefficients, plafond,
+  cible et charge déjà faite ; ou la raison de l'absence de cible.
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.
@@ -632,6 +747,9 @@ action. Français, tutoiement.
 | Tout ce que le bracelet enregistre (marche, course, séance…) | activité | — |
 | Activité d'au moins 45 minutes, ou musculation quelle que soit sa durée | séance | — |
 | Avis donné sur une alerte | avis (« Utile », « Pas utile », « Fausse alerte ») | note, retour |
+| Test sur soi avec jours tirés au sort (lot 5e) | expérience | essai, test, protocole |
+| Ce que l'app demande de faire un jour d'expérience | consigne (« consigne du jour », « consigne suivie ») | instruction, règle |
+| Fourchette de charge proposée pour la journée (lot 5e) | cible d'effort (un repère) | objectif, quota, strain |
 
 ### Relief
 - Trois étages par carte : le constat en style « constat » (15–16 px),

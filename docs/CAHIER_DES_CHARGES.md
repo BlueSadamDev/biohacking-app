@@ -232,6 +232,90 @@ Collecter ce qui manque aux analyses du lot 6 et à la charge. La collecte est p
 
 *Condition de passage : une semaine de notes d'effort saisies ; le temps d'écran pré-rempli correspond à l'usage réel ; aucune notification du matin perdue ; la carte de vérification de la charge combinée est cohérente.*
 
+### F11 – Expériences (lot 5e)
+
+Vérifier sur moi, en tirant les jours au sort, si un comportement change vraiment ma nuit, et proposer chaque matin une cible d'effort adaptée à ma récupération. Aucun résultat n'est présenté comme une preuve ni comme un diagnostic. *Validé le 9 décembre 2026 (alcool et séance intense tardive inclus).*
+
+**Préalables** (avant tout développement) :
+
+- Fiche L17 « Ratio de charge et cible d'effort » ajoutée à docs/PREUVES.md, avec un niveau de preuve écrit honnêtement (la « zone idéale » du ratio aigu / chronique est contestée).
+- Maquettes des nouveaux écrans sur le canevas de design, puis section « Écrans du lot 5e » dans DESIGN.md.
+
+**1. Expériences proposées** (liste fermée : comportements qui ont une fiche dans docs/PREUVES.md et que je contrôle)
+
+| Expérience | Jour « avec » | Jour « sans » | Mesure principale | Fiche |
+| --- | --- | --- | --- | --- |
+| Heure limite de la caféine | un café entre H et H + 2 h (H = 14 h au départ) | aucune caféine après H | durée du sommeil | L5 |
+| Alcool | 1 à 2 verres le soir, si je le souhaite ce jour-là | aucun alcool | VFC de la nuit | L4 |
+| Dernier repas | dernier repas moins de 3 h avant le coucher | dernier repas au moins 3 h avant | FC de nuit | L10 |
+| Écran du soir | écran comme d'habitude après 21 h | aucun écran après 21 h | heure du coucher | L9 |
+| Séance intense tardive | séance intense finie moins d'1 h avant le coucher | séance intense finie au moins 3 h avant le coucher | durée du sommeil | L3 |
+
+- **Une seule mesure principale**, fixée avant le début : c'est la seule qui reçoit un verdict. La VFC et la durée du sommeil sont affichées en plus, sans verdict, pour ne pas trouver un effet par hasard en regardant trop de chiffres.
+- **Alcool** : la consigne « avec » n'est jamais une incitation. Le texte dit « verre permis ce soir (1 à 2 au plus) » et un jour « avec » sans alcool compte comme consigne non suivie. Jamais plus de 2 verres demandés ni permis par l'expérience.
+- **Séance intense tardive** : la consigne ne porte que sur l'heure de la séance, jamais sur le fait de s'entraîner. Les jours sans séance intense (FC moyenne d'au moins 70 % de la FC max, définition du lot 5b) ne comptent pas ; l'expérience dure donc plus longtemps (voir la durée).
+- **Heure limite personnelle** (L5) : l'expérience caféine teste une heure à la fois (12 h, 14 h ou 16 h). Pas d'effet notable à 14 h : l'app propose ensuite 16 h ; un effet : 12 h. L'heure limite retenue est la plus tardive testée sans effet notable, donnée aussi en heures avant mon coucher moyen.
+- **Exclus** : tout ce qui n'a pas de fiche (magnésium, sauna, méditation : docs/PREUVES.md, §6).
+
+**2. Déroulement**
+
+- **Une expérience à la fois.** Écran de présentation : consigne, mesure principale, durée, ce que dit la recherche (fiche). Début le lendemain.
+- **Durée** : 20 jours prévus (10 « avec », 10 « sans »). S'il manque des jours valables à la fin, une seule prolongation de 10 jours au plus. Séance intense tardive : l'expérience continue jusqu'à 6 jours valables de chaque côté, 42 jours au plus.
+- **Tirage au sort par blocs de 4 jours** : dans chaque bloc, 2 jours « avec » et 2 « sans », dans un ordre tiré au hasard, pour rester équilibré même si l'expérience s'arrête tôt. La graine du tirage (point de départ du hasard) est enregistrée : le tirage peut être refait à l'identique.
+- **Consigne connue au jour le jour** : seule la consigne du jour est affichée, jamais le plan complet.
+- **Rappels** :
+  - la consigne du jour figure dans le récap du matin (notification existante) et sur une carte de l'accueil ;
+  - une notification « Expérience » par jour, avant le moment qui compte : 30 min avant H (caféine), 17 h (séance), 19 h 30 (repas, alcool), 20 h 30 (écran). Désactivable dans Réglages > Notifications, jamais pendant les heures de silence, avec son propre identifiant (F10, point 3).
+- **Ce que je saisis** : une seule question dans le journal du matin, « Consigne d'hier suivie ? » (oui / non), pré-remplie quand l'app peut le savoir (repas d'après Suivi macro, écran d'après le temps d'écran, alcool et caféine d'après les comportements cochés, séance d'après Health Connect et l'heure du coucher). La saisie prime toujours. Sans journal enregistré, le jour est « inconnu » et ne sert pas.
+- **Consigne non suivie** : le jour est retiré du calcul ; le nombre de jours retirés est affiché ; au-delà d'un quart des jours, le résultat est marqué « fragile ».
+- **Pause (étiquettes de période, F7)** : les jours étiquetés sont exclus, comme partout. Pendant une période, l'expérience est en pause (pas de consigne, pas de rappel) ; les jours tirés non utilisés sont reportés après la période. Après 14 jours de pause, l'app propose d'arrêter.
+- **Arrêt** : bouton « Arrêter l'expérience » (avec confirmation). Les jours déjà notés sont gardés, statut « arrêtée » ; aucun résultat si le minimum n'est pas atteint.
+- **Pas de coup d'œil** : pendant l'expérience, seuls les comptages sont affichés (« 7 jours avec, 6 sans »), jamais l'effet.
+- Les jours d'expérience restent des jours normaux pour les normes, les alertes et les liens observés.
+
+**3. Calcul du résultat**
+
+- **Valeur d'un jour** : écart de la nuit (ou de l'heure du coucher) à la moyenne des 30 nuits précédentes, comme les liens observés du lot 5b.
+- **Effet** = moyenne des jours « avec » − moyenne des jours « sans » ; fourchette à 95 % par bootstrap.
+- **Test de permutation** : les étiquettes « avec / sans » sont redistribuées au hasard entre les jours, séparément parmi les jours de semaine et les jours du week-end (L6), pour mesurer à quelle fréquence le hasard seul donne un écart aussi grand (valeur p). Graine fixe propre à l'expérience.
+- **Minimum** : 6 jours valables « avec » et 6 « sans », sinon « Pas assez de jours » et proposition de prolongation.
+- **Taille d'effet qui compte** (réglable) : 15 min de sommeil, 1 bpm de FC de nuit, 10 min d'heure de coucher, plus petit changement qui compte pour la VFC (M2).
+- **Certitude en mots** (mêmes formulations qu'en F9, dans `src/domain/texts/`) :
+  - forte : valeur p sous 0,05, effet au moins égal à la taille qui compte et fourchette entièrement du même côté de zéro → « C'est net sur tes données. » ;
+  - moyenne : valeur p sous 0,20 et effet au moins égal à la taille qui compte → « C'est probable. » ;
+  - pas d'effet notable : fourchette entière à moins de la taille qui compte de part et d'autre de zéro → « Pas d'effet notable chez toi sur cette période. » (résultat à part entière) ;
+  - faible : autres cas → « Pas de conclusion sur cette période. » (ligne dans l'historique seulement) ;
+  - sens contraire à une preuve forte (docs/PREUVES.md, §5) → mention « Contraire à ce que dit la recherche : à confirmer. »
+- **Affichage** : carte de résultat selon la charte des textes (constat : « Les jours avec café entre 14 h et 16 h, tu as dormi *25 min de moins* (entre 10 et 40). » ; pourquoi ; action), nombre de jours utilisés et retirés, rappel permanent « Un résultat d'expérience vaut pour toi, sur cette période : ce n'est pas une preuve. », bouton « Pourquoi ? » (coach, appuyé sur la fiche).
+- Le résultat est figé à la fin de l'expérience. Il n'alimente pas les analyses du moteur statistique (lot 5b).
+- Seuils dans `settings.ts` (`experiments`).
+
+**4. Cible d'effort du jour**
+
+- **Ce que c'est** : une fourchette de charge d'entraînement pour aujourd'hui, sur l'accueil et dans le récap du matin, mise à jour avec les séances du jour (« déjà fait : 35 sur 60 à 90 »), avec un équivalent en mots (« environ 40 à 60 min d'effort modéré »).
+- **D'où elle vient** (calculs déjà faits par l'app) :
+  1. base : ma charge chronique par jour (moyenne exponentielle sur 28 jours, lot 5b ; charge combinée du lot 5d si elle est active) ;
+  2. selon le score de récupération du jour : 70 ou plus → base × 1,0 à 1,5 ; 40 à 69 → base × 0,6 à 1,0 ; moins de 40 → base × 0,5 au plus ;
+  3. plafond : la charge qui ferait dépasser 1,3 au ratio aigu / chronique (limite haute de la zone équilibrée).
+- **Pas de cible** (raison affichée) : charge non fiable, calibration en cours, jour étiqueté (la phrase de F7 reste).
+- Coefficients dans `settings.ts`. Aucune nouvelle alerte.
+
+**Coach** : le résumé fourni au modèle reçoit l'expérience en cours (nom, jour, comptages), les résultats terminés et la cible du jour, sous forme de faits chiffrés écrits par l'app ; le coach ne calcule rien. Consignes vérifiées avec les deux modèles.
+
+**Données et permissions** : aucune nouvelle permission, aucune dépendance (tirage avec graine, test de permutation et bootstrap existent dans `src/domain/stats/`). Nouvelles tables (migration additive) : `experiment` (type, paramètre, dates, graine, statut, résultat figé) et `experiment_day` (date, consigne, consigne suivie, origine de la réponse, exclusion), incluses dans l'export CSV et l'effacement. La cible d'effort est recalculée, pas enregistrée.
+
+**Écrans** (maquettes puis DESIGN.md avant le code) : accueil (cartes « Expérience du jour » et « Cible d'effort ») ; Tendances (entrée « Mes expériences », à côté de Découvertes) ; nouveaux écrans `experiences.tsx` (choisir, liste) et `experience.tsx` (suivi ou résultat) ; journal du matin (« Consigne d'hier suivie ? ») ; Réglages > Notifications (rappel d'expérience) ; Contrôle des données (plan tiré, valeur p, jours retirés ; dans l'APK de développement seulement, « Calculer maintenant » sur les vrais jours, sans donnée inventée).
+
+**Découpage** (une PR par étape) :
+
+0. Documents : F11, fiche L17, maquettes, DESIGN.md.
+1. Moteur et données des expériences : tirage, pause, calcul, certitude, tables, export et effacement ; tests Jest, sans écran.
+2. Écrans des expériences, question du journal, rappels.
+3. Cible d'effort du jour : calcul et tests, accueil, récap du matin.
+4. Coach et Contrôle des données.
+
+*Condition de passage : une expérience menée jusqu'au bout, avec un résultat cohérent avec Contrôle des données (compter 3 à 4 semaines) ; cible d'effort affichée 2 semaines et jugée cohérente avec le ressenti ; aucun texte formulé comme une preuve ou un diagnostic.*
+
 ## 5. Indicateurs et règles de calcul
 
 Tous les indicateurs se comparent à ma propre norme : une valeur n'est « mauvaise » que si elle sort de ma plage habituelle. Il faut donc environ 3 à 4 semaines de données avant d'activer les alertes (phase de calibration). Les seuils ci-dessous sont des valeurs de départ, tous réglables.
@@ -361,7 +445,9 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     fréquence cardiaque et note d'effort. Détaillé en F10 (section 4).
     Fait (PR #27 à #30).
 13. **Lot 5e – Expériences** : tests « avec / sans » tirés au sort (test
-    de permutation), cible d'effort du jour.
+    de permutation) sur la caféine, l'alcool, le dernier repas, l'écran du
+    soir et la séance intense tardive ; cible d'effort du jour. Détaillé en
+    F11 (section 4).
 14. **Lot 6 – Nutrition, nuit, corps et lumière** : répartition des
     protéines, préparation de la nuit (dette de sommeil, heure de coucher
     conseillée), temps d'écran du soir dans les liens, composition
@@ -374,7 +460,7 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
 
 **Écartés** : voir la liste « Points écartés » de la section 8.
 
-Chaque lot est livré sous forme d'APK utilisable seul. On ne passe au suivant que si la condition de passage est remplie. Le lot 5a est détaillé (F7, F8, section 5 ; aucune nouvelle permission). Le lot 5b est détaillé (sections 3, 4 F5, 5 et 8), les lots 5c et 5d le sont en F9 et F10 (validés le 2 décembre 2026). Les lots 5e à 7 seront détaillés (fonctionnalités, règles de calcul, permissions) dans ce cahier avant leur développement.
+Chaque lot est livré sous forme d'APK utilisable seul. On ne passe au suivant que si la condition de passage est remplie. Le lot 5a est détaillé (F7, F8, section 5 ; aucune nouvelle permission). Le lot 5b est détaillé (sections 3, 4 F5, 5 et 8), les lots 5c et 5d le sont en F9 et F10 (validés le 2 décembre 2026), le lot 5e en F11 (validé le 9 décembre 2026). Les lots 6 et 7 seront détaillés (fonctionnalités, règles de calcul, permissions) dans ce cahier avant leur développement.
 
 **Révision après le lot 0** : faite. Ce cahier intègre les constats du lot 0 (sections 2, 3 et 8). Les deux points bloquants pour le lot 1 (valeur par nuit, source du poids) sont tranchés.
 

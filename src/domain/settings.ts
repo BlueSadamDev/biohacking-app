@@ -203,6 +203,30 @@ export const SETTINGS = {
     highMin: 1.5,
   },
 
+  /**
+   * Cible d'effort du jour (lot 5e, F11 point 4, fiche L17 : niveau de preuve faible, coefficients choisis,
+   * pas publiés). Base = charge chronique par jour d'hier (moyenne exponentielle sur 28 jours, charge
+   * combinée du lot 5d si active). Recalculée à chaque affichage, jamais enregistrée.
+   */
+  effortTarget: {
+    /** Score de récupération à partir duquel on prend la tranche haute, puis la tranche moyenne. */
+    highScoreMin: 70,
+    midScoreMin: 40,
+    /** Fourchette = base × [bas, haut] selon la tranche du score. */
+    highScoreFactor: [1.0, 1.5] as readonly [number, number],
+    midScoreFactor: [0.6, 1.0] as readonly [number, number],
+    /** Score sous `midScoreMin` : fourchette de 0 à base × N. */
+    lowScoreFactorMax: 0.5,
+    /** Plafond : charge du jour qui porterait le rapport aigu / chronique à N (= `load.balancedMax`). */
+    maxRatio: 1.3,
+    /** Équivalent en minutes : charge d'une minute à cette part de la réserve cardiaque (effort modéré). */
+    moderateHrReserve: 0.6,
+    /** Arrondi de la fourchette, du déjà fait et des minutes. */
+    roundTo: 5,
+    /** Haut de l'échelle de la jauge : haut de la fourchette × N (au moins le déjà fait), arrondi à 10. */
+    gaugeHeadroom: 1.25,
+  },
+
   /** Zones cardiaques (lot 3) : temps passé dans chaque zone pendant les séances, FC du Helio Strap. */
   heartZones: {
     /**

@@ -298,7 +298,8 @@ Vérifier sur moi, en tirant les jours au sort, si un comportement change vraime
   1. base : ma charge chronique par jour (moyenne exponentielle sur 28 jours, lot 5b ; charge combinée du lot 5d si elle est active) ;
   2. selon le score de récupération du jour : 70 ou plus → base × 1,0 à 1,5 ; 40 à 69 → base × 0,6 à 1,0 ; moins de 40 → base × 0,5 au plus ;
   3. plafond : la charge qui ferait dépasser 1,3 au ratio aigu / chronique (limite haute de la zone équilibrée).
-- **Pas de cible** (raison affichée) : charge non fiable, calibration en cours, jour étiqueté (la phrase de F7 reste).
+- **Pas de cible** (raison affichée) : charge non fiable, calibration en cours, jour étiqueté (la phrase de F7 reste), pas de score de récupération ce matin (nuit pas encore synchronisée).
+- *Décisions de l'étape 3 (10 décembre 2026)* : la base est la charge chronique d'**hier** (la fourchette ne bouge pas dans la journée, seul « déjà fait » avance) ; score de moins de 40 : fourchette de 0 à base × 0,5 ; si le plafond passe sous le bas de la fourchette, la fourchette devient 0 à plafond (« repos ou effort très léger » quand le plafond est à 0) ; effort modéré = fréquence cardiaque à 60 % de la réserve ; ligne du récap du matin seulement quand il y a une cible. Détails d'affichage dans DESIGN.md.
 - Coefficients dans `settings.ts`. Aucune nouvelle alerte.
 
 **Coach** : le résumé fourni au modèle reçoit l'expérience en cours (nom, jour, comptages), les résultats terminés et la cible du jour, sous forme de faits chiffrés écrits par l'app ; le coach ne calcule rien. Consignes vérifiées avec les deux modèles.

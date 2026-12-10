@@ -28,6 +28,8 @@ export type UserSettings = {
   alertsEnabled: boolean;
   /** Coach IA activé (lot 4). Désactivé : ni bilan, ni question, ni « Pourquoi ? » ; le modèle reste installé. */
   coachEnabled: boolean;
+  /** Rappel du jour de l'expérience en cours (lot 5e). */
+  experimentReminderEnabled: boolean;
 };
 
 export function defaultUserSettings(settings: Settings = SETTINGS): UserSettings {
@@ -45,6 +47,7 @@ export function defaultUserSettings(settings: Settings = SETTINGS): UserSettings
     quietEnd: { ...settings.quietHours.defaultEnd },
     alertsEnabled: true,
     coachEnabled: true,
+    experimentReminderEnabled: true,
   };
 }
 

@@ -1,7 +1,7 @@
 // Onglet Tendances (DESIGN.md, « Écrans du lot 3 » et « Écrans du lot 5c »).
 // « Calculé sur tes 90 derniers jours » + « Ce que tes données disent », pastilles vers les détails
 // (HRV, FC au repos, Sommeil, Poids), « Ce que tes données montrent » (analyses assez sûres, ligne
-// « En préparation », lien vers Découvertes, rappel), « Liens observés » (3 au plus, du plus fort au
+// « En préparation », lien vers Découvertes, lien vers Mes expériences (lot 5e), rappel), « Liens observés » (3 au plus, du plus fort au
 // plus faible), puis la mention en bas. Sans lien fiable : « Pas encore assez de données… ».
 
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
@@ -19,11 +19,13 @@ import { colors, fonts, radius } from '@/components/theme';
 import { useHealthData } from '@/components/useHealthData';
 import { loadDiscoveryHistory, loadLatestAnalysisRun } from '@/db/analyses';
 import { getUserSettings } from '@/db/appSettings';
+import { loadExperiments } from '@/db/experiments';
 import { loadCorrelations } from '@/db/trendsData';
 import type { CorrelationReport } from '@/domain/correlations';
 import { researchFor } from '@/domain/coachResearch';
 import { discoveryJourneys, insightsOf } from '@/domain/insights';
 import { SETTINGS } from '@/domain/settings';
+import { EXPERIMENTS } from '@/domain/texts/experiments';
 import { INSIGHTS } from '@/domain/texts/insights';
 import { plainText } from '@/domain/texts/markup';
 
@@ -40,11 +42,19 @@ type InsightsState = {
   insights: ReturnType<typeof insightsOf> | null;
   followed: number;
   caloriesKcal: number | null;
+  /** Lot 5e : expériences en cours (0 ou 1). */
+  runningExperiments: number;
 };
 
 async function loadInsights(): Promise<InsightsState> {
-  const [run, history, user] = await Promise.all([loadLatestAnalysisRun(), loadDiscoveryHistory(), getUserSettings()]);
+  const [run, history, user, experiments] = await Promise.all([
+    loadLatestAnalysisRun(),
+    loadDiscoveryHistory(),
+    getUserSettings(),
+    loadExperiments().catch(() => []),
+  ]);
   return {
+    runningExperiments: experiments.filter((e) => e.status === 'running').length,
     insights: run ? insightsOf(run.results) : null,
     followed: discoveryJourneys(history, run?.results).followed.length,
     caloriesKcal: user.caloriesKcal,
@@ -153,6 +163,7 @@ export default function TrendsScreen() {
             </>
           )}
           <ChevronRow label={INSIGHTS.discoveriesRow(insights.followed)} onPress={() => router.push('/decouvertes')} />
+          <ChevronRow label={EXPERIMENTS.tendancesRow(insights.runningExperiments)} onPress={() => router.push('/experiences')} />
         </>
       )}
       <AppText variant="small" style={styles.center}>

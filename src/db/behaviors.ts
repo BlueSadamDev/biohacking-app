@@ -85,7 +85,7 @@ export async function loadBehaviorLog(since: string): Promise<BehaviorLog> {
 }
 
 /** Comportements notés à la main dans le journal depuis le jour `since` (inclus). */
-async function loadManualBehaviorLog(since: string): Promise<BehaviorLog> {
+export async function loadManualBehaviorLog(since: string): Promise<BehaviorLog> {
   const db = await getDb();
   const rows = await db.getAllAsync<{ day: string; behavior_id: string; done: number }>(
     'SELECT day, behavior_id, done FROM behavior_entry WHERE day >= ?',

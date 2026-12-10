@@ -243,3 +243,19 @@ maybe('migration 18 (lot 5e, étape 1)', () => {
     expect(db.prepare('SELECT arm, followed FROM experiment_day').all()).toEqual([{ arm: 'with', followed: null }]);
   });
 });
+
+maybe('migration 19 (lot 5e, étape 2)', () => {
+  it('ajoute le premier jour de la prolongation, vide pour les expériences existantes', () => {
+    const db = new DatabaseSync!(':memory:');
+    for (const sql of SCHEMA_MIGRATIONS.slice(0, 18)) db.exec(sql);
+    db.prepare(
+      `INSERT INTO experiment (id, kind, hour, seed, start_date, planned_days, status, created_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run('experiment-1', 'alcohol', null, 7, '2026-12-10', 20, 'running', 1);
+
+    db.exec(SCHEMA_MIGRATIONS[18]);
+
+    expect(db.prepare('SELECT id, extended, extended_from FROM experiment').all()).toEqual([
+      { id: 'experiment-1', extended: 0, extended_from: null },
+    ]);
+  });
+});

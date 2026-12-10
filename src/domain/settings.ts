@@ -1117,6 +1117,15 @@ export const SETTINGS = {
      * « sans » = finie au moins N minutes avant le coucher.
      */
     earlySessionBeforeMinutes: 180,
+    /**
+     * Rappel du jour (notification « Expérience »), en minutes après minuit : avant le moment qui compte.
+     * Caféine : `caffeineReminderBeforeMinutes` avant l'heure testée. Un rappel qui tomberait dans les
+     * heures de silence n'est pas envoyé. Alcool : rappel les jours « sans » seulement (jamais d'incitation).
+     */
+    reminderMinutes: { 'late-session': 17 * 60, 'late-meal': 19 * 60 + 30, alcohol: 19 * 60 + 30, screen: 20 * 60 + 30 },
+    caffeineReminderBeforeMinutes: 30,
+    /** Accueil : carte « Ton expérience est terminée » pendant N jours après la fin. */
+    finishedCardDays: 3,
   },
 
   /** Base de données locale. */

@@ -39,6 +39,11 @@ import { SETTINGS } from '@/domain/settings';
 import { runTotals, type SyncRun } from '@/domain/syncRuns';
 import { ALERT_FEEDBACK, ALERT_TUNING, ALERT_TUNING_TEST, ANALYSES, HISTORY, QUALITY, SOURCES, SYNC_RUNS } from '@/domain/texts/reglages';
 import { loadLatestAnalysisRun } from '@/db/analyses';
+import { loadExperimentData } from '@/db/experimentData';
+import { loadExperiments } from '@/db/experiments';
+import { experimentProgress, experimentResult, type Experiment, type ExperimentResult, type Progress } from '@/domain/experiments';
+import { runningExperiment } from '@/domain/experimentView';
+import { EXPERIMENT_CHECK, EXPERIMENTS } from '@/domain/texts/experiments';
 import type { AnalysisResult } from '@/domain/analyses';
 import {
   askReadPermissions,
@@ -250,6 +255,7 @@ export default function InventoryScreen() {
           <AlertFeedbackSection counts={feedback} />
           {__DEV__ && <AlertTuningTestSection />}
           <AnalysesSection run={analyses} />
+          <ExperimentsSection />
           <Text style={styles.section}>Inventaire</Text>
           <Text style={styles.meta}>Lu le {formatDate(state.readAt)}</Text>
           <Button title="Actualiser" onPress={load} />
@@ -491,6 +497,107 @@ function AnalysesSection({ run }: { run: { day: string; computedMs: number; resu
               ))}
             </View>
           ))}
+        </>
+      )}
+    </View>
+  );
+}
+
+/** Résultat d'expérience en texte nu (effet, fourchette, valeur p, jours). */
+function experimentResultText(r: ExperimentResult): string {
+  return r.status === 'not-enough'
+    ? EXPERIMENT_CHECK.notEnough(r.withDays, r.withoutDays)
+    : EXPERIMENT_CHECK.computed(r.metric, r.effect, r.low, r.high, r.p, r.withDays, r.withoutDays);
+}
+
+type ExperimentsView = {
+  experiments: Experiment[];
+  running: { experiment: Experiment; progress: Progress; compute: () => ExperimentResult } | null;
+};
+
+/**
+ * Expériences (lot 5e, étape 2) : expérience en cours (tirage, jours valables et retirés, consigne de chaque jour
+ * déjà donné), résultats terminés. APK de développement seulement : « Calculer maintenant » sur les vrais jours
+ * déjà notés ; le calcul s'affiche ici seulement, jamais sur l'écran de l'expérience.
+ */
+function ExperimentsSection() {
+  const [view, setView] = useState<ExperimentsView | null | 'error'>(null);
+  const [computed, setComputed] = useState<string | null>(null);
+  useEffect(() => {
+    (async () => {
+      const today = dayKey(new Date());
+      const experiments = await loadExperiments();
+      const experiment = runningExperiment(experiments);
+      if (!experiment) return { experiments, running: null };
+      const data = await loadExperimentData(experiment, today);
+      return {
+        experiments,
+        running: { experiment, progress: experimentProgress(experiment, data), compute: () => experimentResult(experiment, data) },
+      };
+    })()
+      .then(setView)
+      .catch(() => setView('error'));
+  }, []);
+  if (view === null) return null;
+  const e = SETTINGS.experiments;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{EXPERIMENT_CHECK.title}</Text>
+      {view === 'error' ? (
+        <Text style={styles.warning}>{EXPERIMENTS.error}</Text>
+      ) : view.experiments.length === 0 ? (
+        <Text style={styles.block}>{EXPERIMENT_CHECK.none}</Text>
+      ) : (
+        <>
+          {view.running && (
+            <View style={styles.origin}>
+              <Text style={styles.originName}>
+                {EXPERIMENT_CHECK.running(
+                  EXPERIMENTS.label(view.running.experiment.kind, view.running.experiment.hour),
+                  view.running.progress.schedule.assigned,
+                  view.running.progress.schedule.total,
+                )}
+              </Text>
+              <Text style={styles.muted}>{EXPERIMENT_CHECK.draw(e.blockSize, view.running.experiment.seed)}</Text>
+              <Text>{EXPERIMENT_CHECK.counts(view.running.progress.withDays, view.running.progress.withoutDays, view.running.progress.removed)}</Text>
+              {view.running.progress.evaluations.map((d) => (
+                <Text key={d.date} style={styles.muted}>
+                  {d.date} · {d.arm === 'with' ? 'avec' : 'sans'} ·{' '}
+                  {d.pending ? 'nuit à venir' : d.used ? 'utilisé' : `retiré (${d.removed})`}
+                </Text>
+              ))}
+              <Text style={styles.muted}>{EXPERIMENT_CHECK.pValueLater}</Text>
+              {__DEV__ && (
+                <View style={styles.block}>
+                  <Text style={styles.muted}>{EXPERIMENT_CHECK.computeHelp}</Text>
+                  <Button
+                    title={EXPERIMENT_CHECK.computeNow}
+                    onPress={() => {
+                      try {
+                        setComputed(experimentResultText(view.running!.compute()));
+                      } catch {
+                        setComputed(EXPERIMENT_CHECK.computeFailed);
+                      }
+                    }}
+                  />
+                  {computed && <Text style={styles.block}>{computed}</Text>}
+                </View>
+              )}
+            </View>
+          )}
+          {view.experiments
+            .filter((x) => x.status !== 'running')
+            .map((x) => (
+              <View key={x.id} style={styles.origin}>
+                <Text style={styles.originName}>
+                  {x.status === 'stopped'
+                    ? EXPERIMENT_CHECK.stoppedRow(EXPERIMENTS.label(x.kind, x.hour), x.end ?? '')
+                    : EXPERIMENT_CHECK.finishedRow(EXPERIMENTS.label(x.kind, x.hour), x.end ?? '')}
+                </Text>
+                <Text style={styles.muted}>{EXPERIMENT_CHECK.draw(e.blockSize, x.seed)}</Text>
+                {x.result && <Text>{experimentResultText(x.result)}</Text>}
+              </View>
+            ))}
         </>
       )}
     </View>

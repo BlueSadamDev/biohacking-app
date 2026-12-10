@@ -26,6 +26,7 @@ describe('valeurs par défaut des réglages', () => {
       quietEnd: { hour: 7, minute: 0 },
       alertsEnabled: true,
       coachEnabled: true,
+      experimentReminderEnabled: true,
     });
   });
 });

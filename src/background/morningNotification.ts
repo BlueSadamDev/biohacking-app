@@ -12,10 +12,12 @@ import { loadAlerts } from '@/db/alerts';
 import { loadExperiments } from '@/db/experiments';
 import { getNotificationTime } from '@/db/appSettings';
 import { loadNights } from '@/db/healthData';
+import { loadLoadInputs } from '@/db/loadData';
 import { loadNutritionView } from '@/db/nutritionData';
 import { loadPeriods } from '@/db/periods';
 import { filledJournalDates } from '@/sources/manualEntry';
 import { addDays, dayKey } from '@/domain/dates';
+import { buildEffortTarget } from '@/domain/effortTarget';
 import { experimentSchedule } from '@/domain/experiments';
 import { runningExperiment } from '@/domain/experimentView';
 import { nextOccurrences, notificationText } from '@/domain/notification';
@@ -23,6 +25,7 @@ import { idsToCancel, notificationId } from '@/domain/notificationIds';
 import { nutritionReminder } from '@/domain/nutrition';
 import { buildRecap } from '@/domain/recap';
 import { SETTINGS } from '@/domain/settings';
+import { effortTargetRecapLine } from '@/domain/texts/effortTarget';
 import { EXPERIMENT_NOTIFICATION } from '@/domain/texts/experiments';
 
 const CHANNEL_ID = 'recap-matin';
@@ -86,6 +89,8 @@ async function schedule(now: Date): Promise<void> {
   ]);
   // Lot 5e : consigne du jour de l'expérience en cours, dans le récap de ce matin-là seulement.
   const experiment = runningExperiment(experiments);
+  // Lot 5e : données de charge pour la cible d'effort (une ligne seulement quand il y a une cible).
+  const loadInputs = await loadLoadInputs(nights, today, now).catch(() => null);
   const mornings = nextOccurrences(now, time, SETTINGS.notification.daysAhead);
   // Journal du matin déjà rempli (on reprogramme aussi après chaque enregistrement du journal).
   const filled = await filledJournalDates(mornings.map((d) => dayKey(d))).catch(() => new Set<string>());
@@ -113,6 +118,7 @@ async function schedule(now: Date): Promise<void> {
         nutritionReminder: nutrition ? nutritionReminder(nutrition) : null,
         journalMissing: !filled.has(key),
         experimentLine: experimentLine(experiment, periods, key),
+        effortTargetLine: loadInputs ? effortTargetLine(loadInputs, recap, key) : null,
       }),
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL_ID },
     });
@@ -128,4 +134,17 @@ function experimentLine(
   if (!experiment || day < experiment.start) return null;
   const arm = experimentSchedule(experiment, periods, day).todayArm;
   return arm ? EXPERIMENT_NOTIFICATION.recap(experiment.kind, experiment.hour, arm) : null;
+}
+
+/** Ligne « Cible d'effort : … » du récap du matin `day` (null : pas de cible ce jour-là). */
+function effortTargetLine(
+  inputs: Awaited<ReturnType<typeof loadLoadInputs>>,
+  recap: ReturnType<typeof buildRecap>,
+  day: string,
+): string | null {
+  try {
+    return effortTargetRecapLine(buildEffortTarget({ ...inputs, today: day }, recap));
+  } catch {
+    return null;
+  }
 }

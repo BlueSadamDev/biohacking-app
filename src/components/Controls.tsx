@@ -12,6 +12,8 @@ export function Gauge({
   minLabel,
   maxLabel,
   accessibilityLabel,
+  range,
+  midLabel,
 }: {
   value: number;
   max: number;
@@ -19,17 +21,42 @@ export function Gauge({
   maxLabel: string;
   /** Texte lu par le lecteur d'écran (par défaut « valeur sur maximum »). */
   accessibilityLabel?: string;
+  /** Lot 5e : fourchette en cadre pointillé `infoText` de 14 px sur la piste (cible d'effort). */
+  range?: { from: number; to: number };
+  /** Libellé au milieu, entre les bornes (« Déjà fait : n »). */
+  midLabel?: string;
 }) {
-  const fraction = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
+  const part = (v: number) => (max > 0 ? Math.max(0, Math.min(1, v / max)) : 0);
+  const fraction = part(value);
+  const track = (
+    <View style={styles.gaugeTrack}>
+      <View style={[styles.gaugeFill, { width: `${fraction * 100}%` }]} />
+    </View>
+  );
   return (
     <View accessible accessibilityLabel={accessibilityLabel ?? `${value} sur ${max}`}>
-      <View style={styles.gaugeTrack}>
-        <View style={[styles.gaugeFill, { width: `${fraction * 100}%` }]} />
-      </View>
+      {range ? (
+        <View style={styles.gaugeRangeBox}>
+          {track}
+          <View
+            style={[
+              styles.gaugeRange,
+              { left: `${part(range.from) * 100}%`, width: `${Math.max(0, part(range.to) - part(range.from)) * 100}%` },
+            ]}
+          />
+        </View>
+      ) : (
+        track
+      )}
       <View style={styles.gaugeLabels}>
         <AppText variant="small" style={styles.gaugeLabel}>
           {minLabel}
         </AppText>
+        {midLabel !== undefined && (
+          <AppText variant="small" style={styles.gaugeLabel}>
+            {midLabel}
+          </AppText>
+        )}
         <AppText variant="small" style={styles.gaugeLabel}>
           {maxLabel}
         </AppText>
@@ -148,6 +175,17 @@ const styles = StyleSheet.create({
   gaugeFill: { height: 8, borderRadius: 4, backgroundColor: colors.info },
   gaugeLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   gaugeLabel: { fontSize: 11 },
+  gaugeRangeBox: { height: 14, justifyContent: 'center' },
+  gaugeRange: {
+    position: 'absolute',
+    top: 0,
+    height: 14,
+    minWidth: 2,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.infoText,
+    borderRadius: 4,
+  },
   ratingRow: { flexDirection: 'row', gap: 8 },
   effort: { gap: 8 },
   effortLabel: { color: colors.textSoft },

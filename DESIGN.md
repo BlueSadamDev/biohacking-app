@@ -623,6 +623,22 @@ fictives). Elle remplace les pistes « Expériences personnelles » et « cible 
 - Pas de cible : la raison en une phrase avec l'action (« Pas de cible aujourd’hui : ta charge
   n’est *pas assez mesurée*. » + « Porte le bracelet pendant tes séances. »). Calibration : « Pas de
   cible avant 28 jours de données : n / 28. ». Période : la phrase du type (F7) remplace la cible.
+- *Décisions de l'étape 3 (10 décembre 2026)* :
+  - nuit pas encore synchronisée (pas de score) : « Pas de cible tant que ta nuit n’est pas
+    synchronisée. » ;
+  - score de moins de 40 : « Vise *25 au plus* de charge aujourd’hui. » (fourchette de 0 à base × 0,5) ;
+  - semaine déjà très chargée (plafond à 0) : « Ta semaine est déjà chargée : *repos ou effort très
+    léger* aujourd’hui. » ; plafond qui coupe la fourchette : la raison devient « Ta semaine est déjà
+    plus chargée que d’habitude : la cible évite une hausse brutale. » ;
+  - avancement, sous la raison : rien en dessous de la fourchette (la jauge dit « Déjà fait : n ») ;
+    « Tu es *dans ta fourchette* du jour. » ; « Tu as dépassé le haut de ta fourchette : *repos*
+    pour le reste de la journée. » ;
+  - jauge : graduation de 0 au plus grand de « haut de la fourchette × 1,25 » et « déjà fait »,
+    arrondi à 10 ; la fourchette en pointillés est une option du composant « Jauge » ;
+  - effort modéré : fréquence cardiaque à 60 % de la réserve (entre FC au repos et FC max) ;
+  - récap du matin : « Cible d’effort : 60 à 90 (environ 50 à 75 min d’effort modéré). » après la
+    consigne d'expérience, seulement quand il y a une cible ;
+  - la phrase de prudence reste en dernière ligne, même sans cible.
 
 ### Mes expériences (étape 2)
 - Ouvert depuis Tendances, ligne « Mes expériences » sous la ligne « Découvertes » (même style :

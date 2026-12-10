@@ -24,6 +24,7 @@ import { SETTINGS } from '@/domain/settings';
 import type { SyncOrigin } from '@/domain/syncRuns';
 import type { NutritionDayView } from '@/domain/nutrition';
 import { dayKey } from '@/domain/dates';
+import { buildEffortTarget, type EffortTarget } from '@/domain/effortTarget';
 import { buildLoadSummary, type LoadSummary } from '@/domain/load';
 import type { NightValue } from '@/domain/nightly';
 import { buildRecap, type MorningRecap } from '@/domain/recap';
@@ -46,6 +47,8 @@ export type HealthData = {
   recap: MorningRecap | null;
   /** Charge d'entraînement du jour ; null tant qu'elle n'a pas été calculée. */
   load: LoadSummary | null;
+  /** Cible d'effort du jour (lot 5e) ; recalculée à chaque relecture, jamais enregistrée. */
+  effortTarget: EffortTarget | null;
   /** Alerte du jour et alertes non lues (bouton Alertes de l'accueil). */
   alerts: AlertsOverview | null;
   /** Nutrition d'hier par rapport aux cibles. */
@@ -65,6 +68,7 @@ let state: HealthData = {
   periods: [],
   recap: null,
   load: null,
+  effortTarget: null,
   alerts: null,
   nutrition: null,
   journalFilled: false,
@@ -78,6 +82,15 @@ function setState(patch: Partial<HealthData>) {
   listeners.forEach((l) => l());
 }
 
+/** Un calcul qui échoue ne bloque pas l'accueil : la carte concernée est simplement masquée. */
+function safely<T>(compute: () => T): T | null {
+  try {
+    return compute();
+  } catch {
+    return null;
+  }
+}
+
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Relit la base locale et recalcule le récap du jour (rapide, sans Health Connect). */
@@ -86,19 +99,21 @@ export async function reloadFromDb(): Promise<void> {
     const [nights, periods] = await Promise.all([loadNights(), loadPeriods()]);
     const now = new Date();
     const today = dayKey(now);
-    const [load, alerts, nutrition, filled] = await Promise.all([
-      loadLoadInputs(nights, today, now)
-        .then(buildLoadSummary)
-        .catch(() => null),
+    const [loadInputs, alerts, nutrition, filled] = await Promise.all([
+      loadLoadInputs(nights, today, now).catch(() => null),
       loadAlertsOverview(today).catch(() => null),
       loadYesterdayNutrition(today, now).catch(() => null),
       filledJournalDates([today]).catch(() => new Set<string>()),
     ]);
+    const recap = buildRecap(nights, today, SETTINGS, periods);
+    const load = loadInputs ? safely(() => buildLoadSummary(loadInputs)) : null;
+    const effortTarget = loadInputs ? safely(() => buildEffortTarget(loadInputs, recap)) : null;
     setState({
       nights,
       periods,
-      recap: buildRecap(nights, today, SETTINGS, periods),
+      recap,
       load,
+      effortTarget,
       alerts,
       nutrition,
       journalFilled: filled.has(today),

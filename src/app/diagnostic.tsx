@@ -44,6 +44,7 @@ import { loadExperiments } from '@/db/experiments';
 import { experimentProgress, experimentResult, type Experiment, type ExperimentResult, type Progress } from '@/domain/experiments';
 import { runningExperiment } from '@/domain/experimentView';
 import { EXPERIMENT_CHECK, EXPERIMENTS } from '@/domain/texts/experiments';
+import { EFFORT_TARGET_CHECK, effortTargetCheckLines } from '@/domain/texts/effortTarget';
 import type { AnalysisResult } from '@/domain/analyses';
 import {
   askReadPermissions,
@@ -256,6 +257,7 @@ export default function InventoryScreen() {
           {__DEV__ && <AlertTuningTestSection />}
           <AnalysesSection run={analyses} />
           <ExperimentsSection />
+          <EffortTargetSection />
           <Text style={styles.section}>Inventaire</Text>
           <Text style={styles.meta}>Lu le {formatDate(state.readAt)}</Text>
           <Button title="Actualiser" onPress={load} />
@@ -499,6 +501,24 @@ function AnalysesSection({ run }: { run: { day: string; computedMs: number; resu
           ))}
         </>
       )}
+    </View>
+  );
+}
+
+/**
+ * Cible d'effort du jour (lot 5e, étape 3) : charge habituelle, score et coefficients, plafond, cible et
+ * charge déjà faite ; ou la raison de l'absence de cible. Même calcul que l'accueil (jamais enregistré).
+ */
+function EffortTargetSection() {
+  const { effortTarget } = useHealthData();
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{EFFORT_TARGET_CHECK.title}</Text>
+      {effortTargetCheckLines(effortTarget).map((line) => (
+        <Text key={line} style={styles.block}>
+          {line}
+        </Text>
+      ))}
     </View>
   );
 }

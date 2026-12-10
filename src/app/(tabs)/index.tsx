@@ -21,6 +21,7 @@ import { validatePeriod, type Period, type PeriodType } from '@/domain/periods';
 import { Card, Pill } from '@/components/Card';
 import { RichText } from '@/components/RichText';
 import { formatLongDate } from '@/components/format';
+import { EffortTargetCard } from '@/components/EffortTargetCard';
 import { LoadCard } from '@/components/LoadCard';
 import { NutritionCard } from '@/components/NutritionCard';
 import { OpenZeppCard } from '@/components/OpenZeppCard';
@@ -69,7 +70,7 @@ async function loadExperimentCard(periods: readonly Period[], today: string): Pr
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { loading, syncing, access, recap, nights, periods, load, alerts, nutrition, journalFilled, error, sync, syncOnReturn, reload } =
+  const { loading, syncing, access, recap, nights, periods, load, effortTarget, alerts, nutrition, journalFilled, error, sync, syncOnReturn, reload } =
     useHealthData();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [experiment, setExperiment] = useState<ExperimentCardState>(null);
@@ -188,6 +189,9 @@ export default function HomeScreen() {
               onOpen={() => router.push({ pathname: '/experience', params: { id: experiment.home.experiment.id } })}
             />
           )}
+
+          {/* Cible d'effort du jour (lot 5e) : repère de prudence, recalculé à chaque relecture. */}
+          <EffortTargetCard target={effortTarget} />
 
           {/* Alerte du jour : seulement s'il y en a une, jamais pendant la calibration ni pendant une période. */}
           {!period && alerts?.today && recap?.calibration.done && (

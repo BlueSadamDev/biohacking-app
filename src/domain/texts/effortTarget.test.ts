@@ -7,6 +7,7 @@ import {
   effortTargetConstat,
   effortTargetDetail,
   effortTargetProgress,
+  effortTargetCheckLines,
   effortTargetRecapLine,
 } from './effortTarget';
 import { plainText } from './markup';
@@ -98,5 +99,24 @@ describe('phrases de la carte et du récap', () => {
     expect(effortTargetRecapLine(target())).toBe('Cible d’effort : 60 à 90 (environ 50 à 75 min d’effort modéré).');
     expect(effortTargetRecapLine({ state: 'no-score' })).toBeNull();
     expect(effortTargetRecapLine(null)).toBeNull();
+  });
+});
+
+describe('carte de Contrôle des données', () => {
+  it('détail du calcul en texte nu', () => {
+    expect(effortTargetCheckLines(target({ capped: true }))).toEqual([
+      'Charge habituelle par jour (hier) : 60.',
+      'Charge de la semaine par jour (hier) : 60.',
+      'Score 80, tranche haute : coefficients 1 à 1,5.',
+      'Plafond : 170 (appliqué).',
+      'Cible : 60 à 90, affichée 60 à 90.',
+      'Déjà fait aujourd’hui : 0.',
+      'Charge d’une minute d’effort modéré : 1,2.',
+    ]);
+  });
+
+  it('raison de l’absence de cible', () => {
+    expect(effortTargetCheckLines({ state: 'calibrating', days: 12, required: 28 })).toEqual(['Pas de cible : calibration 12 / 28.']);
+    expect(effortTargetCheckLines(null)).toEqual(['Cible pas encore calculée.']);
   });
 });

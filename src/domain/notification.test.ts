@@ -51,6 +51,13 @@ describe('texte de la notification', () => {
       `Calibration : 10 / 28 jours. Écoute tes sensations aujourd’hui. ${line}`,
     );
   });
+  it('cible d’effort : la ligne suit la consigne d’expérience (lot 5e)', () => {
+    const recap = buildRecap(series(TODAY, 10), TODAY);
+    const target = 'Cible d’effort : 60 à 90 (environ 50 à 75 min d’effort modéré).';
+    expect(notificationText(recap, { experimentLine: 'Expérience : x.', effortTargetLine: target }).body).toBe(
+      `Calibration : 10 / 28 jours. Écoute tes sensations aujourd’hui. Expérience : x. ${target}`,
+    );
+  });
   it('nuit pas encore synchronisée : invite à ouvrir l’app', () => {
     expect(notificationText(buildRecap(history, TODAY)).body).toMatch(/Ouvre Aube/);
     expect(notificationText(null).body).toMatch(/Ouvre Aube/);

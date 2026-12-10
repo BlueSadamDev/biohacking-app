@@ -69,3 +69,57 @@ export function effortTargetRecapLine(t: EffortTarget | null): string | null {
         : ` (environ ${t.minutesLow} à ${t.minutesHigh} min d’effort modéré)`;
   return `Cible d’effort : ${range}${minutes}.`;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Contrôle des données (texte nu) : détail du calcul, ou la raison de l'absence de cible.
+
+const n1 = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
+
+export const EFFORT_TARGET_CHECK = {
+  title: 'Cible d’effort du jour',
+  base: (base: number) => `Charge habituelle par jour (hier) : ${n1(base)}.`,
+  acute: (acute: number) => `Charge de la semaine par jour (hier) : ${n1(acute)}.`,
+  score: (score: number, band: ScoreBand, low: number, high: number) =>
+    `Score ${score}, tranche ${band === 'high' ? 'haute' : band === 'mid' ? 'moyenne' : 'basse'} : coefficients ${n1(low)} à ${n1(high)}.`,
+  cap: (cap: number, capped: boolean) => `Plafond : ${Number.isFinite(cap) ? n1(cap) : 'aucun'}${capped ? ' (appliqué)' : ''}.`,
+  target: (rawLow: number, rawHigh: number, low: number, high: number) =>
+    `Cible : ${n1(rawLow)} à ${n1(rawHigh)}, affichée ${low} à ${high}.`,
+  done: (rawDone: number) => `Déjà fait aujourd’hui : ${n1(rawDone)}.`,
+  perMinute: (v: number | null) => `Charge d’une minute d’effort modéré : ${v === null ? 'inconnue' : n1(v)}.`,
+  period: 'Pas de cible : période en cours.',
+  profileMissing: 'Pas de cible : profil incomplet (sexe ou fréquence cardiaque max).',
+  calibrating: (days: number, required: number) => `Pas de cible : calibration ${days} / ${required}.`,
+  notMeasured: 'Pas de cible : charge non fiable ou pas encore mesurée.',
+  noScore: 'Pas de cible : pas de score de récupération ce matin.',
+  none: 'Cible pas encore calculée.',
+} as const;
+
+/** Lignes de la carte de Contrôle des données. */
+export function effortTargetCheckLines(t: EffortTarget | null): string[] {
+  const c = EFFORT_TARGET_CHECK;
+  if (!t) return [c.none];
+  switch (t.state) {
+    case 'period':
+      return [c.period];
+    case 'profile-missing':
+      return [c.profileMissing];
+    case 'calibrating':
+      return [c.calibrating(t.days, t.required)];
+    case 'not-measured':
+      return [c.notMeasured];
+    case 'no-score':
+      return [c.noScore];
+    case 'ok': {
+      const d = t.detail;
+      return [
+        c.base(d.base),
+        c.acute(d.acuteYesterday),
+        c.score(t.score, t.band, d.factors[0], d.factors[1]),
+        c.cap(d.cap, t.capped),
+        c.target(d.rawLow, d.rawHigh, t.low, t.high),
+        c.done(d.rawDone),
+        c.perMinute(d.perModerateMinute),
+      ];
+    }
+  }
+}

@@ -44,6 +44,8 @@ export type RecapExtras = {
   journalMissing?: boolean;
   /** Lot 5e : consigne du jour de l'expérience en cours (texte nu). */
   experimentLine?: string | null;
+  /** Lot 5e : cible d'effort du jour (texte nu), seulement quand il y en a une. */
+  effortTargetLine?: string | null;
 };
 
 /** Texte de la notification pour le récap d'un jour (null = nuit pas encore connue). */
@@ -67,6 +69,7 @@ export function notificationText(
     body = NOTIFICATION.score(recap.recovery.score, recap.recommendation.status, action);
   }
   if (extras.experimentLine) body += ` ${extras.experimentLine}`;
+  if (extras.effortTargetLine) body += ` ${extras.effortTargetLine}`;
   if (extras.watchAlerts?.length) body += ` ${NOTIFICATION.watch(extras.watchAlerts)}`;
   if (extras.nutritionReminder) body += ` ${extras.nutritionReminder}`;
   if (extras.journalMissing) body += ` ${settings.journal.reminder}`;

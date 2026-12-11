@@ -39,7 +39,8 @@ export type GuardRule =
   | 'off-topic'
   | 'unsure'
   | 'meta'
-  | 'unmeasured';
+  | 'unmeasured'
+  | 'overclaim';
 
 export const SETTINGS = {
   /** Règle « une valeur par nuit » (cahier des charges, section 3). */
@@ -698,6 +699,11 @@ export const SETTINGS = {
       restingHrUsualBpm: 1,
       /** Protéines : verdict sur 7 jours seulement avec au moins N jours de repas enregistrés. */
       minNutritionDays: 4,
+      /** Lot 5e : résultats d'expériences terminées repris dans le résumé (les plus récents, avec une conclusion). */
+      maxExperimentResults: 3,
+      /** « Pourquoi ? » d'un résultat de sens contraire à la recherche (destiné au modèle, sans chiffre). */
+      experimentUnexpected:
+        'Un résultat de sens contraire à la recherche est souvent un hasard du calendrier : il reste à confirmer par une nouvelle expérience.',
     },
     /**
      * Génération (étape C3). Partage des rôles : l'app écrit le constat chiffré (« Chiffres utilisés »),
@@ -710,7 +716,7 @@ export const SETTINGS = {
       /** Rubriques du constat pour une question ou un « Pourquoi ? » (au plus N). */
       factSections: 3,
       /** Rubriques du constat du bilan de la semaine (celles qui sont disponibles). */
-      weeklySections: ['recovery', 'sleep', 'hrv', 'restingHr', 'load', 'zone2', 'nutrition', 'strength', 'weight', 'discoveries'] as readonly string[],
+      weeklySections: ['recovery', 'sleep', 'hrv', 'restingHr', 'load', 'zone2', 'nutrition', 'strength', 'weight', 'discoveries', 'experiments'] as readonly string[],
       /** Actions numérotées dans le bilan de la semaine (exactement). */
       weeklyMaxActions: 2,
       /** Bilan : essais du modèle avant le repli de l'app, et phrases gardées pour la synthèse. */
@@ -722,6 +728,9 @@ export const SETTINGS = {
      * du résumé mises en tête. Sans mot-clé reconnu : tout le résumé, dans l'ordre habituel.
      */
     focus: [
+      // Lot 5e : expériences et cible d'effort du jour (en tête : sujet principal même si la question parle aussi de charge ou de caféine).
+      { pattern: 'expérience|experience|tirage|tiré au sort|tire au sort|consigne', sections: ['experiments'] },
+      { pattern: 'cible d.effort|effort du jour|repère|repere|fourchette|combien.{0,20}(entra[iî]n|effort)', sections: ['effortTarget', 'load'] },
       { pattern: 'prot[ée]ine|manger|mange|nutrition|calorie|repas|alimentation', sections: ['nutrition', 'weight'] },
       { pattern: 'sommeil|dormi|dormir|\\bdor[st]\\b|nuit|coucher|sieste|réveil|reveil', sections: ['sleep', 'recovery'] },
       { pattern: 'hrv|variabilit', sections: ['hrv', 'recovery'] },
@@ -813,7 +822,7 @@ export const SETTINGS = {
         'sport',
       ] as readonly string[],
       outOfScope:
-        'Je ne peux pas répondre à cette question : je ne connais que les chiffres suivis par l’app (sommeil, récupération, HRV, fréquence cardiaque au repos, entraînement, nutrition, force, poids).',
+        'Je ne peux pas répondre à cette question : je ne connais que les chiffres suivis par l’app (sommeil, récupération, HRV, fréquence cardiaque au repos, entraînement, nutrition, force, poids, expériences, cible d’effort).',
       /** Rubrique sans chiffres : ce qui manque, dit par l'app (« Je ne peux pas encore te répondre : … »). */
       missing: {
         recovery: 'pas encore assez de nuits enregistrées par le bracelet pour calculer ta récupération',
@@ -826,6 +835,8 @@ export const SETTINGS = {
         strength: 'aucune série enregistrée, saisis ta meilleure série dans l’onglet Sport',
         weight: 'aucune pesée récente',
         discoveries: 'aucune découverte assez sûre dans tes analyses pour l’instant',
+        experiments: 'aucune expérience en cours ni terminée avec une conclusion, tu peux en lancer une depuis Tendances, Mes expériences',
+        effortTarget: 'pas de cible d’effort calculée aujourd’hui',
       } as Readonly<Record<string, string>>,
       general: [
         'Est-ce que je récupère bien ?',
@@ -846,6 +857,8 @@ export const SETTINGS = {
         nutrition: ['Comment répartir mes protéines dans la journée ?', 'Mes protéines suffisent-elles pour progresser en force ?'],
         strength: ['Comment relancer un exercice qui stagne ?', 'Mes protéines suffisent-elles pour progresser en force ?'],
         weight: ['Est-ce que je prends du muscle ou du gras ?', 'Mon poids va-t-il dans le bon sens ?'],
+        experiments: ['Que veut dire le résultat de mon expérience ?', 'Pourquoi le résultat de mon expérience n’est-il pas affiché en cours de route ?'],
+        effortTarget: ['D’où vient ma cible d’effort ?', 'Que faire si j’ai déjà dépassé ma cible d’effort ?'],
       } as Readonly<Record<string, readonly string[]>>,
     },
     /** Rubriques liées au thème d'une alerte (« Pourquoi ? »). */
@@ -891,6 +904,13 @@ export const SETTINGS = {
        * figure déjà dans le résumé.
        */
       unmeasured: ['qualit', 'hydrat', '\\bstress'] as readonly string[],
+      /**
+       * Lot 5e (F11, fiche L17) : résultat présenté comme une preuve (« c'est prouvé », sauf s'il est nié :
+       * « ce n'est pas prouvé ») et mention de blessure (même niée : la cible d'effort ne promet rien), sauf
+       * si le résumé en parle déjà (période « Blessure »).
+       */
+      overclaim: ['prouv\\w*', 'démontr\\w*', 'demontr\\w*', 'preuve que'] as readonly string[],
+      injury: ['bless\\w*'] as readonly string[],
       /**
        * Réponse écrite à la première personne (« je dors », « ma récupération »).
        * « Je ne sais pas » et « Je ne peux pas encore le dire » ne sont pas concernés.
@@ -980,6 +1000,7 @@ export const SETTINGS = {
         'first-person': 'drop',
         unsure: 'drop',
         meta: 'drop',
+        overclaim: 'drop',
         formal: 'accept',
         'off-topic': 'accept',
       } as Readonly<Record<GuardRule, GuardPolicy>>,

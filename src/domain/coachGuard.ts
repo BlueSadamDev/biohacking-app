@@ -3,7 +3,8 @@
 // Chaque phrase est contrôlée. Selon la sévérité réglée dans settings.ts (`coach.guard.policy`) :
 // - refus de toute la réponse (verdict du résumé contredit) ;
 // - phrase retirée (chiffre, diagnostic, notion non mesurée, renvoi vers un professionnel, première
-//   personne, commentaire du résumé, « je ne sais pas » dans le bilan) ;
+//   personne, commentaire du résumé, « je ne sais pas » dans le bilan, résultat présenté comme une
+//   preuve ou mention de blessure) ;
 // - accepté (vouvoiement, sujet voisin de la question).
 // Une réponse réparée reste refusée si elle a perdu toute son explication ou son action.
 // Les emoji sont retirés ; le bilan garde ses premières actions s'il en a trop.
@@ -25,7 +26,8 @@ export type GuardProblem =
   | { kind: 'off-topic' }
   | { kind: 'unsure' }
   | { kind: 'meta'; text: string }
-  | { kind: 'unmeasured'; text: string };
+  | { kind: 'unmeasured'; text: string }
+  | { kind: 'overclaim'; text: string };
 
 /** Phrase retirée de la réponse, avec sa raison. */
 export type GuardRemoval = { problem: GuardProblem; sentence: string };
@@ -133,6 +135,12 @@ function sentenceProblems(sentence: string, context: CoachContext, task: CoachTa
   // Notion non mesurée par l'app (« qualité du sommeil ») : acceptée seulement si le résumé en parle.
   const unmeasured = firstMatch(lower, g.unmeasured.filter((p) => !new RegExp(p).test(contextLower)));
   if (unmeasured) problems.push({ kind: 'unmeasured', text: unmeasured });
+
+  // Lot 5e : un résultat n'est jamais présenté comme prouvé ; pas de blessure (fiche L17), sauf si le
+  // résumé en parle déjà (période « Blessure » en cours).
+  const overclaim =
+    findAffirmed(lower, g.overclaim, settings) ?? firstMatch(lower, g.injury.filter((p) => !new RegExp(p).test(contextLower)));
+  if (overclaim) problems.push({ kind: 'overclaim', text: overclaim });
 
   // Le bilan s'appuie sur des verdicts de l'app : un « je ne sais pas » n'y a pas sa place.
   if (task?.kind === 'weekly' && /je ne sais pas/.test(lower)) problems.push({ kind: 'unsure' });
@@ -263,6 +271,8 @@ export function describeProblem(p: GuardProblem): string {
       return 'tu commentes au lieu de répondre directement à la question';
     case 'unmeasured':
       return `parle d'une notion que l'app ne mesure pas (« ${p.text} »)`;
+    case 'overclaim':
+      return `présente un résultat comme une preuve ou parle de blessure (« ${p.text} ») : un résultat vaut pour l'utilisateur, sans effet démontré`;
     case 'unsure':
       return '« je ne sais pas » dans le bilan : ce qui a marché et ce qui coince sont déjà donnés';
   }

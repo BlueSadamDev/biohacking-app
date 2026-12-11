@@ -1,6 +1,6 @@
 // Coach IA (lot 4, étape C2) : résumé chiffré donné au coach. C'est sa SEULE source de chiffres.
 // Le coach ne calcule rien : ce résumé reprend les résultats des calculs de l'app (récap, normes,
-// charge, zones, nutrition, force, poids, alertes, liens observés) et y joint le verdict déjà
+// charge, zones, nutrition, force, poids, alertes, liens observés, expériences, cible d'effort) et y joint le verdict déjà
 // calculé (« sous la cible », « dans ta plage normale »…), écrit en phrases courtes pour un petit
 // modèle. Une donnée absente est écrite « non disponible », jamais inventée.
 
@@ -9,7 +9,9 @@ import { LEVEL_LABEL } from './alerts';
 import type { BodyComposition, WeightTrend } from './bodyComposition';
 import type { Link } from './correlations';
 import type { Journey } from './insights';
+import { experimentsLine, type CoachExperiments } from './coachExperiments';
 import { extractNumbers } from './coachNumbers';
+import type { EffortTarget } from './effortTarget';
 import { addDays } from './dates';
 import type { LoadStatus, LoadSummary } from './load';
 import type { NightValue } from './nightly';
@@ -52,6 +54,10 @@ export type CoachInputs = {
   behaviors?: BehaviorFact[];
   /** Découvertes (lot 5c) : liens probables ou confirmés des analyses, avec leur dernière estimation. */
   discoveries?: Pick<Journey, 'estimateKey' | 'status' | 'last'>[];
+  /** Lot 5e : expérience en cours (comptages seulement, jamais l'effet) et résultats terminés. */
+  experiments?: CoachExperiments | null;
+  /** Lot 5e : cible d'effort du jour (recalculée, jamais enregistrée). */
+  effortTarget?: EffortTarget | null;
 };
 
 export type SectionKey =
@@ -69,7 +75,9 @@ export type SectionKey =
   | 'links'
   | 'period'
   | 'behaviors'
-  | 'discoveries';
+  | 'discoveries'
+  | 'experiments'
+  | 'effortTarget';
 
 export type CoachSection = {
   key: SectionKey;
@@ -475,6 +483,73 @@ function behaviorsSection(i: CoachInputs, s: Settings): CoachSection {
   return section('behaviors', title, facts.map(behaviorFactText).join(' ; '), values);
 }
 
+/** Expériences (lot 5e) : en cours (comptages, jamais l'effet) et résultats terminés avec une conclusion. */
+function experimentsSection(i: CoachInputs, s: Settings): CoachSection {
+  const x = i.experiments;
+  return section('experiments', 'Expériences sur toi (tirées au sort)', experimentsLine(x, s), {
+    running: !!x?.running,
+    day: x?.running?.day ?? null,
+    total: x?.running?.total ?? null,
+    withDays: x?.running?.withDays ?? null,
+    withoutDays: x?.running?.withoutDays ?? null,
+    finished: x?.finished.length ?? 0,
+  });
+}
+
+const BAND: Record<'high' | 'mid' | 'low', string> = { high: 'bonne', mid: 'moyenne', low: 'basse' };
+
+/** Raison de l'absence de cible, écrite par l'app (réponse directe aux questions sur la cible). */
+function noTargetReason(t: Exclude<EffortTarget, { state: 'ok' }>, s: Settings): string {
+  switch (t.state) {
+    case 'period':
+      return `pas de cible pendant ta période « ${s.periods.labels[t.type].toLowerCase()} »`;
+    case 'profile-missing':
+      return 'pas de cible tant que ton sexe et ta fréquence cardiaque max ou ton année de naissance ne sont pas indiqués dans Réglages';
+    case 'calibrating':
+      return `pas de cible avant ${t.required} jours de données (${t.days} sur ${t.required} pour l’instant)`;
+    case 'not-measured':
+      return 'pas de cible aujourd’hui : ta charge n’est pas assez mesurée, porte le bracelet pendant tes séances';
+    case 'no-score':
+      return 'pas de cible tant que ta nuit n’est pas synchronisée';
+  }
+}
+
+/**
+ * Cible d'effort du jour (lot 5e, fiche L17) : fourchette, déjà fait, tranche du score, plafond ; ou la
+ * raison de l'absence de cible (rubrique sans verdict possible : l'app répond elle-même).
+ */
+function effortTargetSection(i: CoachInputs, s: Settings): CoachSection {
+  const title = 'Cible d’effort du jour';
+  const t = i.effortTarget;
+  if (!t) return section('effortTarget', title, null, { state: null });
+  if (t.state !== 'ok') {
+    const reason = noTargetReason(t, s);
+    return { ...section('effortTarget', title, reason, { state: t.state }), missing: reason };
+  }
+  const range =
+    t.high === 0 ? 'repos ou effort très léger aujourd’hui' : t.low === 0 ? `${t.high} de charge au plus aujourd’hui` : `entre ${t.low} et ${t.high} de charge aujourd’hui`;
+  const parts = [range];
+  if (t.high > 0 && t.minutesHigh !== null && t.minutesLow !== null && t.minutesHigh > 0) {
+    parts.push(t.low === 0 || t.minutesLow === 0 ? `environ ${t.minutesHigh} min d’effort modéré au plus` : `environ ${t.minutesLow} à ${t.minutesHigh} min d’effort modéré`);
+  }
+  parts.push(`déjà fait aujourd’hui : ${t.done}`);
+  parts.push(`récupération ${BAND[t.band]} ce matin (score ${t.score} sur 100)`);
+  parts.push(`calculée d’après ta charge habituelle de ${Math.round(t.detail.base)} par jour`);
+  if (t.capped) parts.push('réduite parce que ta semaine est déjà plus chargée que d’habitude, pour éviter une hausse brutale');
+  if (t.progress === 'within') parts.push('tu es dans ta fourchette');
+  if (t.progress === 'above') parts.push('tu as dépassé le haut de ta fourchette : repos pour le reste de la journée');
+  parts.push('c’est un repère de prudence, pas une promesse de résultat');
+  return section('effortTarget', title, parts.join(', '), {
+    state: 'ok',
+    low: t.low,
+    high: t.high,
+    done: t.done,
+    band: t.band,
+    capped: t.capped,
+    progress: t.progress,
+  });
+}
+
 /** Construit le résumé chiffré du coach à partir des résultats de l'app. */
 export function buildCoachContext(i: CoachInputs, settings: Settings = SETTINGS): CoachContext {
   const cal = i.recap.calibration;
@@ -501,6 +576,8 @@ export function buildCoachContext(i: CoachInputs, settings: Settings = SETTINGS)
     periodSection(i, settings),
     behaviorsSection(i, settings),
     discoveriesSection(i),
+    experimentsSection(i, settings),
+    effortTargetSection(i, settings),
   ];
   const text = [`Résumé de mes données calculé par l’app Aube (au ${i.today}) :`, ...sections.map((s) => `- ${s.line}`)].join('\n');
   return { date: i.today, calibrating: !cal.done, sections, text, numbers: [...new Set(extractNumbers(text))] };

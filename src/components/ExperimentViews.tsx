@@ -23,6 +23,7 @@ import {
 
 import { AppText } from './AppText';
 import { SecondaryButton } from './Buttons';
+import { WhyLink } from './CoachViews';
 import { Gauge } from './Controls';
 import { ChoiceChips } from './JournalViews';
 import { RichText } from './RichText';
@@ -173,7 +174,7 @@ export function ResultPill({ label, tone }: { label: string; tone: ResultCard['t
 }
 
 /** Carte « Résultat » : constat, fourchette et certitude, action (ou encadré « à confirmer »). */
-export function ResultCardView({ card }: { card: ResultCard }) {
+export function ResultCardView({ card, onWhy }: { card: ResultCard; onWhy?: () => void }) {
   return (
     <View style={styles.card}>
       <View style={styles.row}>
@@ -190,6 +191,8 @@ export function ResultCardView({ card }: { card: ResultCard }) {
         </View>
       ))}
       {card.action && <RichText style={styles.action} text={card.action} />}
+      {/* « Pourquoi ? » du coach (étape 4), masqué sans modèle installé. */}
+      {onWhy && <WhyLink onPress={onWhy} />}
     </View>
   );
 }

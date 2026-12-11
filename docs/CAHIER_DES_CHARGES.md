@@ -318,6 +318,76 @@ Vérifier sur moi, en tirant les jours au sort, si un comportement change vraime
 
 *Condition de passage : une expérience menée jusqu'au bout, avec un résultat cohérent avec Contrôle des données (compter 3 à 4 semaines) ; cible d'effort affichée 2 semaines et jugée cohérente avec le ressenti ; aucun texte formulé comme une preuve ou un diagnostic.*
 
+### F12 – Nutrition, nuit, corps et lumière (lot 6)
+
+Mieux préparer mes nuits, mieux répartir mes protéines, suivre ma composition corporelle en tendance et situer mes nuits dans la saison. Aucun résultat n'est présenté comme une preuve ni comme un diagnostic. *Cadré le 11 décembre 2026 (étape 0, documents seulement) ; le développement commence une fois la condition de passage du lot 5e remplie.*
+
+**Préalables** (avant tout développement) :
+
+- Condition de passage du lot 5e remplie (une expérience menée jusqu'au bout, cible d'effort jugée cohérente pendant 2 semaines).
+- Fiches L18 (répartition des protéines), L19 (besoin de sommeil et rattrapage de la dette) et M4 (tour de taille) ajoutées à docs/PREUVES.md, compléments de M3 (tri des pesées) et de L13 (calcul du soleil), avec des niveaux de preuve écrits honnêtement.
+- Maquettes des nouveaux écrans sur le canevas de design, puis section « Écrans du lot 6 » dans DESIGN.md.
+
+**1. Répartition des protéines** (fiches L11 et L18)
+
+- **Repas** : les repas Suivi macro écrits à moins de 45 minutes d'écart forment un seul repas (`nutrition.mealGapMinutes`). Seuls les repas de Suivi macro comptent (règle du lot 5b).
+- **Repas protéiné** : au moins 0,4 g de protéines par kg de poids (poids moyen sur 7 jours, déjà utilisé pour la cible de protéines).
+- **Affichage** : nombre de repas protéinés hier et en moyenne sur 7 jours, comparé à un repère de 3 repas protéinés par jour ; protéines de chaque repas d'hier. Action : « Ajoute environ N g de protéines à ton <repas le plus pauvre> » (N = ce qui manque à ce repas pour atteindre 0,4 g/kg, arrondi à 5 g).
+- **Un repère, pas un verdict** : la preuve est faible pour un effet sur la masse musculaire à long terme (L18). Pas d'alerte, pas de couleur d'état, aucun effet sur le score ni sur l'alerte protéines existante (qui reste fondée sur le total du jour, L11).
+- **Pas calculable** : jour sans repas Suivi macro, ou sans poids des 7 derniers jours (« Indique ton poids pour calculer tes repas protéinés. »).
+
+**2. Préparation de la nuit** (fiches L6, L7, L8 et L19)
+
+- **Besoin de sommeil** : nouvelle cible dans Réglages > Mes cibles, « Sommeil visé », 7 h 30 par défaut (réglable de 6 h à 10 h). Le score de récupération garde son propre réglage (`recovery.sleepTargetMinutes`) et ne change pas.
+- **Dette de sommeil** : sur les 7 dernières nuits, somme de (besoin − durée dormie) ; une nuit plus longue que le besoin rembourse d'autant ; la dette ne descend jamais sous 0. Les nuits sans données ne comptent pas ; avec moins de 5 nuits mesurées sur 7, la dette est « non calculable ». Les nuits des jours étiquetés comptent (la dette est réelle), mais sans jugement de couleur.
+- **Heure de réveil prévue** : médiane des heures de réveil des 14 dernières nuits du même type (jour travaillé : du lundi au vendredi ; jour libre : samedi et dimanche, comme pour L6), hors jours étiquetés ; au moins 5 nuits de ce type, sinon pas d'heure conseillée.
+- **Heure de coucher conseillée** pour ce soir = heure de réveil prévue demain − besoin − 15 minutes pour s'endormir − part de rattrapage de la dette (un quart de la dette, au plus 30 minutes par soir, L19). Elle n'est jamais plus d'une heure avant mon heure de coucher habituelle (médiane des 14 dernières nuits du même type), pour garder un coucher régulier (L7) ; elle est arrondie à 5 minutes.
+- **Affichage** : carte « Ta nuit » de l'accueil (dette, heure conseillée et sa raison en mots) et une ligne du récap du matin. Dette affichée en heures et minutes, jamais en pourcentage.
+- **Rappel du coucher** (notification, nouvel identifiant propre, F10 point 3) : 30 minutes avant l'heure conseillée, désactivable dans Réglages > Notifications (actif par défaut), jamais pendant les heures de silence (un rappel qui y tomberait n'est pas envoyé). Pas de rappel pendant une période ni sans heure conseillée.
+- **Aucune nouvelle alerte.** L'alerte « sommeil court » et l'alerte « coucher irrégulier » restent inchangées.
+
+**3. Temps d'écran du soir dans les liens** (fiche L9)
+
+- Nouvelle analyse du moteur statistique (septième de la liste fermée, section 5) : minutes d'écran après 21 h (journal, pré-rempli par le téléphone depuis le lot 5d) → heure du coucher de la nuit qui suit, en minutes par heure d'écran ; valeur de départ +13 min par heure (écart-type 10). Analyse complémentaire à heure de coucher égale : écran → durée du sommeil (valeur de départ 0).
+- Au moins 20 soirs avec une valeur d'écran, hors jours étiquetés ; mêmes règles qu'en F9 (fourchette, certitude en mots, historique des découvertes, « Pourquoi ? »).
+- Carte dans « Ce que tes données montrent » : « Chaque heure d'écran après 21 h décale ton coucher de *N min* (entre A et B). » → « Pose ton téléphone plus tôt les soirs où tu veux te coucher tôt. »
+- La case « Écran au lit » du journal reste dans le journal, mais n'est plus testée dans les liens observés (retirée de `correlations.evidenceBehaviors`) : tester les deux mesures du même comportement doublerait les faux liens.
+
+**4. Composition corporelle** (fiches M3 et M4)
+
+- **Masse grasse** : nouveau champ facultatif « Masse grasse (%) » dans le journal du matin, à côté du poids (3 à 60 %). Saisie à la main seulement, sans nouvelle permission (décision du 11 décembre 2026). Lire la masse grasse dans Health Connect demanderait une permission de plus ; à revoir seulement si une balance l'y écrit un jour, avec la même règle que le poids (saisie prioritaire, Zepp en secours).
+- **Protocole de pesée** (M3) : rappelé sous le champ poids du journal (« Au réveil, à jeun, avant de boire et de t'entraîner. »). Une pesée Zepp (secours) n'entre dans la tendance que si elle est prise dans les 2 heures qui suivent le réveil et avant le premier repas ; les autres sont gardées en base mais écartées, et comptées dans Contrôle des données. La saisie du journal fait foi, comme aujourd'hui.
+- **Tendance** : poids lissé sur 7 jours (inchangé) ; masse grasse lissée sur 14 jours, marquée « estimation » ; une variation de moins d'1 point n'est jamais présentée comme un changement. Au moins 4 saisies de masse grasse sur 14 jours, sinon « pas assez de mesures ».
+- **Tour de taille** : saisi une fois par mois, en cm (40 à 200), depuis la carte Composition de l'onglet Tendances, avec le protocole affiché : au niveau du nombril, debout, en fin d'expiration normale, le matin à jeun, ruban à plat sans serrer. Rappel : une ligne du récap du matin quand la dernière mesure date de plus de 30 jours (pas de notification en plus). Un changement de moins d'1 cm n'est jamais présenté comme un changement.
+- **Règles de composition du lot 3** : inchangées. Une ligne s'ajoute seulement quand la masse grasse ou le tour de taille change au-delà de son seuil sur 4 semaines (par exemple « Ton tour de taille a baissé de *2 cm* en un mois. »), sans conclure à un gain de muscle ou de gras sur une seule mesure.
+- Aucun lien observé sur la masse grasse ni le tour de taille (M3).
+
+**5. Durée du jour et lever du soleil** (fiche L13)
+
+- **Calcul local** : heures de lever et de coucher du soleil calculées dans l'app à partir de la date et des coordonnées d'une ville (formules du NOAA, d'après Meeus, précises à environ une minute sous 72° de latitude). Aucun réseau, aucune permission de localisation, aucune dépendance.
+- **Ville** : choisie dans Réglages dans une courte liste (Paris par défaut), coordonnées arrondies au dixième de degré ; elle reste sur le téléphone. Le fuseau horaire et l'heure d'été sont ceux du téléphone. En voyage, l'étiquette « Voyage » exclut déjà les jours des analyses.
+- **Affichage** : sur l'accueil, une ligne « Lever 8 h 42 · coucher 16 h 55 · 8 h 13 de jour (+2 min depuis hier) », sans conseil.
+- **Analyse L13** (durée du jour → durée du sommeil) : calculée en silence, affichée dans « Ce que tes données montrent » seulement après au moins 120 jours de données couvrant au moins 3 heures d'écart de durée du jour ; valeur de départ 0 (écart-type 10 min par heure de jour).
+- **Saison** : L13 demande de retirer la tendance de saison avant les autres liens ; c'est déjà le cas, puisque chaque nuit est comparée à la moyenne des 30 nuits précédentes (lot 5b). Aucune analyse existante ne change.
+- Pas de conseil sur la lumière du matin : il demanderait une fiche absente du référentiel.
+
+**Coach** : le résumé fourni au modèle reçoit la dette de sommeil, l'heure de coucher conseillée (et sa raison), les repas protéinés (hier et sur 7 jours), la tendance de la masse grasse et du tour de taille, la durée du jour et sa variation, sous forme de faits chiffrés écrits par l'app ; le coach ne calcule rien. La nouvelle analyse sur l'écran rejoint les découvertes (F9). Consignes vérifiées avec les deux modèles.
+
+**Données et permissions** : aucune nouvelle permission, aucune dépendance. Déjà disponibles : sommeil (heures de coucher et de réveil, durée), repas Suivi macro (heure, protéines), poids Zepp, poids saisi, cible de protéines, minutes d'écran du soir, périodes. Nouveaux : sommeil visé et ville (Réglages), masse grasse (journal), tour de taille (Tendances). Nouvelle table `body_measure` (date, type : masse grasse ou tour de taille, valeur, origine ; migration additive), incluse dans l'export CSV et l'effacement. La dette, l'heure conseillée, les repas protéinés et les heures du soleil sont recalculés, jamais enregistrés. Seuils dans `settings.ts` (`sleepPrep`, `bodyComp`, `daylight`, `nutrition.mealGapMinutes`, `evidence.protein`, `evidence.screen`, `evidence.daylength`).
+
+**Écrans** (maquettes puis DESIGN.md avant le code) : accueil (carte « Ta nuit », ligne du soleil) ; récap du matin (ligne de la nuit, rappel du tour de taille) ; journal du matin (masse grasse, protocole de pesée) ; détail Nutrition (repas protéinés) ; Tendances (carte Composition refaite avec masse grasse et tour de taille, saisie du tour de taille ; cartes « écran → coucher » et « durée du jour → sommeil ») ; Réglages (sommeil visé, ville, rappel du coucher) ; Contrôle des données (repas regroupés, dette nuit par nuit et heure de réveil prévue, pesées gardées ou écartées, soleil calculé).
+
+**Découpage** (une PR par étape) :
+
+0. Documents : F12, fiches L18, L19, M4, compléments M3 et L13, maquettes, DESIGN.md.
+1. Nuit : sommeil visé, dette, heure conseillée (calcul et tests), carte de l'accueil, ligne du récap, rappel du coucher, carte de Contrôle des données.
+2. Protéines : regroupement des repas, repas protéinés (calcul et tests), détail Nutrition, carte de Contrôle des données.
+3. Corps : masse grasse, tri des pesées Zepp, tour de taille et son rappel, table `body_measure`, export et effacement, carte Composition.
+4. Lumière et liens : calcul du soleil (tests sur des heures publiées), ville, ligne de l'accueil ; analyses écran → coucher et durée du jour → sommeil.
+5. Coach.
+
+*Condition de passage : heure de coucher conseillée affichée 2 semaines et jugée réaliste ; dette cohérente avec Contrôle des données ; regroupement des repas conforme à Suivi macro sur une semaine ; 2 semaines de pesées selon le protocole et un tour de taille saisi ; lever du soleil à 2 minutes près d'une table de référence ; aucun texte formulé comme une preuve ou un diagnostic.*
+
 ## 5. Indicateurs et règles de calcul
 
 Tous les indicateurs se comparent à ma propre norme : une valeur n'est « mauvaise » que si elle sort de ma plage habituelle. Il faut donc environ 3 à 4 semaines de données avant d'activer les alertes (phase de calibration). Les seuils ci-dessous sont des valeurs de départ, tous réglables.
@@ -362,7 +432,7 @@ Ces règles servent au suivi personnel et ne remplacent pas un avis médical. L'
 
 **Moteur statistique** (lot 5b, étape 4 ; calculé en silence, visible seulement dans « Contrôle des données » jusqu'au lot 5c) :
 
-- Six analyses, liste fermée : forme / fatigue (L1, après 60 jours de VFC et de charge fiables), calories de maintien (L12), validation du score (L16), alcool et caféine à conditions égales (L4, L5 ; heure du coucher, charge du jour, veille de jour libre), repas tardif (L10), séance intense finie moins d'une heure avant le coucher (L3 ; « intense » : FC moyenne d'au moins 70 % de la FC max, décision du 1er décembre 2026).
+- Six analyses, liste fermée (le lot 6 en ajoute deux, F12 : temps d'écran du soir → heure du coucher, L9 ; durée du jour → sommeil, L13) : forme / fatigue (L1, après 60 jours de VFC et de charge fiables), calories de maintien (L12), validation du score (L16), alcool et caféine à conditions égales (L4, L5 ; heure du coucher, charge du jour, veille de jour libre), repas tardif (L10), séance intense finie moins d'une heure avant le coucher (L3 ; « intense » : FC moyenne d'au moins 70 % de la FC max, décision du 1er décembre 2026).
 - Chaque estimation part de la valeur de départ de docs/PREUVES.md, corrigée par mes données (mise à jour bayésienne) ; la valeur de départ ne pèse jamais plus que 10 jours de données (décision du 1er décembre 2026). Fourchette à 95 % (bootstrap par blocs de 7 jours), certitude en mots (faible, moyenne, forte), garde-fou de plausibilité (un sens contraire à une preuve forte demande deux fois plus de jours, mention « inattendu »).
 - Calcul au plus une fois par jour, après la première synchro du matin, enregistré en base ; historique des découvertes (observé, probable, confirmé après 14 jours de certitude forte, disparu).
 
@@ -454,7 +524,8 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     protéines, préparation de la nuit (dette de sommeil, heure de coucher
     conseillée), temps d'écran du soir dans les liens, composition
     corporelle (poids et masse grasse en tendance, protocole de pesée,
-    tour de taille mensuel), durée du jour et lever du soleil.
+    tour de taille mensuel), durée du jour et lever du soleil. Détaillé en
+    F12 (section 4).
 15. **Lot 7 – Cycles et bilans** : plan de semaine, semaine allégée,
     rapport mensuel en PDF, prévision de la VFC du lendemain.
 
@@ -462,7 +533,7 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
 
 **Écartés** : voir la liste « Points écartés » de la section 8.
 
-Chaque lot est livré sous forme d'APK utilisable seul. On ne passe au suivant que si la condition de passage est remplie. Le lot 5a est détaillé (F7, F8, section 5 ; aucune nouvelle permission). Le lot 5b est détaillé (sections 3, 4 F5, 5 et 8), les lots 5c et 5d le sont en F9 et F10 (validés le 2 décembre 2026), le lot 5e en F11 (validé le 9 décembre 2026). Les lots 6 et 7 seront détaillés (fonctionnalités, règles de calcul, permissions) dans ce cahier avant leur développement.
+Chaque lot est livré sous forme d'APK utilisable seul. On ne passe au suivant que si la condition de passage est remplie. Le lot 5a est détaillé (F7, F8, section 5 ; aucune nouvelle permission). Le lot 5b est détaillé (sections 3, 4 F5, 5 et 8), les lots 5c et 5d le sont en F9 et F10 (validés le 2 décembre 2026), le lot 5e en F11 (validé le 9 décembre 2026), le lot 6 en F12 (cadré le 11 décembre 2026). Le lot 7 sera détaillé (fonctionnalités, règles de calcul, permissions) dans ce cahier avant leur développement.
 
 **Révision après le lot 0** : faite. Ce cahier intègre les constats du lot 0 (sections 2, 3 et 8). Les deux points bloquants pour le lot 1 (valeur par nuit, source du poids) sont tranchés.
 
@@ -540,3 +611,5 @@ Le risque HRV est levé : Zepp transmet la HRV. La Suunto, absente de Health Con
 9. ~~Lot 5b : moteur d'analyses, en 4 étapes (section 7).~~ Fait (PR #22 à #25).
 10. ~~Lot 5d : collecte complémentaire (F10), en 4 étapes.~~ Fait (PR #27 à #30). Fait pendant la pause, avant le lot 5c.
 11. ~~Lot 5c : insights (F9), après la fin de la pause (au plus tôt le 7 décembre 2026) et la relecture des résultats réels.~~ Fait (PR #32 à #35). Condition de passage vérifiée le 8 décembre 2026 : cartes cohérentes avec Contrôle des données, ajustement testé sur l'alerte HRV basse (« Ajuster » puis « Rétablir l'ancien seuil »).
+12. Lot 5e : expériences et cible d'effort (F11), en 5 étapes. Code terminé (PR #37 à #43) ; condition de passage à vérifier à l'usage.
+13. Lot 6 : nutrition, nuit, corps et lumière (F12), en 6 étapes. Étape 0 (documents) le 11 décembre 2026 ; développement après la condition de passage du lot 5e.

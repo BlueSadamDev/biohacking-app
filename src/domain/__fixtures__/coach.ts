@@ -2,6 +2,8 @@
 // Semaine fictive : HRV en baisse, sommeil court, charge en hausse, protéines sous la cible.
 
 import type { CoachInputs } from '../coachContext';
+import type { CoachExperiments } from '../coachExperiments';
+import type { EffortTarget } from '../effortTarget';
 import { targetProgress } from '../nutrition';
 import { buildRecap } from '../recap';
 import { series } from './nights';
@@ -66,3 +68,24 @@ export function coachInputs(overrides: Partial<CoachInputs> = {}): CoachInputs {
     ...overrides,
   };
 }
+
+/** Lot 5e : expérience fictive en cours (comptages seulement) et cible d'effort fictive. */
+export const COACH_EXPERIMENTS: CoachExperiments = {
+  running: { kind: 'caffeine', hour: 14, day: 8, total: 20, withDays: 4, withoutDays: 3, removed: 1, paused: false },
+  finished: [],
+};
+
+export const COACH_EFFORT_TARGET: EffortTarget = {
+  state: 'ok',
+  low: 30,
+  high: 50,
+  done: 0,
+  minutesLow: 25,
+  minutesHigh: 40,
+  progress: 'none',
+  band: 'mid',
+  score: 46,
+  capped: false,
+  gaugeMax: 70,
+  detail: { base: 50, acuteYesterday: 70, factors: [0.6, 1], cap: 60, rawLow: 30, rawHigh: 50, rawDone: 0, perModerateMinute: 1.2 },
+};

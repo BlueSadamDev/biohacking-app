@@ -3,16 +3,19 @@
 //   la caféine, « Commencer demain » ; dans l'APK de développement seulement, « Commencer aujourd'hui (test) » ;
 // - `?id=…` d'une expérience en cours : suivi (comptages seulement, jamais l'effet) et « Arrêter » ;
 // - `?id=…` d'une expérience terminée : résultat figé, barres « Avec » / « Sans », jours utilisés, « Prolonger »
-//   (une seule fois, s'il manque des jours). Le « Pourquoi ? » du coach arrive à l'étape 4.
+//   (une seule fois, s'il manque des jours), « Pourquoi ? » du coach (étape 4) quand le résultat est calculé et
+//   que le modèle du coach est installé.
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { runExperimentEngine } from '@/background/experimentEngine';
+import { isCoachAvailable } from '@/coach/availability';
 import { AppText } from '@/components/AppText';
 import { PrimaryButton, SecondaryButton } from '@/components/Buttons';
 import { Card } from '@/components/Card';
+import { WhySheet, type WhyRequest } from '@/components/CoachViews';
 import { ArmRule, ResultBars, ResultCardView, RunningExperimentCard } from '@/components/ExperimentViews';
 import { dateFromKey } from '@/components/format';
 import { RichText } from '@/components/RichText';
@@ -22,6 +25,7 @@ import { useExperiments, confirmStop, type ExperimentsState } from '@/components
 import { useHealthData } from '@/components/useHealthData';
 import { extendExperiment, loadExperiments, newExperimentId, startExperiment } from '@/db/experiments';
 import { bedtimeMinutes } from '@/domain/alerts';
+import { experimentFacts, experimentResearch, hasExperimentWhy } from '@/domain/coachExperiments';
 import { addDays, daysBetween } from '@/domain/dates';
 import {
   caffeineLimit,
@@ -210,6 +214,14 @@ function Presentation({ kind, state }: { kind: ExperimentKind; state: Experiment
 function ExperimentDetail({ id, state, reload }: { id: string; state: ExperimentsState; reload: () => Promise<void> }) {
   const { nights } = useHealthData();
   const [busy, setBusy] = useState(false);
+  // « Pourquoi ? » (étape 4) seulement si le modèle du coach est installé.
+  const [coach, setCoach] = useState(false);
+  const [why, setWhy] = useState<WhyRequest | null>(null);
+  useEffect(() => {
+    isCoachAvailable()
+      .then(setCoach)
+      .catch(() => setCoach(false));
+  }, []);
   const experiment = state.experiments.find((e) => e.id === id);
   if (!experiment) {
     return (
@@ -291,7 +303,25 @@ function ExperimentDetail({ id, state, reload }: { id: string; state: Experiment
         <ArmRule kind={experiment.kind} hour={experiment.hour} arm="without" />
         <AppText variant="small">{EXPERIMENTS.mainMetric(definition.primary)}</AppText>
       </View>
-      <ResultCardView card={card} />
+      <ResultCardView
+        card={card}
+        onWhy={
+          coach && hasExperimentWhy(experiment) && result.status === 'computed'
+            ? () =>
+                setWhy({
+                  task: {
+                    kind: 'why-insight',
+                    experiment: true,
+                    facts: experimentFacts(experiment.kind, experiment.hour, result),
+                    research: experimentResearch(experiment.kind, result.unexpected),
+                  },
+                  date: null,
+                  title: EXPERIMENTS.name(experiment.kind),
+                })
+            : undefined
+        }
+      />
+      <WhySheet request={why} onClose={() => setWhy(null)} />
       {caffeineLines.map((t) => (
         <RichText key={t} variant="bodySmall" text={t} />
       ))}

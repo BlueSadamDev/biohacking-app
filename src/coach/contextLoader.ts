@@ -4,6 +4,8 @@
 
 import { loadAlerts } from '@/db/alerts';
 import { loadDiscoveryHistory, loadLatestAnalysisRun } from '@/db/analyses';
+import { loadExperimentData } from '@/db/experimentData';
+import { loadExperiments } from '@/db/experiments';
 import { loadNights } from '@/db/healthData';
 import { loadLoadInputs } from '@/db/loadData';
 import { loadYesterdayNutrition } from '@/db/nutritionData';
@@ -11,6 +13,10 @@ import { loadBodyComposition, loadSportWeek } from '@/db/sportData';
 import { loadStrengthHistory } from '@/db/strength';
 import { loadCorrelations } from '@/db/trendsData';
 import { buildCoachContext, type CoachContext } from '@/domain/coachContext';
+import { coachExperiments } from '@/domain/coachExperiments';
+import { buildEffortTarget } from '@/domain/effortTarget';
+import { experimentProgress } from '@/domain/experiments';
+import { runningExperiment } from '@/domain/experimentView';
 import { addDays, dayKey } from '@/domain/dates';
 import { discoveryJourneys } from '@/domain/insights';
 import { behaviorFacts } from '@/domain/journal';
@@ -34,8 +40,9 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
   ]);
   // Moyennes et normes du coach sans les jours étiquetés (la nuit du jour reste, comme sur l'accueil).
   const nights = withoutTaggedNights(allNights, periods, today);
-  const [load, nutrition, week, entries, alerts, correlations, discoveries] = await Promise.all([
-    orNull(loadLoadInputs(allNights, today, now).then(buildLoadSummary)),
+  const recap = buildRecap(allNights, today, SETTINGS, periods);
+  const [loadInputs, nutrition, week, entries, alerts, correlations, discoveries, experiments] = await Promise.all([
+    orNull(loadLoadInputs(allNights, today, now)),
     orNull(loadYesterdayNutrition(today, now)),
     orNull(loadSportWeek(now)),
     orNull(loadStrengthHistory(now)),
@@ -45,13 +52,32 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
     orNull(
       Promise.all([loadDiscoveryHistory(), loadLatestAnalysisRun()]).then(([history, run]) => discoveryJourneys(history, run?.results).followed),
     ),
+    // Lot 5e : expérience en cours (comptages seulement) et résultats terminés.
+    orNull(
+      loadExperiments().then(async (list) => {
+        const running = runningExperiment(list);
+        if (!running) return coachExperiments(list, null);
+        const data = await loadExperimentData(running, today);
+        return coachExperiments(list, { experiment: running, progress: experimentProgress(running, data) });
+      }),
+    ),
   ]);
+  const safely = <T>(compute: () => T): T | null => {
+    try {
+      return compute();
+    } catch {
+      return null;
+    }
+  };
+  const load = loadInputs ? safely(() => buildLoadSummary(loadInputs)) : null;
+  // Lot 5e : cible d'effort du jour, recalculée comme sur l'accueil (jamais enregistrée).
+  const effortTarget = loadInputs ? safely(() => buildEffortTarget(loadInputs, recap)) : null;
   const strength = entries ? strengthProgress(entries, today) : [];
   const body = await orNull(loadBodyComposition(strength, now));
   return buildCoachContext({
     today,
     nights,
-    recap: buildRecap(allNights, today, SETTINGS, periods),
+    recap,
     load,
     nutrition,
     week,
@@ -62,5 +88,7 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
     periods,
     behaviors: behaviorFacts(behaviors, behaviorLog, today),
     discoveries: discoveries ?? [],
+    experiments,
+    effortTarget,
   });
 }

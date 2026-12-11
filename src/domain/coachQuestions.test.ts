@@ -1,4 +1,4 @@
-import { coachInputs } from './__fixtures__/coach';
+import { COACH_EFFORT_TARGET, COACH_EXPERIMENTS, coachInputs } from './__fixtures__/coach';
 import { buildCoachContext } from './coachContext';
 import { appAnswer, focusSections } from './coachPrompt';
 import { exchangesByDay, normalizeQuestion, suggestedQuestions, visibleExchanges, type CoachExchange } from './coachQuestions';
@@ -61,7 +61,8 @@ describe('questions libres du coach', () => {
   });
 
   it('répond sans le modèle aux questions hors des sujets suivis', () => {
-    const ctx = buildCoachContext(coachInputs());
+    // Lot 5e : une expérience en cours et une cible d'effort, pour les questions proposées sur ces sujets.
+    const ctx = buildCoachContext(coachInputs({ experiments: COACH_EXPERIMENTS, effortTarget: COACH_EFFORT_TARGET }));
     const ask = (text: string) => appAnswer(ctx, { kind: 'question', text });
     expect(ask('Quel est mon tour de cou ?')).toEqual({ text: SETTINGS.coach.questions.outOfScope, facts: [] });
     expect(ask('Que faire demain ?')).toBeNull(); // question générale : le modèle répond

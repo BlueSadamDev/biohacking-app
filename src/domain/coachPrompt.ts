@@ -16,8 +16,9 @@ export type CoachTask =
   /**
    * Carte de « Ce que tes données montrent » (lot 5c) : `facts` = constat, fourchette et certitude écrits
    * par l'app ; `research` = « Ce que dit la recherche » de la fiche, sans chiffre (coachResearch.ts).
+   * Lot 5e : `experiment` = résultat d'une expérience tirée au sort (rappel adapté : pas une preuve).
    */
-  | { kind: 'why-insight'; facts: string[]; research: string }
+  | { kind: 'why-insight'; facts: string[]; research: string; experiment?: boolean }
   | { kind: 'question'; text: string };
 
 export const COACH_SYSTEM_PROMPT = [
@@ -27,7 +28,7 @@ export const COACH_SYSTEM_PROMPT = [
   'Tu ne parles que du sujet de la demande, en t’adressant directement à lui.',
   "Tu ne poses jamais de diagnostic médical. Tu ne conseilles de consulter que s'il est écrit qu'une alerte revient souvent.",
   "Si ses chiffres ne permettent pas de répondre, tu dis « je ne sais pas ».",
-  "Tu ne parles que de ce que l'app mesure : sommeil (durée), récupération, HRV, fréquence cardiaque au repos, entraînement, nutrition, force, poids.",
+  "Tu ne parles que de ce que l'app mesure : sommeil (durée), récupération, HRV, fréquence cardiaque au repos, entraînement, nutrition, force, poids, expériences de l'utilisateur, cible d'effort du jour.",
   "Tu parles à l'utilisateur en le tutoyant (« tu », « ton », « ta »), jamais à la première personne (« je dors », « ma récupération »).",
   "Pas d'emoji, pas de formule de politesse à la fin.",
 ].join('\n');
@@ -55,6 +56,9 @@ function request(task: CoachTask, settings: Settings): string {
     case 'why-link':
       return `Explique simplement ce lien observé : « ${task.sentence} », en 2 phrases au plus, en rappelant qu'un lien n'est pas une preuve de cause, puis une ligne « Action : … ».`;
     case 'why-insight':
+      if (task.experiment) {
+        return "Explique simplement ce résultat de mon expérience, en 2 phrases au plus, en t'appuyant seulement sur ce que dit la recherche, sans inventer d'autre explication, et en rappelant qu'un résultat d'expérience vaut pour moi, sur cette période, et n'est pas une preuve, puis une ligne « Action : … ».";
+      }
       return "Explique simplement ce résultat de mes données, en 2 phrases au plus, en t'appuyant seulement sur ce que dit la recherche, sans inventer d'autre explication, et en rappelant qu'un lien n'est pas une preuve de cause, puis une ligne « Action : … ».";
     case 'question':
       return [

@@ -1,6 +1,6 @@
 # Référentiel des preuves – Aube
 
-Version du 24 novembre 2026, complétée le 9 décembre 2026 (fiche L17). À relire une fois par an, ou quand un lien de mes données s'écarte fortement d'une fiche.
+Version du 24 novembre 2026, complétée le 9 décembre 2026 (fiche L17) et le 11 décembre 2026 (lot 6 : fiches M4, L18, L19, compléments de M3 et L13). À relire une fois par an, ou quand un lien de mes données s'écarte fortement d'une fiche.
 
 ## 1. À quoi sert ce document
 
@@ -89,10 +89,34 @@ Aube n'a qu'une personne et peu de jours de données. Ce référentiel apporte c
 - Pesée au réveil, à jeun, avant de boire et de s'entraîner.
 - Aucun lien observé sur la masse grasse d'un jour donné.
 
+**Tri des pesées (lot 6)**
+- Le poids varie d'un jour à l'autre avec l'eau, le sel et le contenu de l'intestin, souvent de plusieurs centaines de grammes : seules des pesées prises dans les mêmes conditions forment une tendance lisible. C'est une règle de bon sens issue des fiches ci-dessus, pas une valeur publiée.
+- Règle d'Aube : la saisie du journal du matin fait foi ; une pesée Zepp (secours) n'entre dans la tendance que si elle est prise dans les 2 heures qui suivent le réveil et avant le premier repas Suivi macro. Les autres sont gardées en base, écartées de la tendance et comptées dans Contrôle des données.
+- Masse grasse : saisie à la main (décision du 11 décembre 2026), lissée sur 14 jours, au moins 4 saisies sur 14 jours ; une variation de moins d'1 point n'est jamais présentée comme un changement.
+
 **Références** (voir l'échange du 18 novembre 2026)
 - Synthèse des études de validation : https://docs-nine-silk.vercel.app/blog/are-smart-scales-accurate-body-fat
 - Hume Health – balances et DEXA : https://humehealth.com/en-ca/blogs/hume-blogs/smart-scale-accuracy
 - Étude de validité de la Xiaomi Mi Scale 2 : https://sanad.iau.ir/en/Journal/DownloadFile/796826
+
+### M4 – Tour de taille
+
+**Ce que dit la recherche**
+- Le tour de taille renseigne sur la graisse du ventre (dont la graisse autour des organes) mieux que le poids ou l'indice de masse corporelle seuls ; une baisse du tour de taille est un objectif utile en soi, atteignable par l'exercice modéré ou l'alimentation, même quand le poids bouge peu (consensus Ross et al. 2020).
+- La mesure faite soi-même est répétable : dans une petite étude (41 adultes, Barrios et al. 2016), l'écart entre deux mesures répétées allait d'environ 0,2 à 2 cm, avec une très bonne fidélité ; les mesures faites à la maison et au laboratoire concordaient bien, de même que celles faites soi-même et par un technicien.
+- Plusieurs repères existent (milieu entre la dernière côte et le haut de la hanche, recommandé par l'OMS ; nombril). Ce qui compte pour suivre une tendance, c'est de toujours mesurer au même endroit, de la même façon.
+
+**Niveau de preuve** : moyen (fiabilité de la mesure ; intérêt du tour de taille comme repère de la graisse du ventre).
+
+**Valeur de départ pour Aube**
+- Protocole (décision du 11 décembre 2026) : au niveau du nombril (plus facile à retrouver seul), debout, en fin d'expiration normale, le matin à jeun, ruban à plat sans serrer ; une fois par mois.
+- Un changement de moins d'1 cm n'est jamais présenté comme un changement (erreur de mesure du même ordre).
+
+**Conséquences pour Aube** : tendance affichée seulement (carte Composition) ; aucun lien observé ; jamais de seuil de risque pour la santé, puisque tout est comparé à mes propres mesures.
+
+**Références**
+- Ross et al. 2020, Nature Reviews Endocrinology – le tour de taille comme signe à mesurer : https://pmc.ncbi.nlm.nih.gov/articles/PMC7027970
+- Barrios et al. 2016, BMC Medical Research Methodology – fiabilité du tour de taille mesuré soi-même : https://pmc.ncbi.nlm.nih.gov/articles/PMC4855335
 
 ---
 
@@ -359,10 +383,16 @@ Aube n'a qu'une personne et peu de jours de données. Ce référentiel apporte c
 **Valeur de départ pour Aube** (lot 6)
 - Effet par heure de jour en plus : 0 (écart-type 10 min de sommeil) ; sens attendu : légèrement négatif.
 - Retirer la tendance saisonnière avant tout autre lien ; présenter un résultat seulement après plusieurs mois couvrant des durées du jour différentes.
+- Précision du lot 6 : au moins 120 jours de données couvrant au moins 3 heures d'écart de durée du jour. La tendance de saison est déjà retirée des autres liens, puisque chaque nuit y est comparée à la moyenne des 30 nuits précédentes (lot 5b) : aucune analyse existante ne change.
+
+**Calcul de la durée du jour (lot 6)**
+- Heures de lever et de coucher du soleil calculées sur le téléphone avec les formules du NOAA (d'après Meeus, « Astronomical Algorithms ») : soleil à 90,833° du zénith (réfraction de l'air et taille du disque comprises), précision d'environ une minute entre 72° de latitude nord et sud.
+- Coordonnées d'une ville choisie dans Réglages (Paris par défaut), arrondies au dixième de degré ; fuseau horaire et heure d'été du téléphone. Ni réseau ni localisation.
 
 **Références**
 - Mattingly et al. 2021, npj Digital Medicine – saisons et sommeil mesurés par bracelets : https://pmc.ncbi.nlm.nih.gov/articles/PMC8080821
 - Synthèse sur la variation saisonnière, dont Wehr 1991 : https://www.proquest.com/docview/2777162798
+- NOAA – détail des calculs du soleil : https://gml.noaa.gov/grad/solcalc/calcdetails.html
 
 ### L14 – FC au repos, respiration, température → maladie
 
@@ -455,6 +485,55 @@ Aube n'a qu'une personne et peu de jours de données. Ce référentiel apporte c
 - Granero-Gallegos et al. 2020, IJERPH – entraînement guidé par la VFC et VO2max : https://pmc.ncbi.nlm.nih.gov/articles/PMC7663087
 - Manresa-Rocamora et al. 2021, IJERPH – entraînement guidé par la VFC, méta-analyse : https://pmc.ncbi.nlm.nih.gov/articles/PMC8507742
 
+### L18 – Répartition des protéines par repas
+
+**Ce que dit la recherche**
+- Après une séance de musculation, 80 g de protéines de lactosérum pris en 4 prises de 20 g toutes les 3 heures ont stimulé la fabrication de protéines musculaires sur 12 heures davantage que 8 prises de 10 g ou 2 prises de 40 g (Areta et al. 2013, 24 hommes entraînés). L'apport total de l'étude restait bas (moins d'1 g/kg sur la journée).
+- Synthèse de Schoenfeld et Aragon (2018) : pour profiter au mieux de chaque repas, viser environ 0,4 g/kg par repas sur au moins 4 repas, pour atteindre au moins 1,6 g/kg/jour (fiche L11) ; jusqu'à 0,55 g/kg par repas pour 2,2 g/kg/jour. La limite souvent citée de 20 à 25 g par repas ne vaut que pour des protéines rapides prises seules.
+- Résultat contraire (Trommelen et al. 2023) : 100 g de protéines en une prise après l'effort ont donné une réponse plus forte et plus longue (plus de 12 heures) que 25 g ; la réponse à un repas ne serait pas plafonnée. Étude courte, sur de jeunes hommes actifs.
+- Ces études mesurent la fabrication de protéines sur quelques heures, pas la masse musculaire après des mois. Je n'ai pas trouvé de preuve solide qu'une répartition égale augmente la masse maigre à long terme, à apport total égal.
+
+**Délai** : heures (fabrication de protéines) ; aucun effet à long terme démontré.
+
+**Niveau de preuve** : moyen pour la réponse de quelques heures ; faible pour un effet sur la masse musculaire à long terme. Le total du jour (L11) compte plus que la répartition.
+
+**Valeur de départ pour Aube**
+- Repas protéiné : au moins 0,4 g/kg ; repère : 3 repas protéinés par jour (plus réaliste que 4 au quotidien ; l'objectif reste le total de la fiche L11).
+- Repas : repas Suivi macro écrits à moins de 45 minutes d'écart regroupés en un seul (choix pratique).
+- Aucun lien testé (pas d'effet de jour en jour attendu) ; aucune alerte.
+
+**Conséquences pour Aube** : affiché comme un repère, jamais comme un verdict ; l'action vise le repas le plus pauvre ; le coach ne promet pas de gain de muscle grâce à la répartition.
+
+**Références**
+- Areta et al. 2013, The Journal of Physiology – répartition de 80 g sur 12 heures : https://pmc.ncbi.nlm.nih.gov/articles/PMC3650697
+- Schoenfeld et Aragon 2018, Journal of the International Society of Sports Nutrition – protéines par repas : https://pmc.ncbi.nlm.nih.gov/articles/PMC5828430
+- Trommelen et al. 2023, Cell Reports Medicine – réponse à 100 g de protéines : https://pmc.ncbi.nlm.nih.gov/articles/PMC10772463/
+
+### L19 – Besoin de sommeil et rattrapage de la dette
+
+**Ce que dit la recherche**
+- Après 5 nuits limitées à 4 heures, une seule nuit de rattrapage, même de 10 heures au lit, ne suffit pas à retrouver la vigilance et l'énergie de départ : il faut une nuit plus longue ou plusieurs nuits (Banks et al. 2010, 159 adultes).
+- Chez 15 jeunes hommes autorisés à dormir 12 heures par nuit pendant 9 jours, le sommeil habituel était environ 1 heure plus court que leur besoin estimé ; il a fallu environ 4 jours pour rattraper cette heure de dette. Le besoin varie d'une personne à l'autre (Kitamura et al. 2016).
+- Dormir plus le week-end après une semaine de nuits courtes n'empêche pas les effets sur le métabolisme et décale l'horloge interne (Depner et al. 2019).
+- La dette s'accumule sans qu'on la ressente pleinement (fiche L8).
+
+**Délai** : plusieurs jours pour rembourser une dette.
+
+**Niveau de preuve** : moyen pour « la dette se rembourse lentement, pas en une nuit ni en un week-end » ; faible pour un plan chiffré de remboursement et pour estimer le besoin d'une personne à partir de ses nuits habituelles.
+
+**Valeur de départ pour Aube**
+- Besoin : 7 h 30 par défaut, réglable dans Réglages (pas d'estimation automatique, trop incertaine).
+- Dette : somme sur 7 nuits de (besoin − durée dormie), une nuit plus longue remboursant d'autant, jamais sous 0 ; au moins 5 nuits mesurées.
+- Rattrapage : un quart de la dette par soir, au plus 30 minutes (choix pratique : étaler sur plusieurs jours, sans grand décalage de l'heure du coucher).
+- Heure de coucher conseillée jamais plus d'une heure avant le coucher habituel (fiche L7 : régularité).
+
+**Conséquences pour Aube** : la dette est affichée en heures et minutes, sans dramatiser ; l'action porte sur l'heure du coucher de ce soir, pas sur une grasse matinée ; aucune alerte nouvelle.
+
+**Références**
+- Banks et al. 2010, Sleep – une nuit de rattrapage après une restriction : https://pmc.ncbi.nlm.nih.gov/articles/PMC2910531
+- Kitamura et al. 2016, Scientific Reports – besoin de sommeil et dette : https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5075948/
+- Depner et al. 2019, Current Biology – rattrapage du week-end : https://pubmed.ncbi.nlm.nih.gov/30827911/
+
 ---
 
 ## 4. Valeurs pour settings.ts
@@ -499,6 +578,25 @@ Noms proposés ; Claude Code les adapte aux conventions du fichier. Les effets s
 | `effortTarget.midScoreFactor` | 0,6 à 1,0 | — | × charge chronique par jour (score 40 à 69) | L17 |
 | `effortTarget.lowScoreFactorMax` | 0,5 | — | × charge chronique par jour (score < 40) | L17 |
 | `effortTarget.maxRatio` | 1,3 | — | ratio aigu / chronique (= `load.balancedMax`) | L17 |
+| `evidence.protein.perMealGPerKg` | 0,4 | — | g/kg par repas | L18 |
+| `evidence.protein.mealsReference` | 3 | — | repas protéinés par jour | L18 |
+| `nutrition.mealGapMinutes` | 45 | — | min entre deux repas regroupés | L18 |
+| `sleepPrep.needMinutesDefault` | 450 (réglable de 360 à 600) | — | min | L19 |
+| `sleepPrep.debtNights` / `debtMinNights` | 7 / 5 | — | nuits | L8, L19 |
+| `sleepPrep.wakeNights` / `wakeMinNights` | 14 / 5 | — | nuits du même type | L6 |
+| `sleepPrep.freeWeekdays` | samedi, dimanche | — | jours | L6 |
+| `sleepPrep.latencyMinutes` | 15 | — | min pour s'endormir | L19 |
+| `sleepPrep.paybackShare` / `maxPaybackMinutes` | 0,25 / 30 | — | part de la dette / min par soir | L19 |
+| `sleepPrep.maxAdvanceMinutes` | 60 | — | min avant le coucher habituel | L7 |
+| `sleepPrep.reminderMinutesBefore` | 30 | — | min avant l'heure conseillée | L19 |
+| `evidence.screen.minDays` | 20 | — | soirs avec une valeur | L9 |
+| `bodyComp.fatSmoothingDays` / `fatMinEntries` | 14 / 4 | — | jours / saisies | M3 |
+| `bodyComp.fatMinChangePoints` | 1 | — | point de % | M3 |
+| `bodyComp.zeppWeighInMaxMinutesAfterWake` | 120 | — | min après le réveil | M3 |
+| `bodyComp.waistIntervalDays` / `waistMinChangeCm` | 30 / 1 | — | jours / cm | M4 |
+| `daylight.defaultCity` | Paris (48,9 ; 2,4) | — | degrés | L13 |
+| `daylight.zenithDeg` | 90,833 | — | degrés | L13 |
+| `evidence.daylength.minDays` / `minRangeHours` | 120 / 3 | — | jours / heures | L13 |
 
 ## 5. Garde-fous de plausibilité
 
@@ -511,6 +609,7 @@ Noms proposés ; Claude Code les adapte aux conventions du fichier. Les effets s
 | Charge → VFC à court terme | baisse | idem ; vérifier la fiabilité de la charge |
 | Séance modérée le soir → sommeil | nul | pas de garde-fou : mes données décident |
 | Régularité, durée du jour, protéines de jour en jour | incertain | pas de garde-fou : mes données décident |
+| Écran du soir → heure du coucher | coucher plus tardif | pas de garde-fou (preuve moyenne, surtout entre personnes) : mes données décident |
 
 ## 6. Hors de ce référentiel
 

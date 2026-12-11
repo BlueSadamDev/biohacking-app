@@ -729,6 +729,131 @@ fictives). Elle remplace les pistes « Expériences personnelles » et « cible 
 - Carte « Cible d’effort du jour » : charge habituelle par jour, score et coefficients, plafond,
   cible et charge déjà faite ; ou la raison de l'absence de cible.
 
+## Écrans du lot 6
+
+Maquettes : rangée « Lot 6 · Nutrition, nuit, corps et lumière » du canevas de maquettes (valeurs
+fictives). Règles de calcul : F12 du cahier des charges.
+
+### Accueil : carte « Ta nuit » (étape 1)
+- Carte `surface` sous la carte « Cible d’effort du jour » (ou sous l'anneau). Libellé « Ta nuit »
+  (12/500, MAJUSCULES, `textMuted`) et « 7 dernières nuits » à droite (12, `textSoft`).
+- Constat : « Couche-toi vers *22 h 50* ce soir. » (heure en Space Grotesk 600). Puis, en `textSoft`
+  13 : la dette et la raison (« Il te manque 2 h 10 de sommeil sur tes 7 dernières nuits. Demain, tu
+  te lèves vers 7 h 05 : ce coucher te donne tes 7 h 30 visées et 30 min de rattrapage. »).
+- Barres des 7 nuits (hauteur 64 px, une colonne par nuit, initiales du jour en 11 `textMuted`) :
+  durée dormie en `#5C6B7E`, en `info` quand elle atteint le sommeil visé ; le sommeil visé en
+  ligne pointillée `#7DB8FF`, légende « Pointillés : 7 h 30 visées. ». Pas de couleur d'état
+  (vert, ambre, corail) : la dette n'est pas un verdict.
+- Dernière ligne : « Rappel à 22 h 20. » (12, `textMuted`), seulement si le rappel du coucher est
+  actif et part ce soir.
+- Variantes :
+  - dette nulle : « Ta dette de sommeil est *rattrapée*. » + « Demain, tu te lèves vers 7 h 05.
+    Couche-toi vers 23 h 20 pour garder tes 7 h 30 visées. » ;
+  - pas d'heure de lever connue : « Pas d’heure conseillée ce soir : il faut *5 nuits* de semaine
+    pour connaître ton heure de lever. » + « 3 nuits de semaine sur les 14 derniers jours. Porte le
+    bracelet la nuit. » (barres absentes) ;
+  - dette non calculable (moins de 5 nuits sur 7) : « Pas de dette calculable : il manque des nuits
+    cette semaine. », l'heure conseillée reste affichée si elle est connue, sans part de rattrapage ;
+  - heure conseillée limitée (plus d'1 h avant le coucher habituel) : la raison ajoute « Plus tôt,
+    ton coucher deviendrait irrégulier : rattrape le reste les soirs suivants. » ;
+  - période (F7) : dette et heure conseillée affichées, anneau gris, aucun rappel.
+- Jamais de pourcentage ni de vocabulaire médical ; « dette » et « rattrapage » toujours en heures
+  et minutes.
+
+### Accueil : lumière du jour (étape 4)
+- Ligne sans carte sous la carte « Ta nuit » : icône d'horizon (trait, `textSoft`) et « Le soleil se
+  lève à 8 h 42 et se couche à 16 h 55 : *8 h 13* de jour, 1 min de moins qu’hier. » (13,
+  `textSoft`, durée en Space Grotesk 600, `text`). Variation à 0 : « autant qu’hier ». Aucun conseil.
+
+### Récap du matin (étapes 1 et 3)
+- Après la ligne de la cible d'effort : « Ce soir : couche-toi vers 22 h 50 (dette de 2 h 10). »,
+  seulement quand il y a une heure conseillée ; sans dette : « Ce soir : couche-toi vers 23 h 20. ».
+- Tour de taille, quand la dernière mesure date de plus de 30 jours (ou n'existe pas) : « Pense à
+  mesurer ton tour de taille ce mois-ci. ». Pas de notification en plus.
+
+### Rappel du coucher (étape 1)
+- Notification à part (identifiant propre) : titre « Bientôt l’heure de dormir », texte « Couche-toi
+  vers 22 h 50 pour rattraper ta dette de sommeil. » (sans dette : « … pour garder tes 7 h 30. »).
+  Ouvre l'accueil.
+- *À trancher avant l'étape 1* : avec les heures de silence par défaut (22 h à 7 h), le rappel de la
+  maquette (22 h 20) ne partirait pas (voir F12).
+
+### Nutrition : repas protéinés (étape 2)
+- Écran de détail Nutrition, sous la carte des protéines du jour (inchangée). Carte `surface`,
+  libellé « Repas protéinés ».
+- Constat : « Hier, *2 repas sur 4* t’ont apporté assez de protéines. ». Puis en `textSoft` 13 :
+  « Un repas compte à partir de 31 g (0,4 g par kg de ton poids). Repère : 3 repas par jour. Sur 7
+  jours : 2,3 repas par jour en moyenne. ».
+- Une ligne par repas d'hier (grille : heure en 13 `textSoft`, barre de 10 px, grammes en Space
+  Grotesk 600 à droite) : barre `info` à partir du seuil, `#5C6B7E` en dessous, seuil en trait
+  pointillé `#7DB8FF` ; échelle de 0 au plus grand de 50 g et du plus gros repas. Légende 11
+  `textMuted` : « Pointillés : 31 g. Repas regroupés quand ils sont écrits à moins de 45 min
+  d’écart. ».
+- Action : « Ajoute environ *20 g de protéines à ton premier repas*. » (le repas le plus pauvre :
+  « premier repas », « dernier repas » ou « repas de 16 h »). Rien quand le repère est atteint :
+  « Tes protéines sont *bien réparties*. ».
+- Dernière ligne, toujours : « Un repère, pas un verdict : c’est surtout ton total du jour qui
+  compte. » (12, `textMuted`). Pas de couleur d'état.
+- Sans poids des 7 derniers jours : « Indique ton poids pour *calculer tes repas protéinés*. » +
+  « Aucune pesée ces 7 derniers jours : le seuil d’un repas dépend de ton poids. ». Sans repas
+  hier : « Aucun repas reçu de Suivi macro hier. ».
+
+### Journal du matin : pesée (étape 3)
+- La carte du poids devient « Pesée » : deux champs côte à côte, « Poids (kg) » et « Masse grasse
+  (%) » (facultatif, texte d'aide « facultatif »), 48 px, chiffres en Space Grotesk 600.
+- Sous les champs : « Pèse-toi *au réveil, à jeun*, avant de boire et de t’entraîner. » (13,
+  `textSoft`) et « La masse grasse d’une balance est une estimation : seule sa tendance sur 2
+  semaines compte. » (12, `textMuted`). Masse grasse acceptée de 3 à 60 %.
+
+### Tendances : composition corporelle (étape 3)
+- La carte Composition du lot 3 garde sa phrase de règle et ajoute trois lignes séparées par un
+  filet `border` :
+  - « Poids » : valeur lissée sur 7 jours et variation sur 4 semaines, courbe `info` ; légende
+    « Moyenne sur 7 jours. 9 pesées sur 14 jours, 2 écartées (prises après le premier repas). »
+    (la mention des pesées écartées seulement s'il y en a) ;
+  - « Masse grasse » suivi de « estimation » (11, `textMuted`) : « environ 17 % · stable »
+    (arrondi à l'unité), courbe pointillée `#5C6B7E` ; légende « Moyenne sur 14 jours. Un écart de
+    moins d’1 point ne compte pas. » ; sans assez de saisies : « Pas assez de mesures : 2 sur 4 en
+    14 jours. » ;
+  - « Tour de taille » : dernière mesure et sa date, un point `info` par mois relié par un trait
+    `border`, mois en 11 `textMuted` ; bouton secondaire « Mesurer mon tour de taille ».
+- Constat ajouté en tête seulement quand la masse grasse ou le tour de taille change au-delà de son
+  seuil sur 4 semaines : « Ton tour de taille a baissé de *2 cm* en un mois. ». Jamais « muscle » ou
+  « gras » conclu d'une seule mesure.
+- Feuille « Tour de taille » (bas d'écran) : champ « Tour de taille (cm) » (40 à 200), protocole
+  « Mesure *au niveau du nombril*, debout, en fin d’expiration normale, le matin à jeun. Ruban à
+  plat, sans serrer. », « Une fois par mois suffit : toujours au même endroit, de la même façon. »,
+  bouton principal « Enregistrer ». Une mesure par jour au plus (la dernière remplace).
+
+### Tendances : « Ce que tes données montrent » (étape 4)
+- Nouvelle carte « Écran du soir et coucher », au style des cartes du lot 5c : « Chaque heure
+  d’écran après 21 h décale ton coucher de *15 min*. », fourchette et certitude, action « *Pose ton
+  téléphone plus tôt* les soirs où tu veux te coucher tôt. », « Pourquoi ? ».
+- « Durée du jour et sommeil » : dans la ligne « En préparation » tant que le minimum n'est pas
+  atteint (« durée du jour et sommeil, 41 jours sur 120 ») ; ensuite même carte : « Chaque heure de
+  jour en plus change ta nuit de *N min*. » et l'action « Rien à changer : c’est l’effet de la
+  saison. » quand l'effet est faible.
+
+### Réglages (étapes 1, 4)
+- Mes cibles : ligne « Sommeil visé » (7 h 30, sélecteur par quarts d'heure de 6 h à 10 h) et aide
+  « Sert à calculer ta dette de sommeil et ton heure de coucher conseillée. ».
+- Nouveau groupe « Lumière du jour » : ligne « Ville » (liste courte, Paris par défaut, chevron),
+  aide « Sert seulement à calculer le lever et le coucher du soleil. Elle reste sur ton
+  téléphone. ».
+- Notifications : interrupteur « Rappel du coucher » (actif par défaut), aide « 30 min avant ton
+  heure de coucher conseillée (ce soir à 22 h 20). » ; sans heure conseillée : « Pas d’heure
+  conseillée ce soir. ».
+
+### Contrôle des données (étapes 1 à 4)
+- Cartes en texte nu, sans relief :
+  - « Nuit » : sommeil visé, nuits mesurées, calcul de la dette nuit par nuit, heure de lever
+    prévue (type de jour, nombre de nuits), coucher habituel, rattrapage, heure conseillée ;
+  - « Repas » : enregistrements Suivi macro d'hier et repas regroupés, poids moyen et seuil d'un
+    repas protéiné ;
+  - « Pesées (14 jours) » : saisies du journal, pesées Zepp gardées et écartées avec le motif,
+    saisies de masse grasse ;
+  - « Soleil » : ville et coordonnées, lever, coucher et durée du jour calculés.
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.
@@ -776,6 +901,11 @@ action. Français, tutoiement.
 | Test sur soi avec jours tirés au sort (lot 5e) | expérience | essai, test, protocole |
 | Ce que l'app demande de faire un jour d'expérience | consigne (« consigne du jour », « consigne suivie ») | instruction, règle |
 | Fourchette de charge proposée pour la journée (lot 5e) | cible d'effort (un repère) | objectif, quota, strain |
+| Somme sur 7 nuits de ce qui manque au sommeil visé (lot 6) | dette de sommeil (en heures et minutes) | déficit, retard, manque |
+| Heure de coucher calculée pour ce soir (lot 6) | heure de coucher conseillée | heure idéale, objectif |
+| Durée de sommeil réglée dans Mes cibles (lot 6) | sommeil visé | besoin, objectif de sommeil |
+| Repas d'au moins 0,4 g de protéines par kg (lot 6) | repas protéiné | repas complet, bon repas |
+| % de masse grasse d'une balance (lot 6) | masse grasse (estimation) | taux de gras, body fat |
 
 ### Relief
 - Trois étages par carte : le constat en style « constat » (15–16 px),

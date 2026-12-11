@@ -775,8 +775,7 @@ fictives). Règles de calcul : F12 du cahier des charges.
 - Notification à part (identifiant propre) : titre « Bientôt l’heure de dormir », texte « Couche-toi
   vers 22 h 50 pour rattraper ta dette de sommeil. » (sans dette : « … pour garder tes 7 h 30. »).
   Ouvre l'accueil.
-- *À trancher avant l'étape 1* : avec les heures de silence par défaut (22 h à 7 h), le rappel de la
-  maquette (22 h 20) ne partirait pas (voir F12).
+- Seule notification permise pendant les heures de silence (décision du 11 décembre 2026, F12).
 
 ### Nutrition : repas protéinés (étape 2)
 - Écran de détail Nutrition, sous la carte des protéines du jour (inchangée). Carte `surface`,
@@ -841,7 +840,7 @@ fictives). Règles de calcul : F12 du cahier des charges.
   aide « Sert seulement à calculer le lever et le coucher du soleil. Elle reste sur ton
   téléphone. ».
 - Notifications : interrupteur « Rappel du coucher » (actif par défaut), aide « 30 min avant ton
-  heure de coucher conseillée (ce soir à 22 h 20). » ; sans heure conseillée : « Pas d’heure
+  heure de coucher conseillée (ce soir à 22 h 20), même pendant les heures de silence. » ; sans heure conseillée : « Pas d’heure
   conseillée ce soir. ».
 
 ### Contrôle des données (étapes 1 à 4)

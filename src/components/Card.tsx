@@ -4,6 +4,7 @@ import { StyleSheet, View, type ViewProps } from 'react-native';
 
 import { AppText } from './AppText';
 import { colors, fonts, radius, tint } from './theme';
+import { SYNC } from '@/domain/texts/common';
 
 export function Card({ style, ...props }: ViewProps) {
   return <View {...props} style={[styles.card, style]} />;
@@ -22,6 +23,11 @@ export function Pill({ text, color }: { text: string; color?: string }) {
   );
 }
 
+/** Chiffres pas encore à jour (synchro en cours) : petite mention à côté du titre d'une carte. */
+export function UpdatingNote() {
+  return <AppText style={styles.updating}>{SYNC.cardUpdating}</AppText>;
+}
+
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: 16 },
   pill: {
@@ -31,4 +37,5 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   pillText: { fontFamily: fonts.body600, fontSize: 14 },
+  updating: { fontFamily: fonts.body500, fontSize: 12, color: colors.textMuted },
 });

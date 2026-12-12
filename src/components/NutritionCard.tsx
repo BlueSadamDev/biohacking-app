@@ -10,7 +10,7 @@ import { SETTINGS } from '@/domain/settings';
 import { NUTRITION } from '@/domain/texts/today';
 
 import { AppText } from './AppText';
-import { Card } from './Card';
+import { Card, UpdatingNote } from './Card';
 import { RichText } from './RichText';
 import { colors, fonts } from './theme';
 
@@ -63,7 +63,8 @@ function ProgressRow({
   );
 }
 
-export function NutritionCard({ view }: { view: NutritionDayView | null }) {
+/** `updating` : synchro en cours, les repas peuvent encore changer. */
+export function NutritionCard({ view, updating }: { view: NutritionDayView | null; updating?: boolean }) {
   const router = useRouter();
   if (!view) return null;
   const day = view.day;
@@ -75,7 +76,7 @@ export function NutritionCard({ view }: { view: NutritionDayView | null }) {
         <AppText variant="label" style={styles.flex}>
           {NUTRITION.title}
         </AppText>
-        <AppText variant="small">{NUTRITION.source}</AppText>
+        {updating ? <UpdatingNote /> : <AppText variant="small">{NUTRITION.source}</AppText>}
       </View>
 
       {day === null ? (

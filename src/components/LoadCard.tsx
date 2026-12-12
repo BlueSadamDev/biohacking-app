@@ -11,7 +11,7 @@ import { LOAD, loadDetail, loadGaugeLabel, loadSentence } from '@/domain/texts/t
 
 import { AppText } from './AppText';
 import { SecondaryButton } from './Buttons';
-import { Card, Pill } from './Card';
+import { Card, Pill, UpdatingNote } from './Card';
 import { Gauge } from './Controls';
 import { RichText } from './RichText';
 import { colors } from './theme';
@@ -32,7 +32,8 @@ export function statusView(status: LoadStatus): { text: string; color: string } 
   }
 }
 
-export function LoadCard({ load }: { load: LoadSummary | null }) {
+/** `updating` : synchro en cours, les chiffres peuvent encore changer. */
+export function LoadCard({ load, updating }: { load: LoadSummary | null; updating?: boolean }) {
   const router = useRouter();
   if (!load) return null;
 
@@ -93,6 +94,7 @@ export function LoadCard({ load }: { load: LoadSummary | null }) {
         <AppText variant="label" style={styles.flex}>
           {LOAD.title}
         </AppText>
+        {updating && <UpdatingNote />}
         {pill && <Pill text={pill.text} color={pill.color} />}
       </View>
       {body}

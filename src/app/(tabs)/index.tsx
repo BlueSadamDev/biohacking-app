@@ -191,7 +191,7 @@ export default function HomeScreen() {
           )}
 
           {/* Cible d'effort du jour (lot 5e) : repère de prudence, recalculé à chaque relecture. */}
-          <EffortTargetCard target={effortTarget} />
+          <EffortTargetCard target={effortTarget} updating={syncing} />
 
           {/* Alerte du jour : seulement s'il y en a une, jamais pendant la calibration ni pendant une période. */}
           {!period && alerts?.today && recap?.calibration.done && (
@@ -224,9 +224,9 @@ export default function HomeScreen() {
             })}
           </View>
 
-          <LoadCard load={load} />
+          <LoadCard load={load} updating={syncing} />
 
-          <NutritionCard view={nutrition} />
+          <NutritionCard view={nutrition} updating={syncing} />
         </>
       )}
 

@@ -3,7 +3,7 @@
 // pointillés) et, toujours, la phrase de prudence. Sans cible : la raison en une phrase, avec l'action.
 
 import { useRouter } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { EffortTarget } from '@/domain/effortTarget';
 import { SETTINGS } from '@/domain/settings';
@@ -17,12 +17,13 @@ import { LOAD } from '@/domain/texts/today';
 
 import { AppText } from './AppText';
 import { SecondaryButton } from './Buttons';
-import { Card } from './Card';
+import { Card, UpdatingNote } from './Card';
 import { Gauge } from './Controls';
 import { RichText } from './RichText';
 import { colors } from './theme';
 
-export function EffortTargetCard({ target }: { target: EffortTarget | null }) {
+/** `updating` : synchro en cours, la charge du jour peut encore changer. */
+export function EffortTargetCard({ target, updating }: { target: EffortTarget | null; updating?: boolean }) {
   const router = useRouter();
   if (!target) return null;
 
@@ -76,7 +77,12 @@ export function EffortTargetCard({ target }: { target: EffortTarget | null }) {
 
   return (
     <Card style={styles.card}>
-      <AppText variant="label">{EFFORT_TARGET.title}</AppText>
+      <View style={styles.head}>
+        <AppText variant="label" style={styles.flex}>
+          {EFFORT_TARGET.title}
+        </AppText>
+        {updating && <UpdatingNote />}
+      </View>
       {body}
       <AppText variant="small" style={styles.prudence}>
         {EFFORT_TARGET.prudence}
@@ -87,6 +93,8 @@ export function EffortTargetCard({ target }: { target: EffortTarget | null }) {
 
 const styles = StyleSheet.create({
   card: { gap: 10 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flex: { flex: 1 },
   soft: { color: colors.textSoft },
   prudence: { fontSize: 12, color: colors.textMuted },
 });

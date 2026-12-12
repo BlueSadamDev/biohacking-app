@@ -391,7 +391,10 @@ Ces points remplacent les descriptions plus anciennes ci-dessus. Les règles d'�
   28 derniers jours n'ont pas de fréquence cardiaque : ta charge serait faussée. » et bouton
   secondaire « Voir les activités » (ouvre « Contrôle des données », carte « Charge : activités des
   28 derniers jours »). Carte Sport : « Non fiable ». Charges estimées (lot 5b) : une ligne de plus
-  dans le détail en petit (« Dont 2 activités sans fréquence cardiaque, à la charge estimée. »).
+  dans le détail en petit (« 2 activités sans fréquence cardiaque : charge estimée d'après leur
+  durée. »). Détail réécrit en décembre 2026, une phrase courte par ligne : « Sur les 7 derniers
+  jours : 1 séance. » / « Charge de 32 par jour, contre 45 d'habitude. » / activités estimées /
+  « 1 séance sans assez de fréquence cardiaque : pas comptée dans la charge. »
 - Erreur de lecture : message simple (« Tire l'écran vers le bas pour réessayer »), jamais le
   détail technique.
 
@@ -410,6 +413,8 @@ Carte de l'historique : titre (15/600), constat (15/400, chiffre en relief), pou
 - Carte « Bilan de la semaine » : « Ce qui a marché : … » et « Ce qui coince : … » en phrases
   (propositions reliées par « et »). Le bilan écrit par l'app quand le modèle n'a pas pu formuler de
   conseil sûr se lit comme les autres (« … En revanche, … ») : plus de mention « Rédigé par l'app ».
+  Un point déjà dit mot pour mot par la synthèse n'est pas répété dans « Ce qui a marché » ou « Ce
+  qui coince » (décembre 2026) ; une ligne vide de ce fait n'est pas affichée.
 - Modèle du coach : « Le coach est *prêt*. » (style « constat ») au-dessus du groupe « Modèle
   installé », à la place de la ligne « État · Installé · prêt ».
 
@@ -564,8 +569,9 @@ Maquettes : rangée « Lot 5c · Insights » du canevas de maquettes (valeurs fi
     à partir du résumé « Ce que dit la recherche » de la fiche (`src/domain/coachResearch.ts`, sans chiffre).
 - Résultat inattendu : à la place de l'action, la mention « Contraire à ce que dit la recherche :
   à confirmer. » sur fond `mid` à 14 %, texte `mid`, rayon 10.
-- Analyses en attente : une seule ligne en 13 `textMuted` sous les cartes (« En préparation :
-  calories de maintien, 4 pesées sur 8 · … »). Une analyse sans aucun jour concerné le dit
+- Analyses en attente : sous les cartes, titre « En préparation » (style label), puis une ligne par
+  analyse en 13 `textMuted` (« · Calories de maintien, 4 pesées sur 8 ») ; une liste plutôt qu'un
+  paragraphe depuis décembre 2026. Une analyse sans aucun jour concerné le dit
   (« séance intense tardive : aucun soir concerné »).
 - **État vide** (aucune carte) : « Pas encore de résultat assez sûr. » suivi de la ligne « En
   préparation ».

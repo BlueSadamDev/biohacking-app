@@ -4,6 +4,7 @@ import type { CoachModel } from './coachRun';
 import {
   fallbackWeekly,
   isReviewDue,
+  itemsNotInSynthesis,
   parseWeeklyAnswer,
   runWeeklyReview,
   weeklyFacts,
@@ -162,5 +163,20 @@ describe('bilan de la semaine', () => {
     expect(review.source).toBe('app');
     expect(review.synthesis).toContain('En revanche');
     expect(review.actions).toHaveLength(2);
+  });
+});
+
+describe('itemsNotInSynthesis', () => {
+  it('bilan écrit par l’app : les points déjà dits par la synthèse ne sont pas répétés', () => {
+    const worked = [{ section: 'nutrition', text: 'tes protéines atteignent le plus souvent ta cible', action: '' }];
+    const stuck = [{ section: 'sleep', text: 'ton sommeil reste sous la durée visée', action: 'Couche-toi plus tôt.' }];
+    const { synthesis } = fallbackWeekly(worked, stuck);
+    expect(itemsNotInSynthesis(['tes protéines atteignent le plus souvent ta cible'], synthesis)).toEqual([]);
+    expect(itemsNotInSynthesis(['ton sommeil reste sous la durée visée'], synthesis)).toEqual([]);
+  });
+
+  it('garde un point que la synthèse ne dit pas (période, ou bilan du modèle)', () => {
+    const synthesis = 'Belle régularité cette semaine. En revanche, le sommeil manque.';
+    expect(itemsNotInSynthesis(['tu étais en voyage 3 jours', 'le sommeil manque'], synthesis)).toEqual(['tu étais en voyage 3 jours']);
   });
 });

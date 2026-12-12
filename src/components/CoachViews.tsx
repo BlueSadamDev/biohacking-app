@@ -10,7 +10,7 @@ import type { CoachTask } from '@/domain/coachPrompt';
 import type { CoachOutcome } from '@/domain/coachRun';
 import { COACH } from '@/domain/texts/coach';
 import { joinList } from '@/domain/texts/common';
-import type { WeeklyReview } from '@/domain/weeklyReview';
+import { itemsNotInSynthesis, type WeeklyReview } from '@/domain/weeklyReview';
 
 import { AppText } from './AppText';
 import { SecondaryButton } from './Buttons';
@@ -237,6 +237,8 @@ export function WeeklyReviewCard({ review, newData = false }: { review: WeeklyRe
   const written = new Date(review.createdMs);
   const day = written.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const time = `${String(written.getHours()).padStart(2, '0')}:${String(written.getMinutes()).padStart(2, '0')}`;
+  const worked = itemsNotInSynthesis(review.worked, review.synthesis);
+  const stuck = itemsNotInSynthesis(review.stuck, review.synthesis);
   return (
     <View style={styles.card}>
       <View style={styles.head}>
@@ -251,8 +253,9 @@ export function WeeklyReviewCard({ review, newData = false }: { review: WeeklyRe
       </AppText>
       {newData && <AppText style={styles.newData}>{COACH.newData}</AppText>}
       <AppText style={styles.synthesis}>{review.synthesis}</AppText>
-      {review.worked.length > 0 && <Line label="Ce qui a marché" color={colors.good} text={`${joinList(review.worked)}.`} />}
-      {review.stuck.length > 0 && <Line label="Ce qui coince" color={colors.mid} text={`${joinList(review.stuck)}.`} />}
+      {/* Points déjà dits par la synthèse : pas répétés en dessous. */}
+      {worked.length > 0 && <Line label="Ce qui a marché" color={colors.good} text={`${joinList(worked)}.`} />}
+      {stuck.length > 0 && <Line label="Ce qui coince" color={colors.mid} text={`${joinList(stuck)}.`} />}
       <View style={styles.separator} />
       <AppText variant="small">
         {review.actions.length > 1 ? `Tes ${review.actions.length} actions pour la semaine` : 'Ton action pour la semaine'}

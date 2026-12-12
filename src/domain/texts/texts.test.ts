@@ -127,9 +127,11 @@ describe('carte de charge en mots', () => {
 
   it('vrais pluriels dans le détail', () => {
     expect(loadDetail(1, 80, 70, 1)).toBe(
-      '1 séance ces 7 derniers jours · charge de 80 par jour, contre 70 d’habitude.\n1 séance sans fréquence cardiaque suffisante, non comptée.',
+      'Sur les 7 derniers jours : 1 séance.\nCharge de 80 par jour, contre 70 d’habitude.\n1 séance sans assez de fréquence cardiaque : pas comptée dans la charge.',
     );
-    expect(loadDetail(3, 80, 70, 2)).toContain('2 séances sans fréquence cardiaque suffisante, non comptées.');
-    expect(loadDetail(3, 80, 70, 0, 2)).toContain('Dont 2 activités sans fréquence cardiaque, à la charge estimée.');
+    expect(loadDetail(3, 80, 70, 2)).toContain('2 séances sans assez de fréquence cardiaque : pas comptées dans la charge.');
+    expect(loadDetail(3, 80, 70, 0, 2)).toContain('2 activités sans fréquence cardiaque : charge estimée d’après leur durée.');
+    expect(loadDetail(3, 80, 70, 0, 1)).toContain('1 activité sans fréquence cardiaque : charge estimée d’après sa durée.');
+    expect(loadDetail(0, 20, 40, 0)).toContain('Sur les 7 derniers jours : aucune séance.');
   });
 });

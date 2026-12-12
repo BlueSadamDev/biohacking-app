@@ -208,6 +208,10 @@ carte « Cette semaine » (séances faites / cible, temps d'activité, charge
 en Space Grotesk 28/600, tendance en kg/semaine, courbe du poids lissé
 avec la cible en pointillé, puis une phrase d'interprétation) → carte
 suggestion → bouton « Saisir ma séance de musculation » → navigation.
+Chargement (décembre 2026) : à la première ouverture, petit indicateur +
+« Chargement de tes séances… » (`textMuted`) à la place des cartes ; ensuite,
+tant que l'app reste ouverte, les dernières cartes s'affichent tout de suite
+et sont remplacées par la relecture.
 
 ### Saisie de séance de musculation
 Retour + titre « Ta séance » + « Meilleure série de chaque exercice ».

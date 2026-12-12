@@ -355,6 +355,10 @@ passé.
 - échec (après un nouvel essai automatique) : le bouton redevient
   « Enregistrer » et « Pas enregistré. *Réessaie dans un instant.* »
   s'affiche au-dessus, en `low`.
+- échelles de 1 à 5 (énergie, courbatures, humeur) : sous les 5 boutons,
+  ce que veulent dire les extrémités, en 12 px `textMuted` (« 1 · Très
+  basse » à gauche, « Excellente · 5 » à droite ; courbatures : « Aucune »,
+  « Très fortes », plus le rappel « Attention, ici c'est l'inverse »).
 
 ### Gérer la liste des comportements
 Liste en lignes de réglage : nom, interrupteur « Affiché », possibilité de

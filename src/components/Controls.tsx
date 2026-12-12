@@ -70,12 +70,15 @@ export function RatingSelector({
   value,
   onChange,
   label,
+  ends,
 }: {
   value: number | null;
   onChange: (v: number | null) => void;
   label: string;
+  /** Sens de l'échelle écrit sous les boutons : ce que veulent dire 1 et 5. */
+  ends?: { low: string; high: string };
 }) {
-  return (
+  const row = (
     <View style={styles.ratingRow} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {[1, 2, 3, 4, 5].map((n) => {
         const selected = value === n;
@@ -91,6 +94,16 @@ export function RatingSelector({
           </Pressable>
         );
       })}
+    </View>
+  );
+  if (!ends) return row;
+  return (
+    <View style={styles.ratingBlock}>
+      {row}
+      <View style={styles.ratingEnds}>
+        <AppText style={styles.ratingEnd}>{`1 · ${ends.low}`}</AppText>
+        <AppText style={[styles.ratingEnd, styles.ratingEndHigh]}>{`${ends.high} · 5`}</AppText>
+      </View>
     </View>
   );
 }
@@ -187,6 +200,10 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   ratingRow: { flexDirection: 'row', gap: 8 },
+  ratingBlock: { gap: 6 },
+  ratingEnds: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  ratingEnd: { flex: 1, fontFamily: fonts.body500, fontSize: 12, color: colors.textMuted },
+  ratingEndHigh: { textAlign: 'right' },
   effort: { gap: 8 },
   effortLabel: { color: colors.textSoft },
   rating: { flex: 1, height: TOUCH, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },

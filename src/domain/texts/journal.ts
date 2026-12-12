@@ -28,11 +28,18 @@ export const JOURNAL = {
   noteA11y: 'Note libre',
   save: 'Enregistrer',
   saved: 'Enregistré ✓',
-  /** Échelles 1 à 5 : le sens des valeurs enregistrées ne change pas. */
+  /**
+   * Échelles 1 à 5 : le sens des valeurs enregistrées ne change pas. `ends` : ce que veulent dire 1 et 5,
+   * écrit sous les boutons ; `hint` (facultatif) : rappel en plus, pour l'échelle qui va dans l'autre sens.
+   */
   feelings: {
-    energy: { label: 'Énergie', hint: 'De 1 (très basse) à 5 (excellente).' },
-    soreness: { label: 'Courbatures', hint: 'De 1 (aucune) à 5 (très fortes) : plus la note est haute, plus tu as mal.' },
-    mood: { label: 'Humeur', hint: 'De 1 (mauvaise) à 5 (excellente).' },
+    energy: { label: 'Énergie', ends: { low: 'Très basse', high: 'Excellente' }, hint: '' },
+    soreness: {
+      label: 'Courbatures',
+      ends: { low: 'Aucune', high: 'Très fortes' },
+      hint: 'Attention, ici c’est l’inverse : plus la note est haute, plus tu as mal.',
+    },
+    mood: { label: 'Humeur', ends: { low: 'Mauvaise', high: 'Excellente' }, hint: '' },
   },
 } as const;
 

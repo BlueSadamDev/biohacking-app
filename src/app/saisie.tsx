@@ -42,7 +42,7 @@ import { loadJournal, saveJournal } from '@/sources/manualEntry';
 
 type Ratings = { energy: number | null; soreness: number | null; mood: number | null };
 
-const FEELINGS: { key: keyof Ratings; label: string; hint: string }[] = [
+const FEELINGS: { key: keyof Ratings; label: string; ends: { low: string; high: string }; hint: string }[] = [
   { key: 'energy', ...JOURNAL.feelings.energy },
   { key: 'soreness', ...JOURNAL.feelings.soreness },
   { key: 'mood', ...JOURNAL.feelings.mood },
@@ -342,9 +342,10 @@ export default function JournalScreen() {
             <RatingSelector
               label={f.label}
               value={ratings[f.key]}
+              ends={f.ends}
               onChange={edit((v: number | null) => setRatings((r) => ({ ...r, [f.key]: v })))}
             />
-            <AppText variant="small">{f.hint}</AppText>
+            {f.hint ? <AppText variant="small">{f.hint}</AppText> : null}
           </View>
         ))}
 

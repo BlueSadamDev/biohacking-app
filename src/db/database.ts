@@ -473,6 +473,19 @@ export function runExclusive<T>(task: () => Promise<T>, priority: WritePriority 
   });
 }
 
+/**
+ * Saisie à enregistrer : en cas d'échec passager (base occupée…), un seul nouvel essai après
+ * `delayMs`. Si le second essai échoue aussi, son erreur est renvoyée.
+ */
+export async function retryOnce<T>(task: () => Promise<T>, delayMs: number): Promise<T> {
+  try {
+    return await task();
+  } catch {
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    return task();
+  }
+}
+
 /** Écritures groupées en une transaction, à leur tour dans la file d'attente. */
 export async function writeTransaction(
   task: (tx: SQLite.SQLiteDatabase) => Promise<void>,

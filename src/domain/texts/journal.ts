@@ -8,6 +8,7 @@ export const JOURNAL = {
   eveToday: 'Hier, tu as…',
   eveOther: (day: string) => `Le ${day}, tu as…`,
   manageList: 'Gérer la liste',
+  loading: 'Chargement de ton journal…',
   noBehavior: 'Aucun comportement affiché : ajoute-en depuis « Gérer la liste ».',
   nothingChecked: 'Si tu n’as rien fait de tout ça, laisse tout décoché.',
   lateMealPrefilled: '« Repas tardif » est rempli d’après Suivi macro : corrige-le si besoin.',

@@ -51,6 +51,17 @@ export const HISTORY = {
 } as const;
 
 /** Carte « Dernières synchros » de Contrôle des données (lot 5b) : comptages et durées seulement. */
+/** Contrôle des données : dernier échec d'enregistrement d'une saisie (type d'erreur seulement). */
+export const WRITE_ERRORS = {
+  title: 'Enregistrements de tes saisies',
+  help: 'Dernier enregistrement refusé par la base (journal…). Seul le type d’erreur est gardé, jamais ce que tu avais saisi.',
+  none: 'Aucun échec d’enregistrement.',
+  kind: { busy: 'base occupée', disk: 'stockage plein', other: 'autre erreur' } as const,
+  screen: { journal: 'journal du matin' } as Record<string, string>,
+  line: (screen: string, kind: string, code: number | null, when: string) =>
+    `Dernier échec : ${screen}, ${kind}${code === null ? '' : ` (code ${code})`}, le ${when}.`,
+} as const;
+
 export const SYNC_RUNS = {
   title: 'Dernières synchros',
   help: (kept: number) =>

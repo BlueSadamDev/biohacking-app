@@ -339,6 +339,17 @@ existants : poids, ressenti (énergie, courbatures, humeur), note libre
 haut (« Aujourd'hui » et les 7 jours précédents) pour corriger un jour
 passé.
 
+États du formulaire et du bouton (fiabilité, décembre 2026) :
+- pendant la relecture du jour choisi : sous le sélecteur de jour, petit
+  indicateur + « Chargement de ton journal… » (`textMuted`) à la place du
+  formulaire, pour qu'un appui ne soit jamais écrasé ;
+- journal déjà enregistré et pas modifié : bouton vert « Enregistré ✓ »,
+  inactif ; dès qu'une réponse change, il redevient « Enregistrer » ;
+- enregistrement réussi : retour à l'accueil (« Journal rempli ✓ ») ;
+- échec (après un nouvel essai automatique) : le bouton redevient
+  « Enregistrer » et « Pas enregistré. *Réessaie dans un instant.* »
+  s'affiche au-dessus, en `low`.
+
 ### Gérer la liste des comportements
 Liste en lignes de réglage : nom, interrupteur « Affiché », possibilité de
 renommer. Bouton « Ajouter un comportement » (40 caractères au plus).

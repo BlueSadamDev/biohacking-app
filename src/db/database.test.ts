@@ -237,3 +237,29 @@ describe('écritures de la synchro en paquets', () => {
     expect(mockStore.transactions).toBe(1);
   });
 });
+
+describe('nouvel essai d’une saisie', () => {
+  it('réessaie une fois après un échec, puis réussit', async () => {
+    const { db } = loadEngine();
+    let calls = 0;
+    const result = await db.retryOnce(async () => {
+      calls++;
+      if (calls === 1) throw new Error('database is locked');
+      return 'enregistré';
+    }, 1);
+    expect(result).toBe('enregistré');
+    expect(calls).toBe(2);
+  });
+
+  it('abandonne après le second échec, sans troisième essai', async () => {
+    const { db } = loadEngine();
+    let calls = 0;
+    await expect(
+      db.retryOnce(async () => {
+        calls++;
+        throw new Error(`échec ${calls}`);
+      }, 1),
+    ).rejects.toThrow('échec 2');
+    expect(calls).toBe(2);
+  });
+});

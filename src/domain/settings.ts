@@ -1180,6 +1180,13 @@ export const SETTINGS = {
      * avant d'abandonner, au lieu d'échouer tout de suite (« database is locked »).
      */
     busyTimeoutMs: 5000,
+    /**
+     * Synchro : lignes écrites par paquet. Entre deux paquets, une saisie (journal…) passe devant :
+     * elle n'attend jamais plus d'un paquet.
+     */
+    syncChunkRows: 500,
+    /** Enregistrement d'une saisie qui échoue : nouvel essai automatique après N ms (une seule fois). */
+    saveRetryDelayMs: 2000,
   },
 } as const;
 

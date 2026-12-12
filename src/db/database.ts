@@ -435,23 +435,51 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
   return opening;
 }
 
-/** Fin de la dernière écriture demandée : la suivante attend qu'elle soit terminée. */
-let lastWrite: Promise<unknown> = Promise.resolve();
+/**
+ * Priorité d'une écriture dans la file d'attente :
+ * - `user` (par défaut) : ce que tu saisis (journal, réglages, séries…) ;
+ * - `background` : les gros paquets de la synchro Health Connect.
+ * Une écriture `user` passe devant les écritures `background` qui attendent encore,
+ * sans jamais interrompre celle qui est en cours.
+ */
+export type WritePriority = 'user' | 'background';
+
+const waiting: Record<WritePriority, (() => Promise<void>)[]> = { user: [], background: [] };
+let writing = false;
+
+/** Lance l'écriture suivante (priorité `user` d'abord), quand la précédente est terminée. */
+function next(): void {
+  if (writing) return;
+  const job = waiting.user.shift() ?? waiting.background.shift();
+  if (!job) return;
+  writing = true;
+  Promise.resolve()
+    .then(job)
+    .finally(() => {
+      writing = false;
+      next();
+    });
+}
 
 /**
- * File d'attente des écritures : `task` ne démarre qu'après la fin de l'écriture
- * précédente (réussie ou non). Deux écritures ne se chevauchent jamais.
+ * File d'attente des écritures : deux écritures ne se chevauchent jamais. `task` démarre
+ * après la fin de l'écriture en cours (réussie ou non), devant les écritures `background`
+ * qui attendent si sa priorité est `user`.
  */
-export function runExclusive<T>(task: () => Promise<T>): Promise<T> {
-  const run = lastWrite.then(task, task);
-  lastWrite = run.catch(() => undefined);
-  return run;
+export function runExclusive<T>(task: () => Promise<T>, priority: WritePriority = 'user'): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    waiting[priority].push(() => task().then(resolve, reject));
+    next();
+  });
 }
 
 /** Écritures groupées en une transaction, à leur tour dans la file d'attente. */
-export async function writeTransaction(task: (tx: SQLite.SQLiteDatabase) => Promise<void>): Promise<void> {
+export async function writeTransaction(
+  task: (tx: SQLite.SQLiteDatabase) => Promise<void>,
+  priority: WritePriority = 'user',
+): Promise<void> {
   const db = await getDb();
-  await runExclusive(() => exclusiveTransaction(db, task));
+  await runExclusive(() => exclusiveTransaction(db, task), priority);
 }
 
 /** Une seule requête d'écriture (UPDATE, DELETE…), à son tour dans la file d'attente. */

@@ -101,7 +101,7 @@ export default function TrendsScreen() {
   const c = SETTINGS.correlations;
 
   return (
-    <Screen refreshing={syncing} onRefresh={sync}>
+    <Screen refreshing={syncing} syncing={syncing} onRefresh={sync}>
       <View>
         <AppText variant="small">Calculé sur tes {c.windowDays} derniers jours</AppText>
         <AppText variant="title">Ce que tes données disent</AppText>

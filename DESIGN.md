@@ -75,6 +75,7 @@ Contraste : tout texte doit atteindre 4,5:1 sur son fond (les valeurs ci-dessus 
 - **Onglets de période (7 j / 30 j / 90 j)** : groupe sur fond `surface`, onglet actif fond `track`.
 - **Graphique de tendance** : barres arrondies en haut, `#5C6B7E` par défaut, `mid` pour les valeurs sous la plage, dernière barre (aujourd'hui) en `good` ; plage normale en bande `info` à 10 % avec bords pointillés.
 - **Barre de navigation** : 72 px, 4 onglets (Aujourd'hui, Tendances, Sport, Réglages ; 5 à partir du lot 4, voir « Écrans du lot 4 »), icône + libellé 11 px, actif en `text`, inactifs en `#8B97A6`.
+- **Synchro en cours** (décembre 2026) : petite pastille centrée en bas de l'écran, au-dessus de la barre de navigation (fond `surfaceAlt`, bordure `border`, petit indicateur + « Synchro en cours… » en 12 px `textMuted`), sur l'accueil, Tendances, Sport et Sources. Le gros rond blanc de rafraîchissement n'apparaît plus qu'après un geste « tirer vers le bas ».
 
 ## Écrans du lot 1
 0. **Démarrage** : voir « Identité ».

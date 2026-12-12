@@ -122,7 +122,7 @@ export default function HomeScreen() {
   const recommendation = recap?.recommendation;
 
   return (
-    <Screen refreshing={syncing} onRefresh={sync}>
+    <Screen refreshing={syncing} syncing={syncing} onRefresh={sync}>
       <View style={styles.header}>
         <View style={styles.headerText}>
           <View style={styles.brand}>

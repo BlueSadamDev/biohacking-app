@@ -114,7 +114,7 @@ export default function SportScreen() {
 
   const week = view?.week ?? null;
   return (
-    <Screen refreshing={syncing} onRefresh={sync}>
+    <Screen refreshing={syncing} syncing={syncing} onRefresh={sync}>
       <View>
         <AppText variant="small">{week ? formatWeekRange(week.weekStart, week.weekEnd) : ' '}</AppText>
         <AppText variant="title">Ta progression</AppText>

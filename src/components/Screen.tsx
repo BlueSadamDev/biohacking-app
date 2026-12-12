@@ -75,6 +75,8 @@ export function Screen({ children, refreshing, onRefresh, syncing, bottomInset, 
         }>
         {children}
       </ScrollView>
+      {/* Bande de fond sous la barre d'état : le texte qui défile ne passe plus sous l'heure et les icônes. */}
+      <View pointerEvents="none" style={[styles.statusStrip, { height: insets.top }]} />
       {syncing && (
         <View pointerEvents="none" style={[styles.syncLine, { bottom: (bottomInset ? insets.bottom : 0) + 8 }]}>
           <ActivityIndicator size="small" color={colors.textMuted} />
@@ -101,6 +103,7 @@ export function BackHeader({ title, onBack }: { title: string; onBack: () => voi
 
 const styles = StyleSheet.create({
   frame: { flex: 1, backgroundColor: colors.bg },
+  statusStrip: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.bg },
   scroll: { flex: 1, backgroundColor: colors.bg },
   syncLine: {
     position: 'absolute',

@@ -310,6 +310,8 @@ export default function CoachScreen() {
           </>
         )}
       </ScrollView>
+      {/* Bande de fond sous la barre d'état, comme sur les autres écrans. */}
+      <View pointerEvents="none" style={[styles.statusStrip, { height: insets.top }]} />
 
       {installed && enabled && (
         <View style={styles.inputBar}>
@@ -331,6 +333,7 @@ export default function CoachScreen() {
 }
 
 const styles = StyleSheet.create({
+  statusStrip: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.bg },
   root: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: space.screen, paddingBottom: 16, gap: space.block },
   // Le badge passe sous le titre si la place manque (grands textes du système).

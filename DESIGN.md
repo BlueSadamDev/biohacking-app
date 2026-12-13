@@ -379,6 +379,9 @@ Ces points remplacent les descriptions plus anciennes ci-dessus. Les règles d'�
   « En forme », « Forme moyenne », « Corps fatigué » ; « Norme en construction » pendant la
   calibration ; « Nuit manquante » ou « Récap incomplet » sans score ; aucune pastille pendant
   une période (le bandeau dit déjà « en pause »).
+- Nuit décalée (décembre 2026 : sommeil d'au moins 5 h terminé entre 14 h et 18 h, compté comme
+  la nuit du jour) : sous l'anneau, au-dessus de la pastille, « Nuit décalée : sommeil terminé à
+  15 h 05. » en 12 px `textMuted`, centré.
 - Carte « Recommandation du jour » : le pourquoi en petit (`textSoft`), puis l'action en dernière
   ligne, style « constat » avec relief. Nuit absente : pas de raison (la carte « Ouvrir Zepp »
   l'explique déjà).

@@ -1,5 +1,5 @@
 import { at, NIGHT, ORIGIN, samples, sleep } from './__fixtures__/nights';
-import { asleepMinutes, computeNights, mainSleepByNight, nightDateOf, percentile, withoutOutliers } from './nightly';
+import { asleepMinutes, computeNights, mainSleepByNight, nightDateOf, nightSleeps, percentile, withoutOutliers } from './nightly';
 import { SETTINGS } from './settings';
 
 const empty = { hrv: [], restingHr: [], heartRate: [] };
@@ -215,5 +215,49 @@ describe('mesures aberrantes (lot 5b)', () => {
     const [night] = computeNights({ ...empty, sleeps: [NIGHT], hrv });
     expect(night.hrvMs).toBeCloseTo(40, 10);
     expect(night.discardedHrv).toBe(1);
+  });
+});
+
+describe('nuit décalée (décembre 2026)', () => {
+  // Retour de soirée : couché à 8 h 10, réveillé à 15 h 05, un peu plus de 5 h endormi.
+  const awake = (start: number, end: number) => ({ start, end, stage: 1 });
+  const evening = sleep('soiree', at(2026, 1, 10, 8, 10), at(2026, 1, 10, 15, 5), [
+    { start: at(2026, 1, 10, 8, 10), end: at(2026, 1, 10, 9, 30), stage: 1 },
+    { start: at(2026, 1, 10, 9, 30), end: at(2026, 1, 10, 15, 5), stage: 4 },
+  ]);
+
+  it('un sommeil d’au moins 5 h terminé l’après-midi devient la nuit du jour, marquée « décalée »', () => {
+    const night = nightSleeps([evening]).get('2026-01-10');
+    expect(night?.sleep.id).toBe('soiree');
+    expect(night?.late).toBe(true);
+    const [value] = computeNights({ sleeps: [evening], ...empty });
+    expect(value.date).toBe('2026-01-10');
+    expect(value.late).toBe(true);
+    expect(Math.round(value.asleepMinutes)).toBe(5 * 60 + 35);
+  });
+
+  it('une sieste de 2 h l’après-midi reste ignorée', () => {
+    const nap = sleep('sieste', at(2026, 1, 10, 13), at(2026, 1, 10, 15));
+    expect(nightSleeps([nap]).size).toBe(0);
+  });
+
+  it('compte le temps endormi : 6 h 55 au lit mais moins de 5 h endormi n’est pas une nuit', () => {
+    const restless = sleep('agite', at(2026, 1, 10, 8, 10), at(2026, 1, 10, 15, 5), [
+      awake(at(2026, 1, 10, 8, 10), at(2026, 1, 10, 10, 15)),
+      { start: at(2026, 1, 10, 10, 15), end: at(2026, 1, 10, 15, 5), stage: 4 },
+    ]);
+    expect(nightSleeps([restless]).size).toBe(0);
+  });
+
+  it('une vraie nuit dans la fenêtre habituelle garde la priorité sur un long sommeil d’après-midi', () => {
+    const shortNight = sleep('nuit', at(2026, 1, 10, 1), at(2026, 1, 10, 6));
+    const map = nightSleeps([shortNight, evening]);
+    expect(map.get('2026-01-10')?.sleep.id).toBe('nuit');
+    expect(map.get('2026-01-10')?.late).toBeUndefined();
+  });
+
+  it('le seuil vient des réglages', () => {
+    const settings = { ...SETTINGS, night: { ...SETTINGS.night, lateSleepMinMinutes: 6 * 60 } } as unknown as typeof SETTINGS;
+    expect(nightSleeps([evening], settings).size).toBe(0);
   });
 });

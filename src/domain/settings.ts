@@ -55,6 +55,12 @@ export const SETTINGS = {
      * du jour même. Entre `windowEndHour` et `windowStartHour` : sieste, ignorée.
      */
     windowEndHour: 14,
+    /**
+     * Nuit décalée (décembre 2026) : un jour sans nuit habituelle, un sommeil terminé entre `windowEndHour`
+     * et `windowStartHour` compte comme la nuit du jour s'il totalise au moins N minutes endormi
+     * (éveils retirés). En dessous : sieste, ignorée.
+     */
+    lateSleepMinMinutes: 300,
     /** FC au repos de la nuit : centile des mesures retenues (lot 5b : 10e centile, au lieu des 5 plus basses). */
     restingHrPercentile: 0.1,
     /** Nuits coupées (lot 5b) : séances de sommeil d'une même nuit séparées de moins de N minutes réunies. */

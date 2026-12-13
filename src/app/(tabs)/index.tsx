@@ -165,6 +165,11 @@ export default function HomeScreen() {
         <>
           <View style={styles.ringBlock}>
             <RecoveryRing {...ringOf(recap)} />
+            {recap?.night?.late && (
+              <AppText variant="small" style={styles.lateNight}>
+                {HOME.lateNight(new Date(recap.night.sleep.end).getHours(), new Date(recap.night.sleep.end).getMinutes())}
+              </AppText>
+            )}
             {/* Pendant une période, le bandeau dit déjà « en pause » : pas de pastille en double. */}
             {recommendation && !period && (
               <Pill
@@ -250,5 +255,6 @@ const styles = StyleSheet.create({
   loading: { marginVertical: 60 },
   emptyCard: { gap: 8 },
   ringBlock: { alignItems: 'center', gap: 12, marginVertical: 4 },
+  lateNight: { color: colors.textMuted, textAlign: 'center' },
   tiles: { flexDirection: 'row', gap: space.grid },
 });

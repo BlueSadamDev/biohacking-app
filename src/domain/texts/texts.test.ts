@@ -3,7 +3,7 @@ import { SETTINGS } from '../settings';
 import { textProblems } from './guard';
 import { behaviorPhrase, DEFAULT_BEHAVIOR_PHRASES } from './journal';
 import { LINK_TEXT, linkHeader } from './links';
-import { loadDetail, loadPercent, loadSentence } from './today';
+import { HOME, loadDetail, loadPercent, loadSentence } from './today';
 import { countOf, joinList, pluralWord } from './common';
 import { parseEmphasis, plainText, userText } from './markup';
 
@@ -133,5 +133,12 @@ describe('carte de charge en mots', () => {
     expect(loadDetail(3, 80, 70, 0, 2)).toContain('2 activités sans fréquence cardiaque : charge estimée d’après leur durée.');
     expect(loadDetail(3, 80, 70, 0, 1)).toContain('1 activité sans fréquence cardiaque : charge estimée d’après sa durée.');
     expect(loadDetail(0, 20, 40, 0)).toContain('Sur les 7 derniers jours : aucune séance.');
+  });
+});
+
+describe('nuit décalée', () => {
+  it('donne l’heure du réveil', () => {
+    expect(HOME.lateNight(15, 5)).toBe('Nuit décalée : sommeil terminé à 15 h 05.');
+    expect(HOME.lateNight(16, 0)).toBe('Nuit décalée : sommeil terminé à 16 h.');
   });
 });

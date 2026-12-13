@@ -197,8 +197,15 @@ export const NUTRITION = {
 // ---------------------------------------------------------------------------------------------
 // Accueil : autres textes.
 
+/** Heure « 15 h 05 », « 15 h » (nuit décalée). */
+function lateClock(hour: number, minute: number): string {
+  return minute === 0 ? `${hour} h` : `${hour} h ${String(minute).padStart(2, '0')}`;
+}
+
 export const HOME = {
   title: 'Ton récap du matin',
+  /** Nuit décalée (décembre 2026) : sommeil terminé l'après-midi, compté comme la nuit du jour. */
+  lateNight: (hour: number, minute: number) => `Nuit décalée : sommeil terminé à ${lateClock(hour, minute)}.`,
   recommendationLabel: 'Recommandation du jour',
   noNights: 'Aucune nuit enregistrée pour l’instant',
   noNightsHelp:

@@ -2,6 +2,8 @@
 // Calculs purs : aucune lecture de base de données ni de Health Connect ici.
 //
 // 1. Chaque séance de sommeil est rattachée à une nuit (date du réveil).
+//    Nuit décalée (décembre 2026) : sans nuit dans la fenêtre habituelle, un sommeil d'au moins 5 h
+//    qui finit entre 14 h et 18 h devient la nuit du jour (retour de soirée au petit matin).
 // 2. Pour chaque nuit, les séances séparées de moins de 60 min forment un seul sommeil (lot 5b).
 // 3. Mesures impossibles puis aberrantes écartées (lot 5b).
 // 4. HRV de la nuit : moyenne de ln(rMSSD) des mesures retenues pendant ce sommeil.
@@ -47,6 +49,8 @@ export type NightValue = {
   /** Lot 5b : mesures écartées (valeurs impossibles ou aberrantes) pour la HRV et la FC au repos. */
   discardedHrv: number;
   discardedRestingHr: number;
+  /** Nuit décalée : sommeil terminé entre `windowEndHour` et `windowStartHour`, compté faute de nuit habituelle. */
+  late?: boolean;
 };
 
 /** Minutes dormies : durée totale moins les phases d'éveil (si connues). */
@@ -95,6 +99,8 @@ export type NightSleep = {
   parts: Range[];
   /** Séances de sommeil réunies (2 ou plus : nuit coupée, ou nuit réécrite en double par l'app). */
   sessions: number;
+  /** Nuit décalée (sommeil terminé dans l'après-midi, voir `nightSleeps`). */
+  late?: boolean;
 };
 
 /**
@@ -104,47 +110,69 @@ export type NightSleep = {
  */
 export function nightSleeps(sleeps: SleepSession[], settings: Settings = SETTINGS): Map<string, NightSleep> {
   const byNight = new Map<string, SleepSession[]>();
+  /** Sommeils terminés entre `windowEndHour` et `windowStartHour`, par jour de réveil (nuits décalées). */
+  const lateByDay = new Map<string, SleepSession[]>();
   for (const sleep of sleeps) {
     if (sleep.end <= sleep.start) continue;
     const date = nightDateOf(sleep.end, settings);
-    if (!date) continue;
-    byNight.set(date, [...(byNight.get(date) ?? []), sleep]);
+    if (date) byNight.set(date, [...(byNight.get(date) ?? []), sleep]);
+    else {
+      const day = dayKey(new Date(sleep.end));
+      lateByDay.set(day, [...(lateByDay.get(day) ?? []), sleep]);
+    }
   }
-  const gapMs = settings.night.mergeGapMinutes * 60_000;
   const result = new Map<string, NightSleep>();
   for (const [date, list] of byNight) {
-    const sorted = [...list].sort((a, b) => a.start - b.start);
-    const groups: SleepSession[][] = [];
-    let groupEnd = -Infinity;
-    for (const sleep of sorted) {
-      if (groups.length && sleep.start - groupEnd < gapMs) {
-        groups[groups.length - 1].push(sleep);
-        groupEnd = Math.max(groupEnd, sleep.end);
-      } else {
-        groups.push([sleep]);
-        groupEnd = sleep.end;
-      }
-    }
-    let best: NightSleep | null = null;
-    for (const group of groups) {
-      const parts = union(group);
-      const longest = group.reduce((a, b) => (b.end - b.start > a.end - a.start ? b : a));
-      const candidate: NightSleep = {
-        sleep: {
-          id: longest.id,
-          start: Math.min(...group.map((x) => x.start)),
-          end: Math.max(...group.map((x) => x.end)),
-          stages: group.flatMap((x) => x.stages),
-          origin: longest.origin,
-        },
-        parts,
-        sessions: group.length,
-      };
-      if (!best || totalLength(parts) > totalLength(best.parts)) best = candidate;
-    }
+    const best = bestSleepGroup(list, settings);
     if (best) result.set(date, best);
   }
+  // Nuit décalée (décembre 2026) : seulement les jours sans nuit habituelle, et si l'on a dormi assez longtemps.
+  for (const [date, list] of lateByDay) {
+    if (result.has(date)) continue;
+    const best = bestSleepGroup(list, settings);
+    if (best && asleepMinutesOf(best.parts, best.sleep.stages, settings) >= settings.night.lateSleepMinMinutes) {
+      result.set(date, { ...best, late: true });
+    }
+  }
   return result;
+}
+
+/**
+ * Séances séparées de moins de `mergeGapMinutes` réunies en groupes ; renvoie le groupe où l'on a dormi
+ * le plus longtemps, vu comme un seul sommeil (identifiant de sa plus longue séance).
+ */
+function bestSleepGroup(list: readonly SleepSession[], settings: Settings): NightSleep | null {
+  const gapMs = settings.night.mergeGapMinutes * 60_000;
+  const sorted = [...list].sort((a, b) => a.start - b.start);
+  const groups: SleepSession[][] = [];
+  let groupEnd = -Infinity;
+  for (const sleep of sorted) {
+    if (groups.length && sleep.start - groupEnd < gapMs) {
+      groups[groups.length - 1].push(sleep);
+      groupEnd = Math.max(groupEnd, sleep.end);
+    } else {
+      groups.push([sleep]);
+      groupEnd = sleep.end;
+    }
+  }
+  let best: NightSleep | null = null;
+  for (const group of groups) {
+    const parts = union(group);
+    const longest = group.reduce((a, b) => (b.end - b.start > a.end - a.start ? b : a));
+    const candidate: NightSleep = {
+      sleep: {
+        id: longest.id,
+        start: Math.min(...group.map((x) => x.start)),
+        end: Math.max(...group.map((x) => x.end)),
+        stages: group.flatMap((x) => x.stages),
+        origin: longest.origin,
+      },
+      parts,
+      sessions: group.length,
+    };
+    if (!best || totalLength(parts) > totalLength(best.parts)) best = candidate;
+  }
+  return best;
 }
 
 /** Sommeil principal de chaque nuit (sommeil réuni, voir `nightSleeps`). */
@@ -277,6 +305,7 @@ export function computeNights(
       sleepSessions: night.sessions,
       discardedHrv: hrv.discarded,
       discardedRestingHr,
+      ...(night.late ? { late: true } : {}),
     });
   }
   return nights.sort((a, b) => a.date.localeCompare(b.date));

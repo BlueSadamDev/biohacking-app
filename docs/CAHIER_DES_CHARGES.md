@@ -413,7 +413,7 @@ Ces règles servent au suivi personnel et ne remplacent pas un avis médical. L'
 
 ### Jours étiquetés et comportements (lot 5a)
 
-**Date d'une nuit** : une nuit porte la date du réveil (la nuit du 3 au 4 est la « nuit du 4 »). Un sommeil qui se termine avant 14 h compte pour ce jour-là, après 18 h pour le lendemain ; entre les deux, c'est une sieste, ignorée.
+**Date d'une nuit** : une nuit porte la date du réveil (la nuit du 3 au 4 est la « nuit du 4 »). Un sommeil qui se termine avant 14 h compte pour ce jour-là, après 18 h pour le lendemain ; entre les deux, c'est une sieste, ignorée. **Nuit décalée** (décidé le 13 décembre 2026, retour de soirée au petit matin) : un jour sans sommeil terminé avant 14 h, un sommeil terminé entre 14 h et 18 h compte comme la nuit du jour s'il totalise au moins 5 h endormi (éveils retirés, réglage `night.lateSleepMinMinutes`). Il compte comme une nuit ordinaire, normes comprises ; l'accueil le signale (« Nuit décalée : sommeil terminé à 15 h 05. »).
 
 **Jour étiqueté** : un jour compris entre la date de début et la date de fin d'une période (aujourd'hui inclus si la période est en cours). Une seule fonction de calcul dit si un jour est étiqueté.
 

@@ -21,6 +21,11 @@ export function formatLongDate(date: Date): string {
   return capitalize(date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
 }
 
+/** « Dim. 13 déc. » : date courte de l'en-tête de l'accueil (ne se coupe pas sur un petit écran). */
+export function formatHeaderDate(date: Date): string {
+  return capitalize(date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }));
+}
+
 /** « Semaine du 9 au 15 novembre » (ou « du 30 novembre au 6 décembre »). */
 export function formatWeekRange(startKey: string, endKey: string): string {
   const start = dateFromKey(startKey);

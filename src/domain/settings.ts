@@ -137,6 +137,8 @@ export const SETTINGS = {
     sleepShortMinutes: 6 * 60,
     /** Titre de l'accueil : « Ton récap du matin » avant cette heure, « Ton récap du jour » ensuite. */
     morningTitleUntilHour: 12,
+    /** Contrôle des données : éléments les plus récents montrés par liste, les autres repliés. */
+    diagnosticListShown: 4,
   },
 
   /** Saisie du matin : poids accepté (kg). */

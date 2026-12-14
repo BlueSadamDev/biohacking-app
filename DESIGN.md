@@ -461,6 +461,11 @@ En-tête en mots : « Effet marqué | net | léger », suivi de « qui t'aide »
   analyse : statut, jours, estimation, fourchette, certitude), « Historique des découvertes » (dernier
   état de chaque lien) et « Liens observés : avant et après les corrections » (temporaire, retirée au lot 5c). Aucun
   nouvel écran ni nouvelle carte sur l'accueil.
+- Listes repliées (décembre 2026) : les listes datées qui s'allongent (charge des séances, séances
+  fusionnées, nuits réunies, mesures écartées, charges estimées, jours d'une expérience, expériences
+  finies, dernières synchros) montrent les 4 éléments les plus récents, du plus récent au plus ancien
+  (réglage `display.diagnosticListShown`). Dessous, un lien 13 px `#7DB8FF` « Voir les N éléments plus
+  anciens » déplie le reste ; « Replier » le referme.
 
 ## Écrans du lot 5b
 

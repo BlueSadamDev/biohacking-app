@@ -62,6 +62,12 @@ export const WRITE_ERRORS = {
     `Dernier échec : ${screen}, ${kind}${code === null ? '' : ` (code ${code})`}, le ${when}.`,
 } as const;
 
+/** Listes repliées de Contrôle des données (décembre 2026). */
+export const FOLDED_LIST = {
+  more: (hidden: number) => (hidden === 1 ? 'Voir l’élément plus ancien' : `Voir les ${hidden} éléments plus anciens`),
+  less: 'Replier',
+} as const;
+
 export const SYNC_RUNS = {
   title: 'Dernières synchros',
   help: (kept: number) =>

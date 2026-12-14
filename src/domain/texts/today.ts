@@ -150,14 +150,18 @@ export function loadSentence(status: 'balanced' | 'rising' | 'under' | 'high', r
   }
 }
 
-/** Détail en petit gris : séances, charge moyenne par jour, charges estimées (lot 5b). */
+/**
+ * Détail en petit gris : séances, charge moyenne par jour, charges estimées (lot 5b). Une phrase courte par
+ * ligne (audit de décembre 2026) ; « 7 derniers jours » et non « cette semaine » (l'onglet Sport compte du lundi).
+ */
 export function loadDetail(sessions7d: number, acute: number, chronic: number, withoutHr: number, estimated = 0): string {
-  let text = `${countOf(sessions7d, 'séance')} ces 7 derniers jours · charge de ${Math.round(acute)} par jour, contre ${Math.round(chronic)} d’habitude.`;
+  const sessions = sessions7d === 0 ? 'aucune séance' : countOf(sessions7d, 'séance');
+  let text = `Sur les 7 derniers jours : ${sessions}.\nCharge de ${Math.round(acute)} par jour, contre ${Math.round(chronic)} d’habitude.`;
   if (estimated > 0) {
-    text += `\nDont ${countOf(estimated, 'activité')} sans fréquence cardiaque, à la charge estimée.`;
+    text += `\n${countOf(estimated, 'activité')} sans fréquence cardiaque : charge estimée d’après ${pluralWord(estimated, 'sa', 'leur')} durée.`;
   }
   if (withoutHr > 0) {
-    text += `\n${countOf(withoutHr, 'séance')} sans fréquence cardiaque suffisante, non ${pluralWord(withoutHr, 'comptée')}.`;
+    text += `\n${countOf(withoutHr, 'séance')} sans assez de fréquence cardiaque : pas ${pluralWord(withoutHr, 'comptée')} dans la charge.`;
   }
   return text;
 }
@@ -193,8 +197,15 @@ export const NUTRITION = {
 // ---------------------------------------------------------------------------------------------
 // Accueil : autres textes.
 
+/** Heure « 15 h 05 », « 15 h » (nuit décalée). */
+function lateClock(hour: number, minute: number): string {
+  return minute === 0 ? `${hour} h` : `${hour} h ${String(minute).padStart(2, '0')}`;
+}
+
 export const HOME = {
   title: 'Ton récap du matin',
+  /** Nuit décalée (décembre 2026) : sommeil terminé l'après-midi, compté comme la nuit du jour. */
+  lateNight: (hour: number, minute: number) => `Nuit décalée : sommeil terminé à ${lateClock(hour, minute)}.`,
   recommendationLabel: 'Recommandation du jour',
   noNights: 'Aucune nuit enregistrée pour l’instant',
   noNightsHelp:

@@ -34,6 +34,13 @@ export function joinList(items: readonly string[]): string {
   return `${items.slice(0, -1).join(', ')} et ${items[items.length - 1]}`;
 }
 
+/** Synchro en cours : mention discrète en bas des écrans (à la place du gros rond). */
+export const SYNC = {
+  running: 'Synchro en cours…',
+  /** Carte dont les chiffres peuvent encore changer pendant la synchro. */
+  cardUpdating: 'Mise à jour…',
+} as const;
+
 /** Messages d'erreur affichés (jamais l'erreur technique, réservée à l'écran de diagnostic). */
 export const ERRORS = {
   save: 'Pas enregistré. *Réessaie dans un instant.*',

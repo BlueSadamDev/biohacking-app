@@ -101,7 +101,7 @@ export default function TrendsScreen() {
   const c = SETTINGS.correlations;
 
   return (
-    <Screen refreshing={syncing} onRefresh={sync}>
+    <Screen refreshing={syncing} syncing={syncing} onRefresh={sync}>
       <View>
         <AppText variant="small">Calculé sur tes {c.windowDays} derniers jours</AppText>
         <AppText variant="title">Ce que tes données disent</AppText>
@@ -158,7 +158,14 @@ export default function TrendsScreen() {
                 />
               ))}
               {insights.insights.pending.length > 0 && (
-                <AppText style={styles.pending}>{INSIGHTS.pending(insights.insights.pending)}</AppText>
+                <View style={styles.pendingBlock}>
+                  <AppText variant="label">{INSIGHTS.pendingTitle}</AppText>
+                  {INSIGHTS.pendingLines(insights.insights.pending).map((line) => (
+                    <AppText key={line} style={styles.pending}>
+                      {`· ${line}`}
+                    </AppText>
+                  ))}
+                </View>
               )}
             </>
           )}
@@ -217,6 +224,7 @@ const styles = StyleSheet.create({
   },
   pillText: { fontFamily: fonts.body500, fontSize: 13, color: colors.textSoft },
   soft: { color: colors.textSoft },
+  pendingBlock: { gap: 4 },
   pending: { fontFamily: fonts.body400, fontSize: 13, color: colors.textMuted },
   footer: { gap: 4, marginTop: 8 },
   center: { textAlign: 'center' },

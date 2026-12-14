@@ -13,6 +13,8 @@ const mockStore = {
   tables: new Map<string, Map<string, Row>>(),
   writing: 0,
   maxWriting: 0,
+  /** Transactions ouvertes (une par paquet écrit). */
+  transactions: 0,
 };
 /** Types lus dans Health Connect (un appel = une lecture). */
 const mockReads: string[] = [];
@@ -66,6 +68,7 @@ jest.mock('expo-sqlite', () => {
       getFirstAsync: async () => ({ user_version: 999 }), // schéma déjà à jour
       getAllAsync: async () => [],
       withExclusiveTransactionAsync: async (task: (tx: unknown) => Promise<void>) => {
+        mockStore.transactions++;
         const tx = connection(); // expo-sqlite ouvre une nouvelle connexion
         await tx.execAsync('BEGIN');
         try {
@@ -124,6 +127,7 @@ beforeEach(() => {
   mockStore.tables.clear();
   mockStore.writing = 0;
   mockStore.maxWriting = 0;
+  mockStore.transactions = 0;
   mockReads.length = 0;
 });
 
@@ -186,5 +190,76 @@ describe('file d’attente des écritures', () => {
 
     expect(log).toEqual(['début A', 'fin A', 'début B', 'fin B', 'début C', 'fin C']);
     expect(results.map((r) => r.status)).toEqual(['fulfilled', 'rejected', 'fulfilled']);
+  });
+
+  it('une saisie passe devant les paquets de la synchro qui attendent, sans couper celui en cours', async () => {
+    const { db } = loadEngine();
+    const log: string[] = [];
+    const step = (name: string, priority: 'user' | 'background') =>
+      db.runExclusive(async () => {
+        log.push(`début ${name}`);
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        log.push(`fin ${name}`);
+      }, priority);
+
+    const synchro = [step('paquet 1', 'background'), step('paquet 2', 'background'), step('paquet 3', 'background')];
+    await new Promise((resolve) => setTimeout(resolve, 1)); // le paquet 1 a démarré
+    await Promise.all([...synchro, step('journal', 'user')]);
+
+    expect(log).toEqual([
+      'début paquet 1',
+      'fin paquet 1',
+      'début journal',
+      'fin journal',
+      'début paquet 2',
+      'fin paquet 2',
+      'début paquet 3',
+      'fin paquet 3',
+    ]);
+  });
+});
+
+describe('écritures de la synchro en paquets', () => {
+  it('découpe les lignes de la synchro en paquets, mais garde une saisie en une seule fois', async () => {
+    let data!: typeof import('./healthData');
+    jest.isolateModules(() => {
+      data = jest.requireActual('./healthData');
+    });
+    const { SETTINGS } = jest.requireActual('@/domain/settings');
+    const size = SETTINGS.database.syncChunkRows;
+    const rows = Array.from({ length: size * 2 + 1 }, (_, i) => [`hr-${i}`, i, 60, 'fictif']);
+    await data.upsertRows('hc_heart_rate', ['record_id', 'time_ms', 'bpm', 'origin'], rows, 'background');
+    expect(mockStore.transactions).toBe(3);
+    expect(mockStore.tables.get('hc_heart_rate')?.size).toBe(rows.length);
+
+    mockStore.transactions = 0;
+    await data.upsertRows('app_setting', ['key', 'value'], rows.map((r) => [String(r[0]), 'x']));
+    expect(mockStore.transactions).toBe(1);
+  });
+});
+
+describe('nouvel essai d’une saisie', () => {
+  it('réessaie une fois après un échec, puis réussit', async () => {
+    const { db } = loadEngine();
+    let calls = 0;
+    const result = await db.retryOnce(async () => {
+      calls++;
+      if (calls === 1) throw new Error('database is locked');
+      return 'enregistré';
+    }, 1);
+    expect(result).toBe('enregistré');
+    expect(calls).toBe(2);
+  });
+
+  it('abandonne après le second échec, sans troisième essai', async () => {
+    const { db } = loadEngine();
+    let calls = 0;
+    await expect(
+      db.retryOnce(async () => {
+        calls++;
+        throw new Error(`échec ${calls}`);
+      }, 1),
+    ).rejects.toThrow('échec 2');
+    expect(calls).toBe(2);
   });
 });

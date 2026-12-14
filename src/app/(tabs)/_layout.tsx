@@ -22,6 +22,8 @@ export default function TabsLayout() {
           paddingTop: 8,
         },
         tabBarLabelStyle: { fontFamily: fonts.body500, fontSize: 11 },
+        // Libellés à taille fixe : avec la police agrandie du téléphone, ils étaient coupés (« Aujourd'… »).
+        tabBarAllowFontScaling: false,
       }}>
       <Tabs.Screen
         name="index"

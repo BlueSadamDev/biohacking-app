@@ -7,6 +7,11 @@ function decimal(n: number, decimals: number): string {
   return n.toFixed(decimals).replace('.', ',').replace('-', '−');
 }
 
+/** Onglet Sport : chargement de la première lecture. */
+export const SPORT_SCREEN = {
+  loading: 'Chargement de tes séances…',
+} as const;
+
 export const SPORT = {
   loadLabel: 'Charge',
   loadCalibrating: (days: number, required: number) => `Calibration : ${days} / ${required} jours`,

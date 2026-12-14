@@ -60,7 +60,7 @@ export default function SourcesScreen() {
   const meals = status?.rows.hc_nutrition ?? 0;
 
   return (
-    <Screen refreshing={syncing} onRefresh={syncAndRefresh} bottomInset>
+    <Screen refreshing={syncing} syncing={syncing} onRefresh={syncAndRefresh} bottomInset>
       <BackHeader title="Sources de données" onBack={() => router.back()} />
       <AccessBanner access={access} />
 

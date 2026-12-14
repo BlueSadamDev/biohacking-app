@@ -64,9 +64,12 @@ describe('cartes de « Ce que tes données montrent »', () => {
       { id: 'late-intense-session', kind: 'none-concerned' },
       { id: 'fitness-fatigue', kind: 'profile' },
     ]);
-    expect(INSIGHTS.pending(pending)).toBe(
-      'En préparation : alcool et caféine, 18 jours sur 30 · calories de maintien, 4 pesées sur 8 · séance intense tardive : aucun soir concerné · forme et fatigue : indique ta fréquence cardiaque max et ton sexe dans Réglages.',
-    );
+    expect(INSIGHTS.pendingLines(pending)).toEqual([
+      'Alcool et caféine, 18 jours sur 30',
+      'Calories de maintien, 4 pesées sur 8',
+      'Séance intense tardive : aucun soir concerné',
+      'Forme et fatigue : indique ta fréquence cardiaque max et ton sexe dans Réglages',
+    ]);
   });
 
   it('un résultat inattendu est signalé sur la carte', () => {

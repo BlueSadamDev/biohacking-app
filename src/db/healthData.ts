@@ -8,7 +8,7 @@ import { computeNights, type NightValue, type Sample, type SleepSession } from '
 import { mergeOverlappingSessions, sessionsOnly, type ExerciseSession, type SessionMerge } from '@/domain/load';
 import type { Meal } from '@/domain/nutrition';
 
-import { getDb, writeTransaction } from './database';
+import { getDb, writeTransaction, type WritePriority } from './database';
 import { currentRecorder } from './syncRuns';
 
 type Value = string | number | null;
@@ -17,18 +17,29 @@ type Value = string | number | null;
  * Insère (ou remplace, à identifiant égal) des lignes en une seule transaction.
  * Pendant une synchro, les lignes écrites sont comptées dans son relevé (lot 5b).
  */
-export async function upsertRows(table: string, columns: string[], rows: Value[][]): Promise<void> {
+export async function upsertRows(
+  table: string,
+  columns: string[],
+  rows: Value[][],
+  /** `background` : synchro, écrite en petits paquets pour laisser passer tes saisies entre deux. */
+  priority: WritePriority = 'user',
+): Promise<void> {
   if (rows.length === 0) return;
   currentRecorder()?.addWritten(rows.length);
   const sql = `INSERT OR REPLACE INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`;
-  await writeTransaction(async (tx) => {
-    const statement = await tx.prepareAsync(sql);
-    try {
-      for (const row of rows) await statement.executeAsync(row);
-    } finally {
-      await statement.finalizeAsync();
-    }
-  });
+  // Un paquet interrompu n'abîme rien : les lignes sont réécrites telles quelles à la synchro suivante.
+  const size = priority === 'background' ? Math.max(1, SETTINGS.database.syncChunkRows) : rows.length;
+  for (let i = 0; i < rows.length; i += size) {
+    const chunk = rows.slice(i, i + size);
+    await writeTransaction(async (tx) => {
+      const statement = await tx.prepareAsync(sql);
+      try {
+        for (const row of chunk) await statement.executeAsync(row);
+      } finally {
+        await statement.finalizeAsync();
+      }
+    }, priority);
+  }
   if (NIGHT_TABLES.has(table)) invalidateNights();
 }
 

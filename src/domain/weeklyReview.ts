@@ -120,6 +120,15 @@ export function weeklyFacts(context: CoachContext, items: WeeklyItem[]): string[
     .filter((f): f is string => !!f);
 }
 
+/**
+ * Points de « Ce qui a marché » / « Ce qui coince » à afficher sous la synthèse : ceux qu'elle ne dit pas
+ * déjà mot pour mot (le bilan écrit par l'app reprend exactement ces points ; audit de décembre 2026).
+ */
+export function itemsNotInSynthesis(items: readonly string[], synthesis: string): string[] {
+  const said = synthesis.toLocaleLowerCase('fr-FR');
+  return items.filter((i) => !said.includes(i.trim().toLocaleLowerCase('fr-FR')));
+}
+
 const ACTION_LINE = /^\s*(\d+[.)]|action\s*n°?\s*\d+\s*:?)\s*/i;
 
 /**

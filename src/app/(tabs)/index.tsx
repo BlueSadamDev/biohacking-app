@@ -122,7 +122,7 @@ export default function HomeScreen() {
   const recommendation = recap?.recommendation;
 
   return (
-    <Screen refreshing={syncing} onRefresh={sync}>
+    <Screen refreshing={syncing} syncing={syncing} onRefresh={sync}>
       <View style={styles.header}>
         <View style={styles.headerText}>
           <View style={styles.brand}>
@@ -165,6 +165,11 @@ export default function HomeScreen() {
         <>
           <View style={styles.ringBlock}>
             <RecoveryRing {...ringOf(recap)} />
+            {recap?.night?.late && (
+              <AppText variant="small" style={styles.lateNight}>
+                {HOME.lateNight(new Date(recap.night.sleep.end).getHours(), new Date(recap.night.sleep.end).getMinutes())}
+              </AppText>
+            )}
             {/* Pendant une période, le bandeau dit déjà « en pause » : pas de pastille en double. */}
             {recommendation && !period && (
               <Pill
@@ -191,7 +196,7 @@ export default function HomeScreen() {
           )}
 
           {/* Cible d'effort du jour (lot 5e) : repère de prudence, recalculé à chaque relecture. */}
-          <EffortTargetCard target={effortTarget} />
+          <EffortTargetCard target={effortTarget} updating={syncing} />
 
           {/* Alerte du jour : seulement s'il y en a une, jamais pendant la calibration ni pendant une période. */}
           {!period && alerts?.today && recap?.calibration.done && (
@@ -224,9 +229,9 @@ export default function HomeScreen() {
             })}
           </View>
 
-          <LoadCard load={load} />
+          <LoadCard load={load} updating={syncing} />
 
-          <NutritionCard view={nutrition} />
+          <NutritionCard view={nutrition} updating={syncing} />
         </>
       )}
 
@@ -250,5 +255,6 @@ const styles = StyleSheet.create({
   loading: { marginVertical: 60 },
   emptyCard: { gap: 8 },
   ringBlock: { alignItems: 'center', gap: 12, marginVertical: 4 },
+  lateNight: { color: colors.textMuted, textAlign: 'center' },
   tiles: { flexDirection: 'row', gap: space.grid },
 });

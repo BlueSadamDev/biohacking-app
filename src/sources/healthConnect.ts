@@ -355,7 +355,7 @@ async function backfillExerciseHeartRate(now: number): Promise<number> {
           .filter((x) => x.time >= session.start && x.time <= session.end)
           .map((x) => [id, x.time, x.bpm, origin]);
       });
-      await upsertRows('hc_heart_rate', ['record_id', 'time_ms', 'bpm', 'origin'], rows);
+      await upsertRows('hc_heart_rate', ['record_id', 'time_ms', 'bpm', 'origin'], rows, 'background');
     } catch {
       // Séance suivante : elle sera retentée à la prochaine synchro.
     }
@@ -498,7 +498,7 @@ async function syncByPeriod(type: Exclude<SyncType, 'HeartRate'>, since: number,
   const spec = SPECS[type];
   const records = (await readAll(type, since, until)) as unknown as AnyRecord[];
   const rows = records.map(spec.toRow);
-  await upsertRows(spec.table, spec.columns, rows);
+  await upsertRows(spec.table, spec.columns, rows, 'background');
   const returned = new Set(rows.map((row) => String(row[0])));
   const local = await loadLocalRows(spec.table, 'id', spec.startColumn, spec.endColumn, since, until, spec.where);
   await deleteRowsById(spec.table, 'id', rowsToDelete(local, returned, since, until));
@@ -518,7 +518,7 @@ async function syncByChanges(type: Exclude<SyncType, 'HeartRate'>, token: string
     const rows = result.upsertionChanges.map((c) => spec.toRow(c.record as unknown as AnyRecord));
     const deleted = result.deletionChanges.map((c) => spec.localId(c.recordId));
     currentRecorder()?.addRead(rows.length + deleted.length);
-    await upsertRows(spec.table, spec.columns, rows);
+    await upsertRows(spec.table, spec.columns, rows, 'background');
     await deleteRowsById(spec.table, 'id', spec.where ? deleted.filter((id) => id.startsWith('hc-')) : deleted);
     count += rows.length + deleted.length;
     next = result.nextChangesToken;
@@ -580,7 +580,7 @@ async function syncHeartRate(since: number, until: number, scope: HeartRateScope
         .filter((x) => insideRanges(x.time, exact))
         .map((x) => [id, x.time, x.bpm, origin]);
     });
-    await upsertRows('hc_heart_rate', ['record_id', 'time_ms', 'bpm', 'origin'], rows);
+    await upsertRows('hc_heart_rate', ['record_id', 'time_ms', 'bpm', 'origin'], rows, 'background');
     const returned = new Set(records.map((r) => idOf(r, `hr-${r.startTime}`)));
     const gone = (await heartRateRecordIds(range.start, range.end)).filter((id) => !returned.has(id));
     await deleteHeartRateRecords(gone, range.start, range.end);
@@ -732,7 +732,7 @@ export async function backfillHistory(
     const spec = SPECS[type];
     try {
       const records = (await readAll(type, range.start, range.end)) as unknown as AnyRecord[];
-      await upsertRows(spec.table, spec.columns, records.map(spec.toRow));
+      await upsertRows(spec.table, spec.columns, records.map(spec.toRow), 'background');
     } catch {
       failedReads += 1;
     }
@@ -757,7 +757,7 @@ export async function backfillHistory(
             .filter((x) => insideRanges(x.time, exact))
             .map((x) => [id, x.time, x.bpm, origin]);
         });
-        await upsertRows('hc_heart_rate', ['record_id', 'time_ms', 'bpm', 'origin'], rows);
+        await upsertRows('hc_heart_rate', ['record_id', 'time_ms', 'bpm', 'origin'], rows, 'background');
       } catch {
         failedReads += 1;
       }

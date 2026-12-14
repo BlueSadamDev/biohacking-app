@@ -37,7 +37,19 @@ import type { SessionCheck, SessionMerge } from '@/domain/load';
 import type { NightValue } from '@/domain/nightly';
 import { SETTINGS } from '@/domain/settings';
 import { runTotals, type SyncRun } from '@/domain/syncRuns';
-import { ALERT_FEEDBACK, ALERT_TUNING, ALERT_TUNING_TEST, ANALYSES, HISTORY, QUALITY, SOURCES, SYNC_RUNS } from '@/domain/texts/reglages';
+import {
+  ALERT_FEEDBACK,
+  ALERT_TUNING,
+  ALERT_TUNING_TEST,
+  ANALYSES,
+  HISTORY,
+  QUALITY,
+  SOURCES,
+  SYNC_RUNS,
+  WRITE_ERRORS,
+} from '@/domain/texts/reglages';
+import { loadLastWriteError } from '@/db/writeErrors';
+import type { WriteError } from '@/domain/writeErrors';
 import { loadLatestAnalysisRun } from '@/db/analyses';
 import { loadExperimentData } from '@/db/experimentData';
 import { loadExperiments } from '@/db/experiments';
@@ -248,6 +260,7 @@ export default function InventoryScreen() {
         <View style={styles.block}>
           <SyncSection state={sync} onSync={startSync} />
           <SyncRunsSection runs={runs} />
+          <WriteErrorSection />
           <HistorySection onDone={reload} />
           <SessionTypesSection types={types} />
           <LoadCheckSection checks={checks} />
@@ -737,6 +750,35 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 /** Dernières synchros : durées et comptages (jamais de valeurs), détail par type à l'appui. */
+/** Dernier échec d'enregistrement d'une saisie : type d'erreur, écran et heure (jamais la saisie). */
+function WriteErrorSection() {
+  const [last, setLast] = useState<WriteError | null | undefined>(undefined);
+  useEffect(() => {
+    loadLastWriteError()
+      .then(setLast)
+      .catch(() => setLast(null));
+  }, []);
+  if (last === undefined) return null;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{WRITE_ERRORS.title}</Text>
+      <Text style={styles.muted}>{WRITE_ERRORS.help}</Text>
+      {last === null ? (
+        <Text style={styles.block}>{WRITE_ERRORS.none}</Text>
+      ) : (
+        <Text style={styles.warning}>
+          {WRITE_ERRORS.line(
+            WRITE_ERRORS.screen[last.screen] ?? last.screen,
+            WRITE_ERRORS.kind[last.kind],
+            last.code,
+            formatDate(new Date(last.atMs)),
+          )}
+        </Text>
+      )}
+    </View>
+  );
+}
+
 function SyncRunsSection({ runs }: { runs: SyncRun[] | null }) {
   const [open, setOpen] = useState<number | null>(null);
   if (runs === null) return null;

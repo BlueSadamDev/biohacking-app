@@ -193,7 +193,9 @@ export const INSIGHTS = {
   unexpected: 'Contraire à ce que dit la recherche : à confirmer.',
   empty: 'Pas encore de résultat assez sûr.',
   notYet: 'Pas encore calculé : ce sera fait après la première synchro du matin.',
-  pending: (items: readonly PendingInsight[]) => (items.length ? `En préparation : ${items.map(pendingText).join(' · ')}.` : ''),
+  /** « En préparation » : un titre, puis une ligne par analyse (audit de décembre 2026, au lieu d'un paragraphe). */
+  pendingTitle: 'En préparation',
+  pendingLines: (items: readonly PendingInsight[]) => items.map((p) => capitalize(pendingText(p))),
   discoveriesRow: (followed: number) => `Découvertes · ${countOf(followed, 'lien suivi', 'liens suivis')}`,
   reminder: 'Un lien observé n’est pas une preuve de cause.',
   error: 'Impossible de lire les analyses. Tire vers le bas pour réessayer.',

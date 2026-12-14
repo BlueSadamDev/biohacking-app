@@ -74,7 +74,9 @@ Contraste : tout texte doit atteindre 4,5:1 sur son fond (les valeurs ci-dessus 
 - **Sélecteur 1 à 5** : 5 boutons égaux de 44 px ; sélectionné = fond `text` / texte `bg` ; sinon contour `border`.
 - **Onglets de période (7 j / 30 j / 90 j)** : groupe sur fond `surface`, onglet actif fond `track`.
 - **Graphique de tendance** : barres arrondies en haut, `#5C6B7E` par défaut, `mid` pour les valeurs sous la plage, dernière barre (aujourd'hui) en `good` ; plage normale en bande `info` à 10 % avec bords pointillés.
-- **Barre de navigation** : 72 px, 4 onglets (Aujourd'hui, Tendances, Sport, Réglages ; 5 à partir du lot 4, voir « Écrans du lot 4 »), icône + libellé 11 px, actif en `text`, inactifs en `#8B97A6`.
+- **Barre de navigation** : 72 px, 4 onglets (Aujourd'hui, Tendances, Sport, Réglages ; 5 à partir du lot 4, voir « Écrans du lot 4 »), icône + libellé 11 px, actif en `text`, inactifs en `#8B97A6`. Libellés à taille fixe (ils ne suivent pas la police agrandie du téléphone, pour ne jamais être coupés).
+- **Barre d'état** (décembre 2026) : bande de fond `bg` fixe en haut de chaque écran, de la hauteur de la zone sûre ; le contenu défile dessous sans se superposer à l'heure et aux icônes.
+- **Synchro en cours** (décembre 2026) : petite pastille centrée en bas de l'écran, au-dessus de la barre de navigation (fond `surfaceAlt`, bordure `border`, petit indicateur + « Synchro en cours… » en 12 px `textMuted`), sur l'accueil, Tendances, Sport et Sources. Le gros rond blanc de rafraîchissement n'apparaît plus qu'après un geste « tirer vers le bas ». Pendant la synchro, les cartes Charge de la semaine, Cible d'effort du jour et Nutrition d'hier affichent « Mise à jour… » (12 px, `textMuted`) à droite de leur titre (à la place de « via Suivi macro » pour la nutrition) : leurs chiffres peuvent encore changer.
 
 ## Écrans du lot 1
 0. **Démarrage** : voir « Identité ».
@@ -208,6 +210,10 @@ carte « Cette semaine » (séances faites / cible, temps d'activité, charge
 en Space Grotesk 28/600, tendance en kg/semaine, courbe du poids lissé
 avec la cible en pointillé, puis une phrase d'interprétation) → carte
 suggestion → bouton « Saisir ma séance de musculation » → navigation.
+Chargement (décembre 2026) : à la première ouverture, petit indicateur +
+« Chargement de tes séances… » (`textMuted`) à la place des cartes ; ensuite,
+tant que l'app reste ouverte, les dernières cartes s'affichent tout de suite
+et sont remplacées par la relecture.
 
 ### Saisie de séance de musculation
 Retour + titre « Ta séance » + « Meilleure série de chaque exercice ».
@@ -339,6 +345,21 @@ existants : poids, ressenti (énergie, courbatures, humeur), note libre
 haut (« Aujourd'hui » et les 7 jours précédents) pour corriger un jour
 passé.
 
+États du formulaire et du bouton (fiabilité, décembre 2026) :
+- pendant la relecture du jour choisi : sous le sélecteur de jour, petit
+  indicateur + « Chargement de ton journal… » (`textMuted`) à la place du
+  formulaire, pour qu'un appui ne soit jamais écrasé ;
+- journal déjà enregistré et pas modifié : bouton vert « Enregistré ✓ »,
+  inactif ; dès qu'une réponse change, il redevient « Enregistrer » ;
+- enregistrement réussi : retour à l'accueil (« Journal rempli ✓ ») ;
+- échec (après un nouvel essai automatique) : le bouton redevient
+  « Enregistrer » et « Pas enregistré. *Réessaie dans un instant.* »
+  s'affiche au-dessus, en `low`.
+- échelles de 1 à 5 (énergie, courbatures, humeur) : sous les 5 boutons,
+  ce que veulent dire les extrémités, en 12 px `textMuted` (« 1 · Très
+  basse » à gauche, « Excellente · 5 » à droite ; courbatures : « Aucune »,
+  « Très fortes », plus le rappel « Attention, ici c'est l'inverse »).
+
 ### Gérer la liste des comportements
 Liste en lignes de réglage : nom, interrupteur « Affiché », possibilité de
 renommer. Bouton « Ajouter un comportement » (40 caractères au plus).
@@ -358,6 +379,9 @@ Ces points remplacent les descriptions plus anciennes ci-dessus. Les règles d'�
   « En forme », « Forme moyenne », « Corps fatigué » ; « Norme en construction » pendant la
   calibration ; « Nuit manquante » ou « Récap incomplet » sans score ; aucune pastille pendant
   une période (le bandeau dit déjà « en pause »).
+- Nuit décalée (décembre 2026 : sommeil d'au moins 5 h terminé entre 14 h et 18 h, compté comme
+  la nuit du jour) : sous l'anneau, au-dessus de la pastille, « Nuit décalée : sommeil terminé à
+  15 h 05. » en 12 px `textMuted`, centré.
 - Carte « Recommandation du jour » : le pourquoi en petit (`textSoft`), puis l'action en dernière
   ligne, style « constat » avec relief. Nuit absente : pas de raison (la carte « Ouvrir Zepp »
   l'explique déjà).
@@ -370,7 +394,10 @@ Ces points remplacent les descriptions plus anciennes ci-dessus. Les règles d'�
   28 derniers jours n'ont pas de fréquence cardiaque : ta charge serait faussée. » et bouton
   secondaire « Voir les activités » (ouvre « Contrôle des données », carte « Charge : activités des
   28 derniers jours »). Carte Sport : « Non fiable ». Charges estimées (lot 5b) : une ligne de plus
-  dans le détail en petit (« Dont 2 activités sans fréquence cardiaque, à la charge estimée. »).
+  dans le détail en petit (« 2 activités sans fréquence cardiaque : charge estimée d'après leur
+  durée. »). Détail réécrit en décembre 2026, une phrase courte par ligne : « Sur les 7 derniers
+  jours : 1 séance. » / « Charge de 32 par jour, contre 45 d'habitude. » / activités estimées /
+  « 1 séance sans assez de fréquence cardiaque : pas comptée dans la charge. »
 - Erreur de lecture : message simple (« Tire l'écran vers le bas pour réessayer »), jamais le
   détail technique.
 
@@ -389,6 +416,8 @@ Carte de l'historique : titre (15/600), constat (15/400, chiffre en relief), pou
 - Carte « Bilan de la semaine » : « Ce qui a marché : … » et « Ce qui coince : … » en phrases
   (propositions reliées par « et »). Le bilan écrit par l'app quand le modèle n'a pas pu formuler de
   conseil sûr se lit comme les autres (« … En revanche, … ») : plus de mention « Rédigé par l'app ».
+  Un point déjà dit mot pour mot par la synthèse n'est pas répété dans « Ce qui a marché » ou « Ce
+  qui coince » (décembre 2026) ; une ligne vide de ce fait n'est pas affichée.
 - Modèle du coach : « Le coach est *prêt*. » (style « constat ») au-dessus du groupe « Modèle
   installé », à la place de la ligne « État · Installé · prêt ».
 
@@ -543,8 +572,9 @@ Maquettes : rangée « Lot 5c · Insights » du canevas de maquettes (valeurs fi
     à partir du résumé « Ce que dit la recherche » de la fiche (`src/domain/coachResearch.ts`, sans chiffre).
 - Résultat inattendu : à la place de l'action, la mention « Contraire à ce que dit la recherche :
   à confirmer. » sur fond `mid` à 14 %, texte `mid`, rayon 10.
-- Analyses en attente : une seule ligne en 13 `textMuted` sous les cartes (« En préparation :
-  calories de maintien, 4 pesées sur 8 · … »). Une analyse sans aucun jour concerné le dit
+- Analyses en attente : sous les cartes, titre « En préparation » (style label), puis une ligne par
+  analyse en 13 `textMuted` (« · Calories de maintien, 4 pesées sur 8 ») ; une liste plutôt qu'un
+  paragraphe depuis décembre 2026. Une analyse sans aucun jour concerné le dit
   (« séance intense tardive : aucun soir concerné »).
 - **État vide** (aucune carte) : « Pas encore de résultat assez sûr. » suivi de la ligne « En
   préparation ».

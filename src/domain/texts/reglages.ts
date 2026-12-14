@@ -88,6 +88,22 @@ export const SYNC_RUNS = {
     `${label} : ${seconds(durationMs)} · ${countOf(calls, 'appel')} · ${read} lus · ${written} écrits, dont ${inserted} nouveaux`,
   denied: (label: string) => `${label} : permission refusée`,
   error: (label: string) => `${label} : lecture impossible`,
+  stepsTitle: 'Autres étapes :',
+  step: {
+    access: 'Accès à Health Connect',
+    'home-reload': 'Relecture de l’accueil (dernière nuit)',
+    alerts: 'Alertes',
+    'strength-reminder': 'Rappel de saisie de musculation',
+    'effort-reminder': 'Rappel de note d’effort',
+    'screen-time': 'Temps d’écran du soir',
+    'period-reminder': 'Rappel des périodes',
+    experiments: 'Expériences',
+    'final-reload': 'Relecture finale de l’accueil',
+    'morning-notification': 'Notification du matin',
+  } as const,
+  stepLine: (label: string, durationMs: number) => `${label} : ${seconds(durationMs)}`,
+  other: (ms: number) => `Non attribué : ${seconds(ms)}`,
+  noSteps: 'Étapes non chronométrées pour cette synchro (relevé plus ancien).',
 } as const;
 
 /** Cartes « qualité des données » de Contrôle des données (lot 5b) : dates et comptages seulement. */

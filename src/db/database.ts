@@ -382,6 +382,11 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE experiment ADD COLUMN extended_from TEXT;
   `,
+  // 20 – Chronométrage de la synchro (décembre 2026) : durées des étapes hors types (`steps_json`).
+  // Les relevés plus anciens n'en ont pas (null). Ajout seulement.
+  `
+  ALTER TABLE sync_run ADD COLUMN steps_json TEXT;
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

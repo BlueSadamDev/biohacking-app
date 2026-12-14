@@ -829,6 +829,19 @@ function SyncRunsSection({ runs }: { runs: SyncRun[] | null }) {
                   );
                 })}
                 <Text style={styles.muted}>{SYNC_RUNS.nights(run.nightsRuns, run.nightsReadMs, run.nightsComputeMs)}</Text>
+                {run.steps ? (
+                  <>
+                    <Text style={styles.muted}>{SYNC_RUNS.stepsTitle}</Text>
+                    {run.steps.map((s) => (
+                      <Text key={s.step} style={styles.muted}>
+                        {SYNC_RUNS.stepLine(SYNC_RUNS.step[s.step] ?? s.step, s.durationMs)}
+                      </Text>
+                    ))}
+                    {totals.otherMs !== null && <Text style={styles.muted}>{SYNC_RUNS.other(totals.otherMs)}</Text>}
+                  </>
+                ) : (
+                  <Text style={styles.muted}>{SYNC_RUNS.noSteps}</Text>
+                )}
               </View>
             )}
           </Pressable>

@@ -17,6 +17,35 @@ export const REGLAGES = {
   quietEndA11y: 'Fin des heures de silence',
 } as const;
 
+/** Restauration d'une sauvegarde (décembre 2026). Jamais de valeur de santé dans les messages. */
+export const RESTORE = {
+  button: 'Restaurer une sauvegarde',
+  reading: 'Lecture de la sauvegarde…',
+  restoring: 'Restauration en cours…',
+  cancelled: 'Restauration annulée.',
+  none: 'Aucune sauvegarde d’Aube dans ce dossier. Choisis le dossier où tu as exporté tes données.',
+  unreadable: (file: string) => `Le fichier ${file} n’a pas pu être lu. Rien n’a été modifié.`,
+  invalid: (file: string, detail: string) => `Le fichier ${file} est abîmé (${detail}). Rien n’a été modifié.`,
+  problem: {
+    empty: 'fichier vide',
+    quotes: 'fichier coupé avant la fin',
+    missingColumn: (column: string) => `colonne ${column} absente`,
+    cellCount: (line: number) => `ligne ${line} incomplète`,
+    number: (line: number, column: string) => `nombre illisible ligne ${line}, colonne ${column}`,
+    required: (line: number, column: string) => `case vide ligne ${line}, colonne ${column}`,
+  },
+  confirmTitle: 'Restaurer cette sauvegarde ?',
+  confirm: (date: string, files: number, rows: number, missing: number) =>
+    `Sauvegarde du ${date} : ${countOf(files, 'fichier')}, ${countOf(rows, 'ligne')}.` +
+    (missing > 0 ? ` ${countOf(missing, 'catégorie absente', 'catégories absentes')} (sauvegarde plus ancienne) : ${missing === 1 ? 'elle ne sera pas touchée' : 'elles ne seront pas touchées'}.` : '') +
+    ' Toutes les autres données actuelles de l’app seront remplacées par celles de la sauvegarde. Le modèle du coach n’est pas concerné.',
+  cancel: 'Annuler',
+  confirmButton: 'Restaurer',
+  done: (date: string) =>
+    `Sauvegarde du ${date} restaurée. La synchro ajoute maintenant les données de Health Connect plus récentes.`,
+  failed: 'La restauration a échoué. Rien n’a été modifié.',
+} as const;
+
 export const SOURCES = {
   calibrationLeft: (n: number) =>
     `Encore ${countOf(n, 'nuit complète', 'nuits complètes')} (HRV et FC au repos) avant le score coloré.`,

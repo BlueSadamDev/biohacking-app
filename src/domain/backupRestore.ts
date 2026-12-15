@@ -7,6 +7,10 @@
 
 import { SETTINGS, type Settings } from './settings';
 
+/** Guillemet et apostrophe du format CSV et du SQL (caractères techniques, jamais affichés). */
+const QUOTE = String.fromCharCode(34);
+const APOSTROPHE = String.fromCharCode(39);
+
 export type Value = string | number | null;
 
 /** Colonne d'une table de la base (d'après `PRAGMA table_info`). */
@@ -42,9 +46,9 @@ export function parseCsv(text: string, settings: Settings = SETTINGS): string[][
   while (i < src.length) {
     const ch = src[i];
     if (quoted) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') {
-          cell += '"';
+      if (ch === QUOTE) {
+        if (src[i + 1] === QUOTE) {
+          cell += QUOTE;
           i += 2;
           continue;
         }
@@ -53,7 +57,7 @@ export function parseCsv(text: string, settings: Settings = SETTINGS): string[][
       i += 1;
       continue;
     }
-    if (ch === '"' && cell === '') quoted = true;
+    if (ch === QUOTE && cell === '') quoted = true;
     else if (ch === sep) {
       row.push(cell);
       cell = '';
@@ -84,7 +88,9 @@ function isNumeric(column: ColumnInfo): boolean {
 function defaultOf(column: ColumnInfo): Value {
   const d = column.defaultValue;
   if (d === null) return null;
-  if (/^'.*'$/s.test(d)) return d.slice(1, -1).replace(/''/g, "'");
+  if (d.length >= 2 && d.startsWith(APOSTROPHE) && d.endsWith(APOSTROPHE)) {
+    return d.slice(1, -1).split(APOSTROPHE + APOSTROPHE).join(APOSTROPHE);
+  }
   const n = Number(d);
   return Number.isFinite(n) ? n : null;
 }

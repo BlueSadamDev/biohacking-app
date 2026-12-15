@@ -87,7 +87,7 @@ async function saveSyncRun(run: SyncRun): Promise<void> {
   await writeTransaction(async (tx) => {
     await tx.runAsync(
       `INSERT INTO sync_run (started_ms, origin, total_ms, home_ready_ms, access_calls, nights_runs,
-        nights_read_ms, nights_compute_ms, types_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        nights_read_ms, nights_compute_ms, types_json, steps_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       run.startedMs,
       [run.origin, ...run.joined].join('+'),
       run.totalMs,
@@ -97,6 +97,7 @@ async function saveSyncRun(run: SyncRun): Promise<void> {
       Math.round(run.nightsReadMs),
       Math.round(run.nightsComputeMs),
       JSON.stringify(run.types),
+      JSON.stringify((run.steps ?? []).map((s) => ({ step: s.step, durationMs: Math.round(s.durationMs) }))),
     );
     await tx.runAsync(
       'DELETE FROM sync_run WHERE id NOT IN (SELECT id FROM sync_run ORDER BY started_ms DESC, id DESC LIMIT ?)',
@@ -116,6 +117,8 @@ type Row = {
   nights_read_ms: number;
   nights_compute_ms: number;
   types_json: string;
+  /** Null pour les relevés d'avant le chronométrage des étapes (migration 20). */
+  steps_json: string | null;
 };
 
 /** Dernières synchros enregistrées, de la plus récente à la plus ancienne. */
@@ -134,6 +137,7 @@ export async function loadSyncRuns(): Promise<SyncRun[]> {
       nightsReadMs: r.nights_read_ms,
       nightsComputeMs: r.nights_compute_ms,
       types: JSON.parse(r.types_json),
+      ...(r.steps_json ? { steps: JSON.parse(r.steps_json) } : {}),
     }),
   );
   return latestRuns(runs, SETTINGS.sync.runsKept);

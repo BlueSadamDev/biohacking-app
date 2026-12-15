@@ -11,7 +11,7 @@ Référence visuelle : les maquettes du lot 1 et la rangée « Aube · identité
   - En petit (≤ 48 px) : retirer le soleil, épaissir le trait à 14 et l'horizon à 8 (rectangle 52 × 8 en (34, 70)).
 - **Icône Android** : logo centré sur fond `bg` (`#0B0F14`), icône adaptative (avant-plan = logo, arrière-plan = `bg`), le logo occupant environ 60 % de la zone sûre. Générer les fichiers à partir d'un SVG unique rangé dans `assets/brand/`.
 - **Écran de démarrage** : fond `bg`, logo 132 px centré, « aube » en 44 px dessous, puis « Ton récap du matin » (15 px, `textMuted`). En bas : barre de progression fine (160 × 4 px) et « Synchronisation de ta nuit… » pendant la synchro Health Connect du lancement.
-- **En-tête de l'accueil** : petit logo (18 px, version simplifiée) + « aube » (15 px) + « · date du jour » en `textMuted`, au-dessus du titre « Ton récap du matin ».
+- **En-tête de l'accueil** : petit logo (18 px, version simplifiée) + « aube » (15 px) + « · date du jour » courte (« Dim. 14 déc. », pour ne jamais être coupée) en `textMuted`, au-dessus du titre « Ton récap du matin » (« Ton récap du jour » à partir de midi, réglage `display.morningTitleUntilHour`).
 - L'ambre du logo est le seul usage non sémantique de `mid` : on ne l'utilise pas ailleurs comme couleur décorative.
 
 ## Principes
@@ -461,6 +461,11 @@ En-tête en mots : « Effet marqué | net | léger », suivi de « qui t'aide »
   analyse : statut, jours, estimation, fourchette, certitude), « Historique des découvertes » (dernier
   état de chaque lien) et « Liens observés : avant et après les corrections » (temporaire, retirée au lot 5c). Aucun
   nouvel écran ni nouvelle carte sur l'accueil.
+- Listes repliées (décembre 2026) : les listes datées qui s'allongent (charge des séances, séances
+  fusionnées, nuits réunies, mesures écartées, charges estimées, jours d'une expérience, expériences
+  finies, dernières synchros) montrent les 4 éléments les plus récents, du plus récent au plus ancien
+  (réglage `display.diagnosticListShown`). Dessous, un lien 13 px `#7DB8FF` « Voir les N éléments plus
+  anciens » déplie le reste ; « Replier » le referme.
 
 ## Écrans du lot 5b
 

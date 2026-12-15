@@ -21,6 +21,27 @@ export type SyncTypeMetric = {
   inserted: number;
 };
 
+/**
+ * Étapes de la synchro hors lecture des types (décembre 2026, chronométrage) : accès à Health Connect,
+ * relectures de l'accueil, moteurs et rappels de fin, notification du matin.
+ */
+export const SYNC_STEPS = [
+  'access',
+  'home-reload',
+  'alerts',
+  'strength-reminder',
+  'effort-reminder',
+  'screen-time',
+  'period-reminder',
+  'experiments',
+  'final-reload',
+  'morning-notification',
+] as const;
+export type SyncStep = (typeof SYNC_STEPS)[number];
+
+/** Durée d'une étape (cumulée si elle a lieu plusieurs fois). */
+export type SyncStepMetric = { step: SyncStep; durationMs: number };
+
 /** Relevé d'une synchro complète. */
 export type SyncRun = {
   startedMs: number;
@@ -38,6 +59,8 @@ export type SyncRun = {
   nightsReadMs: number;
   nightsComputeMs: number;
   types: SyncTypeMetric[];
+  /** Étapes chronométrées hors types (absentes des relevés d'avant décembre 2026). */
+  steps?: SyncStepMetric[];
 };
 
 export type SyncRunTotals = {
@@ -49,6 +72,13 @@ export type SyncRunTotals = {
   /** Temps passé à lire et écrire les types (somme des durées par type). */
   typesMs: number;
   nightsMs: number;
+  /** Somme des étapes chronométrées hors types. */
+  stepsMs: number;
+  /**
+   * Temps non attribué : total moins types et étapes ; null pour un relevé sans étapes. Le calcul des
+   * nuits n'est pas retiré : il a lieu pendant les relectures, déjà comptées dans les étapes.
+   */
+  otherMs: number | null;
 };
 
 export function runTotals(run: SyncRun): SyncRunTotals {
@@ -60,6 +90,10 @@ export function runTotals(run: SyncRun): SyncRunTotals {
     inserted: sum((t) => t.inserted),
     typesMs: sum((t) => t.durationMs),
     nightsMs: run.nightsReadMs + run.nightsComputeMs,
+    stepsMs: (run.steps ?? []).reduce((acc, s) => acc + s.durationMs, 0),
+    otherMs: run.steps
+      ? Math.max(0, run.totalMs - sum((t) => t.durationMs) - run.steps.reduce((acc, s) => acc + s.durationMs, 0))
+      : null,
   };
 }
 
@@ -84,6 +118,8 @@ export type SyncRecorder = {
   /** Fin de la lecture du type en cours. */
   endType(state: SyncTypeMetric['state'], inserted: number): void;
   addNights(readMs: number, computeMs: number): void;
+  /** Durée d'une étape hors types (ajoutée à la précédente si l'étape revient). */
+  addStep(step: SyncStep, durationMs: number): void;
   /** L'accueil affiche les données de cette synchro (seul le premier appel compte). */
   markHomeReady(): void;
   /** Clôt le relevé ; les appels suivants sont sans effet. */
@@ -101,6 +137,7 @@ export function createSyncRecorder(origin: SyncOrigin, clock: () => number = Dat
   let nightsComputeMs = 0;
   let homeReadyMs: number | null = null;
   let done: SyncRun | null = null;
+  const steps: SyncStepMetric[] = [];
   const joined: SyncOrigin[] = [];
 
   const closeCurrent = (state: SyncTypeMetric['state'], inserted: number) => {
@@ -147,6 +184,13 @@ export function createSyncRecorder(origin: SyncOrigin, clock: () => number = Dat
       nightsReadMs += Math.max(0, readMs);
       nightsComputeMs += Math.max(0, computeMs);
     },
+    addStep(step, durationMs) {
+      if (done) return;
+      const ms = Math.max(0, durationMs);
+      const known = steps.find((s) => s.step === step);
+      if (known) known.durationMs += ms;
+      else steps.push({ step, durationMs: ms });
+    },
     markHomeReady() {
       if (!done && homeReadyMs === null) homeReadyMs = Math.max(0, clock() - startedMs);
     },
@@ -164,6 +208,7 @@ export function createSyncRecorder(origin: SyncOrigin, clock: () => number = Dat
         nightsReadMs,
         nightsComputeMs,
         types,
+        steps,
       };
       return done;
     },

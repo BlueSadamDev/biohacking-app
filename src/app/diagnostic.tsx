@@ -5,7 +5,7 @@
 // Interface volontairement simple.
 
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Button, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText as Text } from '@/components/AppText';
@@ -46,6 +46,7 @@ import {
   QUALITY,
   SOURCES,
   SYNC_RUNS,
+  FOLDED_LIST,
   WRITE_ERRORS,
 } from '@/domain/texts/reglages';
 import { loadLastWriteError } from '@/db/writeErrors';
@@ -382,7 +383,9 @@ function LoadCheckSection({ checks }: { checks: SessionCheck[] | null | undefine
           <Text style={styles.block}>
             {LOAD_CHECK.summary(count(null), count(null, true), count('no-heart-rate'), count('no-resting-hr'))}
           </Text>
-          {listed.map((c) => (
+          <FoldedList
+            items={newestFirst(listed, (c) => c.start)}
+            render={(c) => (
             <View key={c.id} style={styles.origin}>
               <Text style={styles.originName}>
                 {new Date(c.start).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })} ·{' '}
@@ -397,12 +400,38 @@ function LoadCheckSection({ checks }: { checks: SessionCheck[] | null | undefine
                   : LOAD_CHECK.rejected[c.reason]}
               </Text>
             </View>
-          ))}
+            )}
+          />
           {short > 0 && <Text style={[styles.muted, styles.block]}>{LOAD_CHECK.shortHidden(short)}</Text>}
         </>
       )}
     </View>
   );
+}
+
+/**
+ * Liste repliée : les `SETTINGS.display.diagnosticListShown` premiers éléments (les plus récents),
+ * les autres derrière un bouton. Les éléments arrivent déjà du plus récent au plus ancien.
+ */
+function FoldedList<T>({ items, render }: { items: readonly T[]; render: (item: T) => ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const shown = Math.max(1, Math.round(SETTINGS.display.diagnosticListShown));
+  const hidden = items.length - shown;
+  return (
+    <>
+      {(open || hidden <= 0 ? items : items.slice(0, shown)).map(render)}
+      {hidden > 0 && (
+        <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+          <Text style={styles.fold}>{open ? FOLDED_LIST.less : FOLDED_LIST.more(hidden)}</Text>
+        </Pressable>
+      )}
+    </>
+  );
+}
+
+/** Du plus récent au plus ancien, d'après une clé de date triable (« AAAA-MM-JJ » ou nombre). */
+function newestFirst<T>(items: readonly T[], key: (item: T) => string | number): T[] {
+  return [...items].sort((a, b) => (key(a) < key(b) ? 1 : key(a) > key(b) ? -1 : 0));
 }
 
 const shortDate = (key: string) =>
@@ -433,18 +462,20 @@ function QualitySection({
           <Text style={styles.cardTitle}>{QUALITY.mergedTitle}</Text>
           <Text style={styles.muted}>{QUALITY.mergedHelp}</Text>
           {merges.length === 0 && <Text style={styles.block}>{QUALITY.mergedNone}</Text>}
-          {[...merges].reverse().map((m) => (
-            <Text key={m.id}>{QUALITY.merged(shortDate(m.date), m.count)}</Text>
-          ))}
+          <FoldedList
+            items={newestFirst(merges, (m) => m.date)}
+            render={(m) => <Text key={m.id}>{QUALITY.merged(shortDate(m.date), m.count)}</Text>}
+          />
         </View>
       )}
       <View style={styles.card}>
         <Text style={styles.cardTitle}>{QUALITY.joinedTitle}</Text>
         <Text style={styles.muted}>{QUALITY.joinedHelp}</Text>
         {joined.length === 0 && <Text style={styles.block}>{QUALITY.joinedNone}</Text>}
-        {joined.map((n) => (
-          <Text key={n.date}>{QUALITY.joined(shortDate(n.date), n.parts)}</Text>
-        ))}
+        <FoldedList
+          items={newestFirst(joined, (n) => n.date)}
+          render={(n) => <Text key={n.date}>{QUALITY.joined(shortDate(n.date), n.parts)}</Text>}
+        />
       </View>
       <View style={styles.card}>
         <Text style={styles.cardTitle}>{QUALITY.discardedTitle}</Text>
@@ -454,20 +485,24 @@ function QualitySection({
         ) : (
           <Text style={styles.block}>{QUALITY.discardedTotal(totalOf(discarded, (d) => d.hrv + d.restingHr))}</Text>
         )}
-        {discarded.map((d) => (
-          <Text key={d.date}>{QUALITY.discarded(shortDate(d.date), d.hrv, d.restingHr)}</Text>
-        ))}
+        <FoldedList
+          items={newestFirst(discarded, (d) => d.date)}
+          render={(d) => <Text key={d.date}>{QUALITY.discarded(shortDate(d.date), d.hrv, d.restingHr)}</Text>}
+        />
       </View>
       {checks !== undefined && checks !== null && (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{QUALITY.estimatedTitle}</Text>
           <Text style={styles.muted}>{QUALITY.estimatedHelp}</Text>
           {estimated.length === 0 && <Text style={styles.block}>{QUALITY.estimatedNone}</Text>}
-          {estimated.map((c) => (
-            <Text key={c.id}>
-              {QUALITY.estimated(shortDate(c.date), exerciseTypeLabel(c.exerciseType), formatDuration(Math.round(c.durationMinutes)))}
-            </Text>
-          ))}
+          <FoldedList
+            items={newestFirst(estimated, (c) => c.start)}
+            render={(c) => (
+              <Text key={c.id}>
+                {QUALITY.estimated(shortDate(c.date), exerciseTypeLabel(c.exerciseType), formatDuration(Math.round(c.durationMinutes)))}
+              </Text>
+            )}
+          />
         </View>
       )}
     </>
@@ -593,12 +628,15 @@ function ExperimentsSection() {
               </Text>
               <Text style={styles.muted}>{EXPERIMENT_CHECK.draw(e.blockSize, view.running.experiment.seed)}</Text>
               <Text>{EXPERIMENT_CHECK.counts(view.running.progress.withDays, view.running.progress.withoutDays, view.running.progress.removed)}</Text>
-              {view.running.progress.evaluations.map((d) => (
-                <Text key={d.date} style={styles.muted}>
-                  {d.date} · {d.arm === 'with' ? 'avec' : 'sans'} ·{' '}
-                  {d.pending ? 'nuit à venir' : d.used ? 'utilisé' : `retiré (${d.removed})`}
-                </Text>
-              ))}
+              <FoldedList
+                items={newestFirst(view.running.progress.evaluations, (d) => d.date)}
+                render={(d) => (
+                  <Text key={d.date} style={styles.muted}>
+                    {d.date} · {d.arm === 'with' ? 'avec' : 'sans'} ·{' '}
+                    {d.pending ? 'nuit à venir' : d.used ? 'utilisé' : `retiré (${d.removed})`}
+                  </Text>
+                )}
+              />
               <Text style={styles.muted}>{EXPERIMENT_CHECK.pValueLater}</Text>
               {__DEV__ && (
                 <View style={styles.block}>
@@ -618,9 +656,12 @@ function ExperimentsSection() {
               )}
             </View>
           )}
-          {view.experiments
-            .filter((x) => x.status !== 'running')
-            .map((x) => (
+          <FoldedList
+            items={newestFirst(
+              view.experiments.filter((x) => x.status !== 'running'),
+              (x) => x.end ?? '',
+            )}
+            render={(x) => (
               <View key={x.id} style={styles.origin}>
                 <Text style={styles.originName}>
                   {x.status === 'stopped'
@@ -630,7 +671,8 @@ function ExperimentsSection() {
                 <Text style={styles.muted}>{EXPERIMENT_CHECK.draw(e.blockSize, x.seed)}</Text>
                 {x.result && <Text>{experimentResultText(x.result)}</Text>}
               </View>
-            ))}
+            )}
+          />
         </>
       )}
     </View>
@@ -793,7 +835,9 @@ function SyncRunsSection({ runs }: { runs: SyncRun[] | null }) {
         <Text style={styles.warning}>{SYNC_RUNS.saveError(syncRunSaveError()!)}</Text>
       )}
       {runs.length === 0 && <Text style={styles.block}>{SYNC_RUNS.none}</Text>}
-      {runs.map((run) => {
+      <FoldedList
+        items={runs}
+        render={(run) => {
         const totals = runTotals(run);
         const expanded = open === run.startedMs;
         return (
@@ -829,11 +873,25 @@ function SyncRunsSection({ runs }: { runs: SyncRun[] | null }) {
                   );
                 })}
                 <Text style={styles.muted}>{SYNC_RUNS.nights(run.nightsRuns, run.nightsReadMs, run.nightsComputeMs)}</Text>
+                {run.steps ? (
+                  <>
+                    <Text style={styles.muted}>{SYNC_RUNS.stepsTitle}</Text>
+                    {run.steps.map((s) => (
+                      <Text key={s.step} style={styles.muted}>
+                        {SYNC_RUNS.stepLine(SYNC_RUNS.step[s.step] ?? s.step, s.durationMs)}
+                      </Text>
+                    ))}
+                    {totals.otherMs !== null && <Text style={styles.muted}>{SYNC_RUNS.other(totals.otherMs)}</Text>}
+                  </>
+                ) : (
+                  <Text style={styles.muted}>{SYNC_RUNS.noSteps}</Text>
+                )}
               </View>
             )}
           </Pressable>
         );
-      })}
+        }}
+      />
     </View>
   );
 }
@@ -925,4 +983,5 @@ const styles = StyleSheet.create({
   originName: { fontFamily: fonts.body600, marginTop: 6 },
   muted: { fontSize: 12, color: colors.textMuted },
   warning: { color: colors.low },
+  fold: { fontSize: 13, color: colors.infoText, marginTop: 8, paddingVertical: 6 },
 });

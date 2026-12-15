@@ -21,7 +21,7 @@ import { loadPeriods } from '@/db/periods';
 import { beginSyncRun, endSyncRun, settleWithin } from '@/db/syncRuns';
 import type { Period } from '@/domain/periods';
 import { SETTINGS } from '@/domain/settings';
-import type { SyncOrigin } from '@/domain/syncRuns';
+import type { SyncOrigin, SyncStep } from '@/domain/syncRuns';
 import type { NutritionDayView } from '@/domain/nutrition';
 import { dayKey } from '@/domain/dates';
 import { buildEffortTarget, type EffortTarget } from '@/domain/effortTarget';
@@ -132,14 +132,23 @@ export async function syncNow(origin: SyncOrigin = 'button'): Promise<void> {
   if (state.syncing) return;
   setState({ syncing: true, error: null });
   const { recorder, owner } = beginSyncRun(origin);
+  /** Chronomètre une étape hors lecture des types (durée seulement, jamais de valeur). */
+  const timed = async <T>(step: SyncStep, task: () => Promise<T>): Promise<T> => {
+    const start = Date.now();
+    try {
+      return await task();
+    } finally {
+      recorder.addStep(step, Date.now() - start);
+    }
+  };
   try {
-    const access = await checkAccess();
+    const access = await timed('access', () => checkAccess());
     setState({ access });
     if (access === 'ok' || access === 'partial') {
       if (origin === 'launch') {
         // Lot 5b : à l'ouverture, la dernière nuit d'abord (accueil à jour au plus vite), puis le reste.
         await syncHealthConnect(Date.now(), { types: ESSENTIAL_SYNC_TYPES, heartRateScope: 'last-night' });
-        await reloadFromDb();
+        await timed('home-reload', () => reloadFromDb());
         setState({ launched: true });
         recorder.markHomeReady();
         await syncHealthConnect(Date.now(), { types: OTHER_SYNC_TYPES, heartRateScope: 'rest' });
@@ -151,20 +160,22 @@ export async function syncNow(origin: SyncOrigin = 'button'): Promise<void> {
     setState({ error: message(e) });
   } finally {
     // Alertes calculées sur les données fraîches (sans effet pendant la calibration).
-    await runAlertEngine().catch(() => undefined);
-    await runStrengthReminder().catch(() => undefined);
-    await runEffortReminder().catch(() => undefined);
+    await timed('alerts', () => runAlertEngine()).catch(() => undefined);
+    await timed('strength-reminder', () => runStrengthReminder()).catch(() => undefined);
+    await timed('effort-reminder', () => runEffortReminder()).catch(() => undefined);
     // Lot 5d : temps d'écran du soir (total seulement), tant qu'Android garde les événements.
-    await captureEveningScreenTime().catch(() => undefined);
-    await runPeriodReminder().catch(() => undefined);
+    await timed('screen-time', () => captureEveningScreenTime()).catch(() => undefined);
+    await timed('period-reminder', () => runPeriodReminder()).catch(() => undefined);
     // Lot 5e : consigne du jour, résultat figé à la fin, rappel du jour.
-    await runExperimentEngine().catch(() => undefined);
-    await reloadFromDb();
+    await timed('experiments', () => runExperimentEngine()).catch(() => undefined);
+    await timed('final-reload', () => reloadFromDb());
     setState({ syncing: false, launched: true });
     recorder.markHomeReady();
     // Le texte de la notification du matin suit les dernières données. Le relevé l'attend au plus
     // quelques secondes : il est toujours enregistré, même si cette étape ne répond pas.
-    await settleWithin(scheduleMorningNotifications(), SETTINGS.sync.runFinishWaitSeconds);
+    await timed('morning-notification', () =>
+      settleWithin(scheduleMorningNotifications(), SETTINGS.sync.runFinishWaitSeconds),
+    );
     if (owner) await endSyncRun(recorder);
     // Analyses du jour (lot 5b), une fois par jour après la première synchro du matin ; en silence.
     runDailyAnalyses().catch(() => undefined);

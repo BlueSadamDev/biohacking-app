@@ -50,7 +50,16 @@ describe('relevé d’une synchro', () => {
     expect(run.homeReadyMs).toBe(1800);
     expect(run.totalMs).toBe(2200);
     expect(run.nightsRuns).toBe(2);
-    expect(runTotals(run)).toEqual({ calls: 5, read: 7003, written: 1203, inserted: 301, typesMs: 1700, nightsMs: 320 });
+    expect(runTotals(run)).toEqual({
+      calls: 5,
+      read: 7003,
+      written: 1203,
+      inserted: 301,
+      typesMs: 1700,
+      nightsMs: 320,
+      stepsMs: 0,
+      otherMs: 500,
+    });
   });
 
   it('ne compte rien après la fin, et l’accueil à jour n’est noté qu’une fois', () => {
@@ -83,6 +92,45 @@ describe('relevé d’une synchro', () => {
     rec.join('launch');
     rec.join('background');
     expect(rec.finish().joined).toEqual(['launch']);
+  });
+
+  it('chronomètre les étapes hors types, cumule une étape répétée et en déduit le temps non attribué', () => {
+    const { clock, advance } = fakeClock();
+    const rec = createSyncRecorder('launch', clock);
+    rec.addStep('access', 300);
+    rec.beginType('SleepSession');
+    advance(1000);
+    rec.endType('ok', 0);
+    rec.addStep('home-reload', 800);
+    rec.addStep('alerts', 200);
+    rec.addStep('alerts', 100);
+    rec.addStep('morning-notification', -5); // horloge qui recule : jamais négatif
+    advance(5000);
+    const run = rec.finish();
+    rec.addStep('final-reload', 999); // après la fin : ignoré
+    expect(run.steps).toEqual([
+      { step: 'access', durationMs: 300 },
+      { step: 'home-reload', durationMs: 800 },
+      { step: 'alerts', durationMs: 300 },
+      { step: 'morning-notification', durationMs: 0 },
+    ]);
+    expect(runTotals(run)).toMatchObject({ typesMs: 1000, stepsMs: 1400, otherMs: 3600 });
+  });
+
+  it('un relevé ancien, sans étapes, n’a pas de temps non attribué', () => {
+    const old: SyncRun = {
+      startedMs: 1,
+      origin: 'button',
+      joined: [],
+      totalMs: 5000,
+      homeReadyMs: null,
+      accessCalls: 0,
+      nightsRuns: 0,
+      nightsReadMs: 0,
+      nightsComputeMs: 0,
+      types: [],
+    };
+    expect(runTotals(old)).toMatchObject({ stepsMs: 0, otherMs: null });
   });
 
   it('les lignes nouvelles ne sont jamais négatives', () => {

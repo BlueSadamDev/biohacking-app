@@ -20,7 +20,7 @@ import { homeExperiment, reminderTime, type HomeExperiment } from '@/domain/expe
 import { validatePeriod, type Period, type PeriodType } from '@/domain/periods';
 import { Card, Pill } from '@/components/Card';
 import { RichText } from '@/components/RichText';
-import { formatLongDate } from '@/components/format';
+import { formatHeaderDate } from '@/components/format';
 import { EffortTargetCard } from '@/components/EffortTargetCard';
 import { LoadCard } from '@/components/LoadCard';
 import { NutritionCard } from '@/components/NutritionCard';
@@ -34,6 +34,7 @@ import { Logo } from '@/components/Logo';
 import { colors, fonts, space, zoneColor } from '@/components/theme';
 import { useHealthData } from '@/components/useHealthData';
 import type { Metric, MorningRecap } from '@/domain/recap';
+import { SETTINGS } from '@/domain/settings';
 import { ERRORS } from '@/domain/texts/common';
 import { clock } from '@/domain/texts/experiments';
 import { HOME } from '@/domain/texts/today';
@@ -129,10 +130,12 @@ export default function HomeScreen() {
             <Logo size={18} />
             <AppText style={styles.wordmark}>aube</AppText>
             <AppText variant="small" style={styles.date} numberOfLines={1}>
-              · {formatLongDate(new Date())}
+              · {formatHeaderDate(new Date())}
             </AppText>
           </View>
-          <AppText variant="title">{HOME.title}</AppText>
+          <AppText variant="title">
+            {HOME.titleAt(new Date().getHours(), SETTINGS.display.morningTitleUntilHour)}
+          </AppText>
         </View>
         <View style={styles.headerButtons}>
           <PeriodButton onPress={() => setSheetOpen(true)} />

@@ -22,7 +22,7 @@
 - L'APK de production ne doit pas avoir la permission Internet : la retirer via `android.blockedPermissions` dans `app.json` (à vérifier à chaque build de production). Le build de développement, lui, en a besoin pour se recharger depuis l'ordinateur.
 - Ne jamais mettre de vraies données de santé dans le dépôt (exports, captures, logs). Le dépôt est public : les rapports rangés dans `docs/` (comme `docs/RAPPORT_LOT_0.md`) ne contiennent que des types de données, des comptages et des dates, jamais de valeurs. Les tests utilisent uniquement des **données fictives** rangées dans `src/domain/__fixtures__/`.
 - Ne pas afficher de valeurs de santé dans les logs (`console.log`) en dehors de l'écran de diagnostic prévu à cet effet.
-- Sauvegarde uniquement par export manuel d'un fichier, déclenché par l'utilisateur.
+- Sauvegarde et restauration uniquement manuelles, par fichier, déclenchées par l'utilisateur (export CSV, puis « Restaurer une sauvegarde » dans Réglages).
 - Les textes de l'app ne présentent jamais un résultat comme un diagnostic médical.
 
 ## Health Connect

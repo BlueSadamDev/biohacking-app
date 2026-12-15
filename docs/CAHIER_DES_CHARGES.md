@@ -97,6 +97,7 @@ Cinq onglets (Aujourd'hui, Tendances, Sport, Coach, Réglages), des écrans seco
 - Saisie du poids et du ressenti, dans le journal du matin (F8) depuis le lot 5a.
 - Séances Suunto : hors périmètre (lisibles plus tard si une appli passerelle les écrit dans Health Connect).
 - Export complet en CSV (sauvegarde) et effacement des données.
+- Restauration d'une sauvegarde (décembre 2026) : Réglages > Données, « Restaurer une sauvegarde ». L'utilisateur choisit le dossier d'un export CSV ; s'il contient plusieurs sauvegardes, la plus récente est prise et annoncée avant toute modification. Tous les fichiers sont contrôlés d'abord (noms, colonnes, dates, nombres) : un seul fichier invalide et rien n'est appliqué. Après confirmation, les données de l'app sont remplacées par celles de la sauvegarde en une seule transaction (tout ou rien), données Health Connect comprises (une réinstallation ne redonne souvent que 30 jours d'historique). Ne sont pas restaurés : le fichier du modèle du coach, les relevés techniques de synchro. Sauvegarde plus ancienne : une colonne absente prend sa valeur par défaut, une catégorie absente n'est pas touchée. Aucune nouvelle permission ni dépendance.
 - Écran de diagnostic : dernière synchro par source, types de données reçus, trous dans les données. Depuis le lot 5b : durées et comptages des 10 dernières synchros, et rattrapage de l'historique (365 jours) à la demande.
 - Synchro (lot 5b) : à chaque synchro, relecture des derniers jours (depuis la dernière synchro, moins 2 jours) où les enregistrements disparus de Health Connect sont supprimés (jamais les saisies manuelles) ; en plus, suivi des modifications de Health Connect pour les corrections et suppressions plus anciennes (décision du 30 novembre 2026 : le suivi seul a laissé passer des nuits écrites par Zepp) ; fréquence cardiaque lue seulement pendant le sommeil et les séances ; à l'ouverture, la dernière nuit d'abord.
 
@@ -453,7 +454,7 @@ Application Expo (React Native, TypeScript), 100 % locale, développée avec Cla
 
 - Aucune donnée ne quitte le téléphone : l'APK de production n'a pas la permission Internet, ce qui le garantit techniquement (le build de développement en a besoin pour se recharger depuis l'ordinateur).
 - Base de données locale chiffrée. Accès à l'app protégé par empreinte ou code (option).
-- Sauvegarde uniquement par export manuel d'un fichier.
+- Sauvegarde et restauration uniquement manuelles, par fichier (export CSV, rechargé à la demande de l'utilisateur).
 - Coach IA : le modèle tourne sur le téléphone, aucune donnée n'est envoyée à un service en ligne. Le fichier du modèle n'est jamais mis dans le dépôt.
 
 **Stack technique proposée**

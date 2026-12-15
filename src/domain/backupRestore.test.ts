@@ -1,6 +1,6 @@
 // Restauration d'une sauvegarde : relecture des CSV de l'export, sur données fictives.
 
-import { latestBackup, parseCsv, readTableCsv, type ColumnInfo } from './backupRestore';
+import { backupFileParts, latestBackup, parseCsv, readTableCsv, type ColumnInfo } from './backupRestore';
 import { toCsv } from './csv';
 
 const col = (name: string, type: string, notNull = false, defaultValue: string | null = null): ColumnInfo => ({
@@ -89,22 +89,40 @@ describe('relecture d’une table', () => {
 });
 
 describe('choix de la sauvegarde', () => {
+  const f = (name: string, modifiedMs: number | null = null) => ({ name, modifiedMs });
+
+  it('reconnaît les noms de l’export, extension répétée ou copie « (1) » comprises', () => {
+    expect(backupFileParts('aube-2026-12-15-poids.csv')).toEqual({ day: '2026-12-15', category: 'poids' });
+    expect(backupFileParts('aube-2026-12-15-fc-continue.csv.csv')).toEqual({ day: '2026-12-15', category: 'fc-continue' });
+    expect(backupFileParts('aube-2026-12-15-poids (1).csv')).toEqual({ day: '2026-12-15', category: 'poids' });
+    expect(backupFileParts('aube-2026-12-15-poids.csv (1).csv')).toEqual({ day: '2026-12-15', category: 'poids' });
+    expect(backupFileParts('aube-2026-12-15-poids')).toBeNull();
+    expect(backupFileParts('photo.jpg')).toBeNull();
+  });
+
   it('prend le jour le plus récent et ignore les autres fichiers', () => {
     const names = [
-      'aube-2026-12-01-poids.csv',
-      'aube-2026-12-01-sommeil.csv',
-      'aube-2026-12-14-poids.csv',
-      'aube-2026-12-14-sommeil.csv',
-      'aube-2026-12-15-poids (1).csv',
-      'aube-2026-12-20-inconnu.csv',
-      'photo.jpg',
+      f('aube-2026-12-01-poids.csv'),
+      f('aube-2026-12-01-sommeil.csv'),
+      f('aube-2026-12-14-poids.csv.csv'),
+      f('aube-2026-12-14-sommeil.csv.csv'),
+      f('aube-2026-12-20-inconnu.csv'),
+      f('photo.jpg'),
     ];
     const backup = latestBackup(names, ['poids', 'sommeil']);
     expect(backup?.day).toBe('2026-12-14');
     expect([...backup!.files.entries()]).toEqual([
-      ['poids', 'aube-2026-12-14-poids.csv'],
-      ['sommeil', 'aube-2026-12-14-sommeil.csv'],
+      ['poids', 'aube-2026-12-14-poids.csv.csv'],
+      ['sommeil', 'aube-2026-12-14-sommeil.csv.csv'],
     ]);
-    expect(latestBackup(['photo.jpg'], ['poids'])).toBeNull();
+    expect(latestBackup([f('photo.jpg')], ['poids'])).toBeNull();
+  });
+
+  it('deux exports le même jour : garde le fichier modifié le plus tard', () => {
+    const backup = latestBackup(
+      [f('aube-2026-12-15-sommeil (1).csv.csv', 2000), f('aube-2026-12-15-sommeil.csv.csv', 1000)],
+      ['sommeil'],
+    );
+    expect(backup?.files.get('sommeil')).toBe('aube-2026-12-15-sommeil (1).csv.csv');
   });
 });

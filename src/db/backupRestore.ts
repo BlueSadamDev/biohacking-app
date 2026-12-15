@@ -59,9 +59,9 @@ export async function prepareRestore(): Promise<PrepareResult> {
     return { kind: 'cancelled' };
   }
   if (picked.canceled || picked.assets.length === 0) return { kind: 'cancelled' };
-  const entries = picked.assets.map((a) => ({ name: a.name, file: new File(a.uri) }));
+  const entries = picked.assets.map((a) => ({ name: a.name, file: new File(a.uri), modifiedMs: a.lastModified ?? null }));
   const backup = latestBackup(
-    entries.map((e) => e.name),
+    entries.map((e) => ({ name: e.name, modifiedMs: e.modifiedMs })),
     EXPORT_TABLES.map((t) => t.file),
   );
   if (backup === null) return { kind: 'none' };

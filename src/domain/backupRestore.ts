@@ -162,26 +162,43 @@ export function readTableCsv(
   return { ok: true, data: { columns: positions.map((p) => p.column.name), rows } };
 }
 
-const BACKUP_NAME = /^aube-(\d{4}-\d{2}-\d{2})-(.+)\.csv$/;
+const BACKUP_NAME = /^aube-(\d{4}-\d{2}-\d{2})-(.+)$/;
+/** Fin de nom ajoutée par le stockage : extension répétée (« .csv.csv », pCloud) ou copie (« (1) »). */
+const NAME_TAIL = /(\.csv|\s*\(\d+\))$/i;
+
+/** Jour et catégorie d'un fichier de l'export (« aube-2026-12-15-poids.csv.csv » → poids), ou null. */
+export function backupFileParts(name: string): { day: string; category: string } | null {
+  const m = BACKUP_NAME.exec(name.trim());
+  if (!m) return null;
+  let category = m[2];
+  for (let tail = category.replace(NAME_TAIL, ''); tail !== category; tail = category.replace(NAME_TAIL, '')) {
+    category = tail;
+  }
+  return category === m[2] ? null : { day: m[1], category }; // sans « .csv » : pas un fichier de l'export
+}
 
 /**
- * Sauvegarde la plus récente d'un dossier : jour de l'export et fichier de chaque catégorie connue.
- * Les fichiers d'autres noms (copies « (1) », autres applis) sont ignorés. Null s'il n'y en a aucune.
+ * Sauvegarde la plus récente parmi les fichiers choisis : jour de l'export et fichier de chaque
+ * catégorie connue. Deux fichiers pour une même catégorie le même jour (export refait, copie « (1) ») :
+ * le plus récemment modifié est gardé. Les autres fichiers sont ignorés. Null s'il n'y en a aucun.
  */
 export function latestBackup(
-  fileNames: readonly string[],
+  files: readonly { name: string; modifiedMs: number | null }[],
   knownFiles: readonly string[],
 ): { day: string; files: Map<string, string> } | null {
   const known = new Set(knownFiles);
-  const byDay = new Map<string, Map<string, string>>();
-  for (const name of fileNames) {
-    const m = BACKUP_NAME.exec(name);
-    if (!m || !known.has(m[2])) continue;
-    const files = byDay.get(m[1]) ?? new Map<string, string>();
-    files.set(m[2], name);
-    byDay.set(m[1], files);
+  const byDay = new Map<string, Map<string, { name: string; modifiedMs: number }>>();
+  for (const { name, modifiedMs } of files) {
+    const parts = backupFileParts(name);
+    if (!parts || !known.has(parts.category)) continue;
+    const day = byDay.get(parts.day) ?? new Map<string, { name: string; modifiedMs: number }>();
+    const kept = day.get(parts.category);
+    const ms = modifiedMs ?? 0;
+    if (!kept || ms > kept.modifiedMs) day.set(parts.category, { name, modifiedMs: ms });
+    byDay.set(parts.day, day);
   }
   const days = [...byDay.keys()].sort();
-  const day = days[days.length - 1];
-  return day === undefined ? null : { day, files: byDay.get(day)! };
+  const last = days[days.length - 1];
+  if (last === undefined) return null;
+  return { day: last, files: new Map([...byDay.get(last)!].map(([category, f]) => [category, f.name])) };
 }

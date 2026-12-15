@@ -1,11 +1,14 @@
 // Restauration d'une sauvegarde (décembre 2026), déclenchée par l'utilisateur : relit les fichiers CSV
-// d'un export choisi dans un dossier (sélecteur de dossier d'Android, aucun accès réseau).
+// d'un export, choisis dans le sélecteur de fichiers d'Android (aucun accès réseau).
+// Choix des fichiers et non du dossier : pour un dossier (pCloud, par exemple), Android ne donne que
+// l'adresse interne de chaque fichier, sans son nom ; le sélecteur de fichiers, lui, donne le vrai nom.
 //
 // Deux temps : `prepareRestore` lit et contrôle tous les fichiers sans rien écrire ; après la
 // confirmation de l'utilisateur, `applyRestore` remplace les données en une seule transaction
 // (tout ou rien : en cas d'échec, la base reste exactement comme avant).
 
-import { Directory, File } from 'expo-file-system';
+import * as DocumentPicker from 'expo-document-picker';
+import { File } from 'expo-file-system';
 
 import { latestBackup, readTableCsv, type ColumnInfo, type RestoreProblem, type TableData } from '@/domain/backupRestore';
 
@@ -47,17 +50,18 @@ async function tableInfo(table: string): Promise<ColumnInfo[]> {
   return cols.map(columnInfo);
 }
 
-/** Demande le dossier, trouve la sauvegarde la plus récente et contrôle tous ses fichiers. */
+/** Demande les fichiers, garde la sauvegarde la plus récente et contrôle tous ses fichiers. */
 export async function prepareRestore(): Promise<PrepareResult> {
-  let dir: Directory;
+  let picked: DocumentPicker.DocumentPickerResult;
   try {
-    dir = await Directory.pickDirectoryAsync();
+    picked = await DocumentPicker.getDocumentAsync({ type: '*/*', multiple: true, copyToCacheDirectory: true });
   } catch {
-    return { kind: 'cancelled' }; // sélection annulée
+    return { kind: 'cancelled' };
   }
-  const entries = dir.list().filter((e): e is File => e instanceof File);
+  if (picked.canceled || picked.assets.length === 0) return { kind: 'cancelled' };
+  const entries = picked.assets.map((a) => ({ name: a.name, file: new File(a.uri) }));
   const backup = latestBackup(
-    entries.map((f) => f.name),
+    entries.map((e) => e.name),
     EXPORT_TABLES.map((t) => t.file),
   );
   if (backup === null) return { kind: 'none' };
@@ -73,7 +77,7 @@ export async function prepareRestore(): Promise<PrepareResult> {
     }
     let text: string;
     try {
-      text = await entry.text();
+      text = await entry.file.text();
     } catch {
       return { kind: 'unreadable', file: entry.name };
     }

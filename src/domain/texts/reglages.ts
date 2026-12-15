@@ -23,7 +23,10 @@ export const RESTORE = {
   reading: 'Lecture de la sauvegarde…',
   restoring: 'Restauration en cours…',
   cancelled: 'Restauration annulée.',
-  none: 'Aucune sauvegarde d’Aube dans ce dossier. Choisis le dossier où tu as exporté tes données.',
+  none: 'Aucun fichier de sauvegarde d’Aube parmi les fichiers choisis. Choisis les fichiers « aube-… .csv » de ton export.',
+  howTitle: 'Choisis les fichiers de ta sauvegarde',
+  how: 'À l’écran suivant, ouvre le dossier de ta sauvegarde, touche le menu ⋮ puis « Tout sélectionner », puis « Sélectionner ». Si le dossier contient plusieurs sauvegardes, la plus récente sera prise et annoncée avant toute modification.',
+  chooseFiles: 'Choisir les fichiers',
   unreadable: (file: string) => `Le fichier ${file} n’a pas pu être lu. Rien n’a été modifié.`,
   invalid: (file: string, detail: string) => `Le fichier ${file} est abîmé (${detail}). Rien n’a été modifié.`,
   problem: {

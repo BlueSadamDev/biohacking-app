@@ -9,7 +9,8 @@ import { ERASE_TABLES, EXPORT_TABLES } from './dataAdmin';
 import { SCHEMA_MIGRATIONS } from './database';
 
 jest.mock('expo-sqlite', () => ({}));
-jest.mock('expo-file-system', () => ({ Directory: class {}, File: class {} }));
+jest.mock('expo-file-system', () => ({ File: class {} }));
+jest.mock('expo-document-picker', () => ({}));
 jest.mock('./healthData', () => ({ invalidateNights: () => undefined }));
 
 type Pragma = { name: string; type: string; notnull: number; dflt_value: string | null; pk: number };

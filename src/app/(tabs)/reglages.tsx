@@ -239,6 +239,13 @@ export default function SettingsScreen() {
     }
   }
 
+  function explainRestore() {
+    Alert.alert(RESTORE.howTitle, RESTORE.how, [
+      { text: RESTORE.cancel, style: 'cancel' },
+      { text: RESTORE.chooseFiles, onPress: () => void restoreBackup() },
+    ]);
+  }
+
   async function restoreBackup() {
     setBusy('restore');
     setMessage(null);
@@ -529,7 +536,7 @@ export default function SettingsScreen() {
         />
         <SettingLink
           label={busy === 'restore' ? RESTORE.restoring : RESTORE.button}
-          onPress={busy ? () => undefined : restoreBackup}
+          onPress={busy ? () => undefined : explainRestore}
         />
         <SettingLink
           label={busy === 'erase' ? 'Effacement en cours…' : 'Effacer toutes les données'}

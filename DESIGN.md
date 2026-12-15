@@ -166,7 +166,9 @@ Accessible par l'onglet Réglages. Groupes, dans l'ordre :
    sur l'écran Sources.
 4. **Données** : « Sources de données » (ouvre l'écran Sources),
    « Exporter mes données (CSV) », « Restaurer une sauvegarde »
-   (décembre 2026 : choix du dossier, contrôle de tous les fichiers, puis
+   (décembre 2026 : message d'explication, choix des fichiers de la
+   sauvegarde dans le sélecteur de fichiers (menu ⋮ > « Tout sélectionner »),
+   contrôle de tous les fichiers, puis
    confirmation qui nomme la date de la sauvegarde et dit que les données
    actuelles seront remplacées ; message de résultat sous les boutons),
    « Effacer toutes les données » en `low` avec une confirmation obligatoire.

@@ -22,6 +22,7 @@ export type DayNutrition = {
   proteinG: number | null;
   carbsG: number | null;
   fatG: number | null;
+  /** Nombre de repas : enregistrements regroupés quand moins de `mealGapMinutes` les séparent. */
   meals: number;
   /** Apps d'origine des repas du jour (sans doublon). */
   origins: string[];
@@ -35,9 +36,23 @@ function addValue(total: number | null, value: number | null): number | null {
   return (total ?? 0) + value;
 }
 
+/**
+ * Nombre de repas d'une liste d'heures de début : un nouveau repas commence quand au moins `gapMinutes`
+ * séparent un enregistrement du précédent (Suivi macro écrit un enregistrement par aliment).
+ */
+export function countMeals(starts: readonly number[], gapMinutes: number): number {
+  const sorted = [...starts].sort((a, b) => a - b);
+  let count = 0;
+  for (let i = 0; i < sorted.length; i += 1) {
+    if (i === 0 || sorted[i] - sorted[i - 1] >= gapMinutes * 60_000) count += 1;
+  }
+  return count;
+}
+
 /** Totaux par jour (clé « AAAA-MM-JJ », heure locale). Les jours sans repas sont absents. */
-export function nutritionByDay(meals: Meal[]): Map<string, DayNutrition> {
+export function nutritionByDay(meals: Meal[], settings: Settings = SETTINGS): Map<string, DayNutrition> {
   const result = new Map<string, DayNutrition>();
+  const starts = new Map<string, number[]>();
   for (const meal of meals) {
     const date = dayKey(meal.start);
     let day = result.get(date);
@@ -46,9 +61,10 @@ export function nutritionByDay(meals: Meal[]): Map<string, DayNutrition> {
       result.set(date, day);
     }
     for (const field of FIELDS) day[field] = addValue(day[field], meal[field]);
-    day.meals += 1;
+    starts.set(date, [...(starts.get(date) ?? []), meal.start]);
     if (!day.origins.includes(meal.origin)) day.origins.push(meal.origin);
   }
+  for (const [date, day] of result) day.meals = countMeals(starts.get(date) ?? [], settings.nutrition.mealGapMinutes);
   return result;
 }
 

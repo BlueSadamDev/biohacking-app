@@ -563,6 +563,11 @@ export const SETTINGS = {
     reachedFraction: 0.9,
     /** Fenêtre du compteur « Sous la cible · n jours sur 7 ». */
     weekDays: 7,
+    /**
+     * Enregistrements écrits à moins de N minutes d'écart = un seul repas (F12, avancé le 16 décembre 2026) :
+     * Suivi macro écrit un enregistrement par aliment.
+     */
+    mealGapMinutes: 45,
   },
 
   /** Alertes (cahier des charges, sections 4 F2 et 5). */

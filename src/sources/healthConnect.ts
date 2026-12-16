@@ -41,6 +41,7 @@ import {
 } from '@/db/healthData';
 import { countTableRows, currentRecorder } from '@/db/syncRuns';
 import { heartRateBackfillTargets } from '@/domain/load';
+import { coversEverything, nightReady } from '@/domain/joinedSync';
 import { historyChunks, insideRanges, mergeRanges, rowsToDelete, type TimeRange } from '@/domain/syncPlan';
 import { SETTINGS } from '@/domain/settings';
 
@@ -610,7 +611,21 @@ export const ESSENTIAL_SYNC_TYPES: readonly SyncType[] = [
 export const OTHER_SYNC_TYPES: readonly SyncType[] = ['ExerciseSession', 'HeartRate', 'Steps', 'Weight', 'Nutrition'];
 
 /** Synchro en cours (une seule à la fois), ou null. */
-let runningSync: Promise<SyncTypeReport[]> | null = null;
+type RunningSync = {
+  done: Promise<SyncTypeReport[]>;
+  /** Résolue dès que les types de la nuit y sont relus (au plus tard à la fin de la synchro). */
+  nightReady: Promise<void>;
+  /** Vrai si elle relit tous les types avec toute la FC : un second passage serait inutile. */
+  coversEverything: boolean;
+  /** Faux dans la tâche de fond : la FC des séances n'y est pas rattrapée. */
+  interactive: boolean;
+};
+let running: RunningSync | null = null;
+
+/** Synchro en cours, pour qu'une ouverture de l'app la rejoigne sans attendre sa fin ; null sinon. */
+export function runningSync(): Readonly<RunningSync> | null {
+  return running;
+}
 
 /**
  * Synchronise les types lus depuis Health Connect vers la base locale.
@@ -623,15 +638,36 @@ let runningSync: Promise<SyncTypeReport[]> | null = null;
  * son résultat, au lieu d'en lancer une seconde en parallèle.
  */
 export function syncHealthConnect(now: number = Date.now(), options: SyncOptions = {}): Promise<SyncTypeReport[]> {
-  if (!runningSync) {
-    runningSync = runSync(now, options).finally(() => {
-      runningSync = null;
+  if (!running) {
+    const all = SYNC_TYPES.map(({ type }) => type);
+    const wanted = all.filter((t) => !options.types || options.types.includes(t));
+    const scope = options.heartRateScope ?? 'all';
+    let markNight: () => void = () => undefined;
+    const night = new Promise<void>((resolve) => (markNight = resolve));
+    const finished = new Set<string>();
+    const done = runSync(now, options, (type) => {
+      finished.add(type);
+      if (nightReady(wanted, finished, scope)) markNight();
+    }).finally(() => {
+      markNight();
+      running = null;
     });
+    running = {
+      done,
+      nightReady: night,
+      coversEverything: coversEverything(wanted, all, scope),
+      interactive: options.interactive ?? true,
+    };
   }
-  return runningSync;
+  return running.done;
 }
 
-async function runSync(now: number, options: SyncOptions): Promise<SyncTypeReport[]> {
+async function runSync(
+  now: number,
+  options: SyncOptions,
+  /** Appelée après chaque type, réussi ou non. */
+  onTypeDone: (type: SyncType) => void,
+): Promise<SyncTypeReport[]> {
   const granted = await getGrantedReadTypes();
   const reports: SyncTypeReport[] = [];
   const recorder = currentRecorder();
@@ -644,6 +680,7 @@ async function runSync(now: number, options: SyncOptions): Promise<SyncTypeRepor
       recorder?.beginType(metricKey);
       recorder?.endType('denied', 0);
       reports.push({ type, label, state: 'denied', count: 0 });
+      onTypeDone(type);
       continue;
     }
     const last = await getLastSync(type);
@@ -675,6 +712,7 @@ async function runSync(now: number, options: SyncOptions): Promise<SyncTypeRepor
         errorMessage: e instanceof Error ? e.message : String(e),
       });
     }
+    onTypeDone(type);
   }
   return reports;
 }
@@ -705,7 +743,7 @@ export async function backfillHistory(
   now: number = Date.now(),
 ): Promise<HistoryResult> {
   // Jamais en même temps qu'une synchro de l'app.
-  if (runningSync) await runningSync.catch(() => undefined);
+  if (running) await running.done.catch(() => undefined);
   const granted = await getGrantedReadTypes();
 
   const s = SETTINGS.sync;

@@ -89,7 +89,7 @@ type SyncState =
 
 /** Synchronise puis calcule les nuits des 90 derniers jours (comptages uniquement). */
 async function runSync(): Promise<SyncState> {
-  const { recorder, owner } = beginSyncRun('button');
+  const { recorder, owner } = beginSyncRun('diagnostic');
   try {
     const reports = await syncHealthConnect();
     // Nuits des 90 derniers jours, tirées du calcul partagé (lot 5b : plus de calcul à part ici).

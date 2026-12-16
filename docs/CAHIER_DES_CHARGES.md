@@ -99,7 +99,7 @@ Cinq onglets (Aujourd'hui, Tendances, Sport, Coach, Réglages), des écrans seco
 - Export complet en CSV (sauvegarde) et effacement des données.
 - Restauration d'une sauvegarde (décembre 2026) : Réglages > Données, « Restaurer une sauvegarde ». L'utilisateur choisit les fichiers d'un export CSV dans le sélecteur de fichiers (le choix d'un dossier ne donne pas le nom des fichiers sur pCloud) ; s'ils viennent de plusieurs sauvegardes, la plus récente est prise et annoncée avant toute modification. Tous les fichiers sont contrôlés d'abord (noms, colonnes, dates, nombres) : un seul fichier invalide et rien n'est appliqué. Après confirmation, les données de l'app sont remplacées par celles de la sauvegarde en une seule transaction (tout ou rien), données Health Connect comprises (une réinstallation ne redonne souvent que 30 jours d'historique). Ne sont pas restaurés : le fichier du modèle du coach, les relevés techniques de synchro. Sauvegarde plus ancienne : une colonne absente prend sa valeur par défaut, une catégorie absente n'est pas touchée. Aucune nouvelle permission ni dépendance.
 - Écran de diagnostic : dernière synchro par source, types de données reçus, trous dans les données. Depuis le lot 5b : durées et comptages des 10 dernières synchros, et rattrapage de l'historique (365 jours) à la demande.
-- Synchro (lot 5b) : à chaque synchro, relecture des derniers jours (depuis la dernière synchro, moins 2 jours) où les enregistrements disparus de Health Connect sont supprimés (jamais les saisies manuelles) ; en plus, suivi des modifications de Health Connect pour les corrections et suppressions plus anciennes (décision du 30 novembre 2026 : le suivi seul a laissé passer des nuits écrites par Zepp) ; fréquence cardiaque lue seulement pendant le sommeil et les séances ; à l'ouverture, la dernière nuit d'abord.
+- Synchro (lot 5b) : à chaque synchro, relecture des derniers jours (depuis la dernière synchro, moins 2 jours) où les enregistrements disparus de Health Connect sont supprimés (jamais les saisies manuelles) ; en plus, suivi des modifications de Health Connect pour les corrections et suppressions plus anciennes (décision du 30 novembre 2026 : le suivi seul a laissé passer des nuits écrites par Zepp) ; fréquence cardiaque lue seulement pendant le sommeil et les séances ; à l'ouverture, la dernière nuit d'abord. Ouverture pendant une synchro déjà en cours (tâche de fond, décembre 2026) : l'accueil se met à jour dès que la nuit y est relue, sans attendre la fin ; si cette synchro relit déjà tout, l'ouverture ne relit que la fréquence cardiaque (rattrapage des séances, fait seulement app ouverte). La lecture lancée depuis Contrôle des données est notée « contrôle des données » dans « Dernières synchros ».
 
 ### F6 – Coach
 
@@ -331,7 +331,7 @@ Mieux préparer mes nuits, mieux répartir mes protéines, suivre ma composition
 
 **1. Répartition des protéines** (fiches L11 et L18)
 
-- **Repas** : les repas Suivi macro écrits à moins de 45 minutes d'écart forment un seul repas (`nutrition.mealGapMinutes`). Seuls les repas de Suivi macro comptent (règle du lot 5b).
+- **Repas** : les repas Suivi macro écrits à moins de 45 minutes d'écart forment un seul repas (`nutrition.mealGapMinutes`). Seuls les repas de Suivi macro comptent (règle du lot 5b). *Regroupement fait en avance (correction du 16 décembre 2026) pour le nombre de repas affiché : Suivi macro écrit un enregistrement par aliment ; reste à l'étape 2 les repas protéinés.*
 - **Repas protéiné** : au moins 0,4 g de protéines par kg de poids (poids moyen sur 7 jours, déjà utilisé pour la cible de protéines).
 - **Affichage** : nombre de repas protéinés hier et en moyenne sur 7 jours, comparé à un repère de 3 repas protéinés par jour ; protéines de chaque repas d'hier. Action : « Ajoute environ N g de protéines à ton <repas le plus pauvre> » (N = ce qui manque à ce repas pour atteindre 0,4 g/kg, arrondi à 5 g).
 - **Un repère, pas un verdict** : la preuve est faible pour un effet sur la masse musculaire à long terme (L18). Pas d'alerte, pas de couleur d'état, aucun effet sur le score ni sur l'alerte protéines existante (qui reste fondée sur le total du jour, L11).
@@ -382,7 +382,7 @@ Mieux préparer mes nuits, mieux répartir mes protéines, suivre ma composition
 
 0. Documents : F12, fiches L18, L19, M4, compléments M3 et L13, maquettes, DESIGN.md.
 1. Nuit : sommeil visé, dette, heure conseillée (calcul et tests), carte de l'accueil, ligne du récap, rappel du coucher, carte de Contrôle des données.
-2. Protéines : regroupement des repas, repas protéinés (calcul et tests), détail Nutrition, carte de Contrôle des données.
+2. Protéines : repas protéinés (calcul et tests ; le regroupement des repas existe déjà), détail Nutrition, carte de Contrôle des données.
 3. Corps : masse grasse, tri des pesées Zepp, tour de taille et son rappel, table `body_measure`, export et effacement, carte Composition.
 4. Lumière et liens : calcul du soleil (tests sur des heures publiées), ville, ligne de l'accueil ; analyses écran → coucher et durée du jour → sommeil.
 5. Coach.
@@ -397,6 +397,7 @@ Rendre l'app plus juste avec le temps à partir de mes propres données, par des
 
 - Condition de passage du lot 6 remplie.
 - Pour la partie 2 : au moins 90 jours de journal du matin avec l'énergie notée (hors périodes), soit pas avant mars 2027.
+- Réorganisation de l'onglet Tendances (étape 0, chantier reporté de l'audit de décembre 2026) : regrouper les liens observés et les analyses pour réduire le nombre d'entrées, et moins de rouge sur l'accueil, avant d'y ajouter les cartes du lot 6b.
 - Maquettes des écrans touchés sur le canevas de design, puis section « Écrans du lot 6b » dans DESIGN.md.
 - Seuils marqués « à fixer » ci-dessous décidés avec l'utilisateur après relecture des résultats réels dans Contrôle des données.
 
@@ -429,19 +430,28 @@ Aujourd'hui, les liens observés (onglet Tendances) comparent chaque comportemen
 - **Affichage** : rien de nouveau. Les cartes existantes indiquent quand l'effet a changé une fois les autres habitudes prises en compte (« Une fois le repas tardif pris en compte, l'effet de l'alcool est plus faible. »). Détail dans Contrôle des données (avant et après).
 - **Certitude** : plus de facteurs, donc plus de jours nécessaires. Une analyse sans assez de jours garde son calcul actuel.
 
-**Coach** : le résumé fourni au modèle reçoit l'expérience proposée et sa raison, et l'état des poids du score (d'origine ou ajustés, date), sous forme de faits écrits par l'app ; le modèle ne calcule rien.
+**4. Récupération par type de séance** (prolongement de « forme et fatigue », L1 ; ajouté le 16 décembre 2026)
+
+« Forme et fatigue » donne une durée de fatigue globale ; cette partie la détaille par sport.
+
+- **Calcul** : pour chaque type de séance avec au moins 6 séances sur les 180 derniers jours (à fixer), écart de la VFC à sa norme les nuits J+1, J+2 et J+3 après la séance ; nombre de jours pour revenir dans la norme. Exclus : jours de période (F7), nuits où une autre séance s'intercale.
+- **Affichage** : une carte dans « Ce que tes données montrent » (« Après une course, ta VFC revient dans ta norme en *2 jours* ; après la musculation, en *1 jour*. » → action « Laisse au moins 2 jours entre deux courses dures. »), certitude en mots ; types sans assez de séances dans la ligne « En préparation ».
+- Le lot 7 (plan de semaine) s'en servira pour placer les séances.
+
+**Coach** : le résumé fourni au modèle reçoit l'expérience proposée et sa raison, l'état des poids du score (d'origine ou ajustés, date) et la récupération par type de séance, sous forme de faits écrits par l'app ; le modèle ne calcule rien.
 
 **Données et permissions** : aucune nouvelle permission, aucune dépendance. Nouveaux réglages enregistrés : poids du score choisis, candidats écartés et leur date (table `app_setting`), inclus dans l'export, la restauration et l'effacement.
 
 **Découpage** (une PR par étape) :
 
-0. Documents : F13, maquettes, DESIGN.md.
+0. Documents : F13, maquettes (dont la réorganisation de Tendances), DESIGN.md ; réorganisation de Tendances et de l'accueil.
 1. Prochaine expérience proposée (calcul et tests, carte de l'écran Expériences, ligne de Tendances).
 2. Habitudes analysées ensemble (calcul et tests, Contrôle des données avant et après, textes des cartes).
 3. Score ajusté à mon ressenti (calcul et tests, proposition dans Réglages, carte de Contrôle des données), dès que les 90 jours sont là.
-4. Coach.
+4. Récupération par type de séance (calcul et tests, carte de Tendances, carte de Contrôle des données).
+5. Coach.
 
-*Condition de passage : une expérience lancée depuis une proposition ; Contrôle des données montre l'effet de chaque habitude avant et après la prise en compte des autres ; proposition de poids vérifiée sur les jours mis de côté (appliquée ou non).*
+*Condition de passage : une expérience lancée depuis une proposition ; récupération affichée pour au moins un type de séance ; Contrôle des données montre l'effet de chaque habitude avant et après la prise en compte des autres ; proposition de poids vérifiée sur les jours mis de côté (appliquée ou non).*
 
 ## 5. Indicateurs et règles de calcul
 
@@ -581,13 +591,20 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     corporelle (poids et masse grasse en tendance, protocole de pesée,
     tour de taille mensuel), durée du jour et lever du soleil. Détaillé en
     F12 (section 4).
-15. **Lot 6b – Apprendre de mes données** : prochaine expérience
-    proposée, score de récupération ajusté à mon ressenti (dès 90 jours de
-    journal), plusieurs habitudes analysées ensemble. Détaillé en F13
-    (section 4).
-16. **Lot 7 – Cycles et bilans** : plan de semaine, semaine allégée,
-    rapport mensuel en PDF, prévision de la VFC du lendemain (elle
-    réutilisera les calculs du lot 6b).
+15. **Lot 6b – Apprendre de mes données** : réorganisation de l'onglet
+    Tendances (étape 0), prochaine expérience proposée, score de
+    récupération ajusté à mon ressenti (dès 90 jours de journal),
+    plusieurs habitudes analysées ensemble, récupération par type de
+    séance. Détaillé en F13 (section 4).
+16. **Lot 7 – Cycles et bilans** : plan de semaine (il s'appuiera sur la
+    récupération par type de séance), semaine allégée, rapport mensuel en
+    PDF, prévision de la VFC du lendemain (elle réutilisera les calculs du
+    lot 6b), changements de fond (FC au repos, VFC et durée du sommeil :
+    moyenne des 3 dernières semaines comparée aux 8 précédentes, signalée
+    seulement si l'écart est net et régulier ; dans le rapport mensuel et
+    dans Tendances ; le poids reste au lot 6).
+
+**Corrections hors lot** (16 décembre 2026, avant la condition de passage du lot 5e) : ouverture pendant une synchro déjà en cours (section 4, F5), une seule lecture des séances et de leur FC dans l'onglet Sport, nombre de repas regroupés (F12, avancé du lot 6).
 
 **Plus tard** (non planifié, à cadrer avant tout développement) : heure d'entraînement idéale.
 

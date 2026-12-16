@@ -19,9 +19,16 @@ import { StrengthCard } from '@/components/StrengthCard';
 import { SuggestionCard } from '@/components/SuggestionCard';
 import { colors } from '@/components/theme';
 import { useHealthData } from '@/components/useHealthData';
-import { loadExercises } from '@/db/healthData';
 import { loadSessionEfforts } from '@/db/sessionEffort';
-import { loadBodyComposition, loadSportWeek, loadSuggestions, type SportWeek } from '@/db/sportData';
+import {
+  inputsSince,
+  loadBodyComposition,
+  loadSportInputs,
+  loadSportWeek,
+  loadSuggestions,
+  sportInputsSince,
+  type SportWeek,
+} from '@/db/sportData';
 import { loadStrengthHistory } from '@/db/strength';
 import type { BodyComposition } from '@/domain/bodyComposition';
 import { dayKey } from '@/domain/dates';
@@ -46,13 +53,14 @@ type SportView = {
 async function loadSportView(now: Date): Promise<SportView> {
   // Lot 5d : séances des 7 derniers jours sans note d'effort.
   const since = now.getTime() - (SETTINGS.evidence.sessionRpeListDays + 1) * DAY_MS;
-  const [week, entries, suggest, sessions, efforts] = await Promise.all([
-    loadSportWeek(now),
+  // Une seule lecture des séances et de leur FC pour toutes les cartes (16 décembre 2026).
+  const [inputs, entries, efforts] = await Promise.all([
+    sportInputsSince(now, since).then(loadSportInputs),
     loadStrengthHistory(now),
-    loadSuggestions(now),
-    loadExercises(since),
     loadSessionEfforts(since),
   ]);
+  const [week, suggest] = await Promise.all([loadSportWeek(now, inputs), loadSuggestions(now, inputs)]);
+  const { sessions } = inputsSince(inputs, since);
   const strength = strengthProgress(entries, dayKey(now));
   const body = await loadBodyComposition(strength, now);
   const rated = new Set([...efforts.values()].filter((e) => e.rpe !== null).map((e) => e.sessionId));

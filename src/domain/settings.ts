@@ -682,6 +682,9 @@ export const SETTINGS = {
     /**
      * Autres modèles acceptés à l'import (un seul installé à la fois ; on change depuis l'écran Modèle du coach).
      * Luth-LFM2 1.2B : version de LFM2 entraînée en français (quantification Q4_K_M de mradermacher).
+     * Essai de décembre 2026 (Pixel 11, 12 Go de mémoire vive) : deux modèles plus gros, écartés au lot 4
+     * seulement pour leur taille sur le S21. Gemma 4 E2B (Google, conversion Q4_0 de ggml-org, l'équipe
+     * de llama.cpp) et Qwen 3.5 2B (Alibaba, quantification Q4_K_M d'Unsloth), licence Apache 2.0 tous deux.
      */
     alternativeModels: [
       {
@@ -691,6 +694,22 @@ export const SETTINGS = {
         sha256: '9ca9c9a4f53ec05855434061a65f541e1336a47fa7fdc38a2215b6a6e4e7d18d',
         downloadUrl:
           'https://huggingface.co/mradermacher/Luth-LFM2-1.2B-GGUF/resolve/5f91c560983cf8874def628fd4a3fb5ef7333a16/Luth-LFM2-1.2B.Q4_K_M.gguf',
+      },
+      {
+        label: 'Gemma 4 E2B (Q4_0)',
+        fileName: 'gemma-4-E2B-it-Q4_0.gguf',
+        sizeBytes: 2_841_481_184,
+        sha256: '8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52',
+        downloadUrl:
+          'https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/2a8538c2e2d4687953a86c422c7c623cfd022880/gemma-4-E2B-it-Q4_0.gguf',
+      },
+      {
+        label: 'Qwen 3.5 2B (Q4_K_M)',
+        fileName: 'Qwen3.5-2B-Q4_K_M.gguf',
+        sizeBytes: 1_280_835_840,
+        sha256: 'aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223',
+        downloadUrl:
+          'https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf',
       },
     ] as readonly { label: string; fileName: string; sizeBytes: number; sha256: string; downloadUrl: string }[],
     /**

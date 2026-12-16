@@ -105,7 +105,7 @@ Cinq onglets (Aujourd'hui, Tendances, Sport, Coach, Réglages), des écrans seco
 
 Un coach qui explique mes chiffres en langage naturel, en français, sans que rien ne quitte le téléphone.
 
-- **100 % local** : aucune donnée ne quitte le téléphone et l'APK de production reste sans permission Internet. Le coach utilise un petit modèle ouvert, choisi au lot 4 sur le Samsung Galaxy S21 (sans Gemini Nano), téléphone utilisé jusqu'en décembre 2026 (environ 1 à 1,5 milliard de paramètres, quantifié, fichier d'environ 1 Go).
+- **100 % local** : aucune donnée ne quitte le téléphone et l'APK de production reste sans permission Internet. Le coach utilise un petit modèle ouvert, choisi au lot 4 sur le Samsung Galaxy S21 (sans Gemini Nano), téléphone utilisé jusqu'en décembre 2026 (environ 1 à 1,5 milliard de paramètres, quantifié, fichier d'environ 1 Go). *Essai de décembre 2026* : sur le Pixel 11 (12 Go de mémoire vive), deux modèles d'environ 2 milliards de paramètres sont acceptés aussi (Gemma 4 E2B, fichier de 2,8 Go, et Qwen 3.5 2B, 1,3 Go, licence Apache 2.0), comparés à l'usage grâce au relevé « Essais du coach » de Contrôle des données (issue et durée de chaque rédaction, jamais le texte) ; le modèle retenu est consigné dans `docs/RAPPORT_LOT_4_MODELE.md`.
 - **Installation** : une seule fois, par import manuel du fichier du modèle (téléchargé depuis l'ordinateur, copié sur le téléphone, choisi dans l'app). L'app ne télécharge rien. Le modèle peut être supprimé depuis l'app.
 - **Usages** :
   - **Bilan de la semaine** : synthèse, ce qui a marché, ce qui coince et 2 actions pour la semaine suivante, avec la liste des chiffres utilisés.

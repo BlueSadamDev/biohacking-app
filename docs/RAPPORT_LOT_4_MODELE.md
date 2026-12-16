@@ -129,6 +129,23 @@ Mesure sur le S21 avec l'APK de développement et le modèle Luth-LFM2 1.2B, rel
 
 Conclusion : le modèle n'est chargé que sur l'onglet Coach ou pour un « Pourquoi ? », un seul à la fois, et il est libéré dans les trois cas de sortie, y compris quand l'app passe en arrière-plan. Pendant l'usage, l'app occupe environ 1,9 Go sur les 8 Go du téléphone (le fichier de 0,7 Go, la mémoire de travail du modèle pour 4 096 jetons de contexte et l'app elle-même) ; l'app ne s'est pas fermée. La version de production, sans les outils de développement, utilise un peu moins.
 
+## 7. Essai de modèles plus gros (décembre 2026)
+
+**Pourquoi** : depuis le 15 décembre 2026, le téléphone est un Google Pixel 11 (12 Go de mémoire vive, puce Tensor G6) au lieu du S21 (8 Go). Gemma 4 E2B et Qwen 3.5 2B avaient été écartés au lot 4 seulement pour leur taille (section 3). À l'usage, les modèles de 1,2 milliard de paramètres respectent mal le format du bilan (actions non numérotées, écrites au futur), se répètent et inventent des notions (« récupération douce ») : des défauts qu'un modèle plus gros fait en général moins.
+
+**Fichiers acceptés** (liens figés et empreintes dans le README) :
+
+| Modèle | Fichier | Taille | Licence |
+| --- | --- | --- | --- |
+| Gemma 4 E2B (Google), conversion Q4_0 de ggml-org | `gemma-4-E2B-it-Q4_0.gguf` | 2,8 Go | Apache 2.0 |
+| Qwen 3.5 2B (Alibaba), quantification Q4_K_M d'Unsloth | `Qwen3.5-2B-Q4_K_M.gguf` | 1,3 Go | Apache 2.0 |
+
+Le moteur déjà installé (llama.rn 0.12.9) prend en charge ces deux architectures : aucune nouvelle dépendance ni permission. Ces modèles « réfléchissent » d'abord par défaut : la réflexion préalable est coupée (`enable_thinking: false`), pour que la réponse tienne dans la longueur limitée.
+
+**Méthode** : un modèle installé à la fois (« Changer de modèle »), quelques jours chacun, avec les mêmes usages (bilan, « Relancer le bilan », questions, « Pourquoi ? »). Mesure : carte **Essais du coach** de Contrôle des données, par modèle : rédactions acceptées du premier coup, après un nouvel essai, synthèse gardée avec les actions de l'app, remplacées par le texte de l'app, et durée moyenne (chargement compris). Jamais le texte ni une valeur de santé. Qualité d'écriture : jugement de l'utilisateur.
+
+**Résultat** : à compléter après l'essai (mesures par modèle, choix retenu).
+
 ## Sources
 
 - npm : `llama.rn`, `react-native-executorch`, `react-native-executorch-expo-resource-fetcher` (versions et dépendances déclarées, consultées le 14 novembre 2026)

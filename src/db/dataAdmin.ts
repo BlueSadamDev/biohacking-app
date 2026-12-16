@@ -69,6 +69,8 @@ export const ERASE_TABLES = [
   // Lot 5b : mesure des synchros (comptages et durées, pas dans l'export).
   'sync_run',
   'hr_backfill_attempt',
+  // Décembre 2026 : essais du coach (comparaison des modèles, pas dans l'export).
+  'coach_run',
   'analysis_run',
   'discovery',
   'session_effort',

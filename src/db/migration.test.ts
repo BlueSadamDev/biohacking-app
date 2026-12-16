@@ -259,3 +259,19 @@ maybe('migration 19 (lot 5e, étape 2)', () => {
     ]);
   });
 });
+
+maybe('migration 21 (essais du coach)', () => {
+  it('crée la table des essais, vide ; la requête de nettoyage garde les plus récents', () => {
+    const db = new DatabaseSync!(':memory:');
+    for (const sql of SCHEMA_MIGRATIONS.slice(0, 21)) db.exec(sql);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM coach_run').all()).toEqual([{ n: 0 }]);
+    const insert = db.prepare(
+      "INSERT INTO coach_run (started_ms, model, task, result, attempts, total_ms) VALUES (?, 'Modèle fictif', 'question', 'first-try', 1, 1000)",
+    );
+    for (let i = 1; i <= 5; i++) insert.run(i * 1000);
+    // Même requête que src/db/coachRuns.ts.
+    db.prepare('DELETE FROM coach_run WHERE id NOT IN (SELECT id FROM coach_run ORDER BY started_ms DESC, id DESC LIMIT ?)').run(3);
+    const rows = db.prepare('SELECT started_ms FROM coach_run ORDER BY started_ms').all() as { started_ms: number }[];
+    expect(rows.map((r) => r.started_ms)).toEqual([3000, 4000, 5000]);
+  });
+});

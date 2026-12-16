@@ -387,6 +387,19 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE sync_run ADD COLUMN steps_json TEXT;
   `,
+  // 21 – Essais du coach (décembre 2026, comparaison des modèles) : modèle, demande, issue, essais et durée,
+  // jamais le texte. Ajout seulement.
+  `
+  CREATE TABLE coach_run (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    started_ms INTEGER NOT NULL,
+    model TEXT NOT NULL,
+    task TEXT NOT NULL,
+    result TEXT NOT NULL,
+    attempts INTEGER NOT NULL,
+    total_ms INTEGER NOT NULL
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

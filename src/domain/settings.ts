@@ -699,6 +699,11 @@ export const SETTINGS = {
      */
     freeSpaceMarginBytes: 300 * 1024 * 1024,
     /**
+     * Essais du coach (décembre 2026, comparaison des modèles) : dernières rédactions gardées, avec le modèle,
+     * le nombre d'essais, l'issue et la durée (jamais le texte). Visibles dans Contrôle des données.
+     */
+    runsKept: 100,
+    /**
      * Résumé chiffré donné au coach (étape C2) : seule source de chiffres du coach.
      * Fenêtres courte et longue (jours, aujourd'hui compris) et nuits minimum pour une moyenne.
      */

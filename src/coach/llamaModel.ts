@@ -1,6 +1,7 @@
 // Coach IA (lot 4) : moteur local llama.rn (modèle .gguf installé dans l'espace privé de l'app).
 // Tout est local : le moteur reçoit le chemin d'un fichier déjà sur le téléphone, jamais une adresse
-// Internet. Réponse affichée au fil de l'écriture, longueur limitée, arrêt possible à tout moment.
+// Internet. Réponse suivie au fil de l'écriture (affichée une fois validée), longueur limitée, arrêt possible
+// à tout moment.
 
 import { initLlama, type LlamaContext } from 'llama.rn';
 
@@ -74,6 +75,9 @@ export class LlamaCoachModel implements CoachModel {
           { role: 'user', content: user },
         ],
         jinja: true,
+        // Gemma 4 et Qwen 3.5 (essai de décembre 2026) « réfléchissent » d'abord par défaut : coupé, la réponse
+        // doit tenir dans la longueur limitée. Sans effet sur LFM2.5 et Luth.
+        enable_thinking: false,
         n_predict: maxTokens,
         temperature: TEMPERATURE,
       },

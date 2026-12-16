@@ -3,8 +3,10 @@
 // (release) quand on le quitte. Chaque question est traitée à part (pas de mémoire des précédentes).
 
 import { saveExchange } from '@/db/coachMessages';
+import { recordCoachRun } from '@/db/coachRuns';
 import { describeProblem } from '@/domain/coachGuard';
 import type { CoachExchange } from '@/domain/coachQuestions';
+import { coachRunResult } from '@/domain/coachRuns';
 import { appAnswer } from '@/domain/coachPrompt';
 import { runCoach, type CoachOutcome } from '@/domain/coachRun';
 
@@ -31,6 +33,8 @@ export class ChatSession {
     this.running = true;
     this.closing = false;
     try {
+      // Attente vue par l'utilisateur, chargement du modèle compris (première question).
+      const startedMs = Date.now();
       const task = { kind: 'question' as const, text: question };
       const context = await loadCoachContext(now);
       // Réponse écrite par l'app (hors sujet, chiffre manquant) : inutile de charger le modèle.
@@ -51,7 +55,18 @@ export class ChatSession {
           await model.load();
           this.loaded = true;
         }
-        out = await runCoach(model, context, task, onText);
+        const outcome = await runCoach(model, context, task, onText);
+        out = outcome;
+        if (outcome.attempts > 0) {
+          await recordCoachRun({
+            startedMs,
+            model: installed.label,
+            task: 'question',
+            result: coachRunResult(outcome),
+            attempts: outcome.attempts,
+            totalMs: Date.now() - startedMs,
+          });
+        }
       }
       // Version de développement : raisons et textes refusés, chaque chiffre masqué.
       lastChatRejections = out.rejections.map((r, i) => {

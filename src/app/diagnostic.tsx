@@ -46,10 +46,13 @@ import {
   QUALITY,
   SOURCES,
   SYNC_RUNS,
+  COACH_RUNS,
   FOLDED_LIST,
   WRITE_ERRORS,
 } from '@/domain/texts/reglages';
 import { loadLastWriteError } from '@/db/writeErrors';
+import { loadCoachRuns } from '@/db/coachRuns';
+import { summarizeCoachRuns, type CoachRunSummary } from '@/domain/coachRuns';
 import type { WriteError } from '@/domain/writeErrors';
 import { loadLatestAnalysisRun } from '@/db/analyses';
 import { loadExperimentData } from '@/db/experimentData';
@@ -262,6 +265,7 @@ export default function InventoryScreen() {
           <SyncSection state={sync} onSync={startSync} />
           <SyncRunsSection runs={runs} />
           <WriteErrorSection />
+          <CoachRunsSection />
           <HistorySection onDone={reload} />
           <SessionTypesSection types={types} />
           <LoadCheckSection checks={checks} />
@@ -817,6 +821,29 @@ function WriteErrorSection() {
           )}
         </Text>
       )}
+    </View>
+  );
+}
+
+/** Essais du coach : bilan par modèle (issues et durée moyenne), pour comparer les modèles. */
+function CoachRunsSection() {
+  const [summary, setSummary] = useState<CoachRunSummary[] | null>(null);
+  useEffect(() => {
+    loadCoachRuns()
+      .then((runs) => setSummary(summarizeCoachRuns(runs)))
+      .catch(() => setSummary(null));
+  }, []);
+  if (summary === null) return null;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{COACH_RUNS.title}</Text>
+      <Text style={styles.muted}>{COACH_RUNS.help(SETTINGS.coach.runsKept)}</Text>
+      {summary.length === 0 && <Text style={styles.block}>{COACH_RUNS.none}</Text>}
+      {summary.map((m) => (
+        <Text key={m.model} style={styles.block}>
+          {`${m.model} : ${COACH_RUNS.count(m.count)}\n${COACH_RUNS.detail(m.firstTry, m.retried, m.salvaged, m.fallback, m.stopped)}\n${COACH_RUNS.mean(m.meanMs)}`}
+        </Text>
+      ))}
     </View>
   );
 }

@@ -105,7 +105,7 @@ Cinq onglets (Aujourd'hui, Tendances, Sport, Coach, Réglages), des écrans seco
 
 Un coach qui explique mes chiffres en langage naturel, en français, sans que rien ne quitte le téléphone.
 
-- **100 % local** : aucune donnée ne quitte le téléphone et l'APK de production reste sans permission Internet. Le Samsung Galaxy S21 n'a pas Gemini Nano : le coach utilise un petit modèle ouvert (environ 1 à 1,5 milliard de paramètres, quantifié, fichier d'environ 1 Go).
+- **100 % local** : aucune donnée ne quitte le téléphone et l'APK de production reste sans permission Internet. Le coach utilise un petit modèle ouvert, choisi au lot 4 sur le Samsung Galaxy S21 (sans Gemini Nano), téléphone utilisé jusqu'en décembre 2026 (environ 1 à 1,5 milliard de paramètres, quantifié, fichier d'environ 1 Go).
 - **Installation** : une seule fois, par import manuel du fichier du modèle (téléchargé depuis l'ordinateur, copié sur le téléphone, choisi dans l'app). L'app ne télécharge rien. Le modèle peut être supprimé depuis l'app.
 - **Usages** :
   - **Bilan de la semaine** : synthèse, ce qui a marché, ce qui coince et 2 actions pour la semaine suivante, avec la liste des chiffres utilisés.
@@ -471,7 +471,7 @@ Application Expo (React Native, TypeScript), 100 % locale, développée avec Cla
 | Tests des calculs | Jest (jest-expo) sur données fictives | Vérifier les règles sans lire le code |
 | Architecture | Dossiers séparés : sources, domain (calculs), db, écrans | Ajouter une source sans casser le reste |
 
-**Appareil cible** : Samsung Galaxy S21 5G (8 Go de RAM), Android 14 ou plus récent (Health Connect y est intégré au système).
+**Appareil cible** : Google Pixel 11 depuis le 15 décembre 2026 (avant : Samsung Galaxy S21 5G, 8 Go de RAM), Android 14 ou plus récent (Health Connect y est intégré au système). Installation de l'APK sur un nouveau téléphone : autoriser « Installer des applis inconnues » pour l'appli qui ouvre le fichier, puis reprendre les données par « Restaurer une sauvegarde » (le modèle du coach se réimporte, les autorisations se redonnent).
 
 **Méthode de développement**
 

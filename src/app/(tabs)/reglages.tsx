@@ -9,7 +9,7 @@ import { runExperimentEngine } from '@/background/experimentEngine';
 import { scheduleMorningNotifications } from '@/background/morningNotification';
 import { AdjustedAlertRow, TuningProposalCard } from '@/components/AlertTuningViews';
 import { AppText } from '@/components/AppText';
-import { formatDecimal } from '@/components/format';
+import { dateFromKey, formatDecimal } from '@/components/format';
 import { Screen } from '@/components/Screen';
 import {
   ChoiceChips,
@@ -21,10 +21,11 @@ import {
   TimeStepper,
 } from '@/components/SettingsControls';
 import { colors } from '@/components/theme';
-import { reloadFromDb } from '@/components/useHealthData';
+import { reloadFromDb, syncNow } from '@/components/useHealthData';
 import { loadRatedAlerts } from '@/db/alerts';
 import { getForcedTuningRule, loadTuningDecisions, saveTuningDecision, setForcedTuningRule } from '@/db/alertTuning';
 import { getUserSettings, setUserSetting } from '@/db/appSettings';
+import { applyRestore, prepareRestore, restoreRowCount, type PreparedRestore } from '@/db/backupRestore';
 import { clearConversation } from '@/db/coachMessages';
 import { eraseAllData, exportAllToCsv } from '@/db/dataAdmin';
 import { loadExperiments } from '@/db/experiments';
@@ -41,6 +42,7 @@ import {
   type TuningProposal,
 } from '@/domain/alertTuning';
 import { weightByDay } from '@/domain/daily';
+import type { RestoreProblem } from '@/domain/backupRestore';
 import { addDays, dayKey } from '@/domain/dates';
 import { experimentSchedule } from '@/domain/experiments';
 import { reminderTime, runningExperiment } from '@/domain/experimentView';
@@ -57,7 +59,7 @@ import {
 } from '@/domain/profile';
 import { SETTINGS } from '@/domain/settings';
 import { clock, EXPERIMENT_SETTINGS } from '@/domain/texts/experiments';
-import { ALERT_TUNING, REGLAGES } from '@/domain/texts/reglages';
+import { ALERT_TUNING, REGLAGES, RESTORE } from '@/domain/texts/reglages';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SEX_OPTIONS = [
@@ -111,7 +113,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const [user, setUser] = useState<UserSettings | null>(null);
   const [weight, setWeight] = useState<number | null>(null);
-  const [busy, setBusy] = useState<'export' | 'erase' | null>(null);
+  const [busy, setBusy] = useState<'export' | 'restore' | 'erase' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [coachMessage, setCoachMessage] = useState<string | null>(null);
   const [tuning, setTuning] = useState<TuningView | null>(null);
@@ -235,6 +237,62 @@ export default function SettingsScreen() {
     } finally {
       setBusy(null);
     }
+  }
+
+  function explainRestore() {
+    Alert.alert(RESTORE.howTitle, RESTORE.how, [
+      { text: RESTORE.cancel, style: 'cancel' },
+      { text: RESTORE.chooseFiles, onPress: () => void restoreBackup() },
+    ]);
+  }
+
+  async function restoreBackup() {
+    setBusy('restore');
+    setMessage(null);
+    try {
+      const prepared = await prepareRestore();
+      if (prepared.kind === 'cancelled') setMessage(RESTORE.cancelled);
+      else if (prepared.kind === 'none') setMessage(RESTORE.none);
+      else if (prepared.kind === 'unreadable') setMessage(RESTORE.unreadable(prepared.file));
+      else if (prepared.kind === 'invalid') setMessage(RESTORE.invalid(prepared.file, problemText(prepared.problem)));
+      else {
+        confirmBackupRestore(prepared.restore);
+        return; // la suite dépend de la réponse à la confirmation
+      }
+    } catch {
+      setMessage(RESTORE.failed);
+    }
+    setBusy(null);
+  }
+
+  function confirmBackupRestore(restore: PreparedRestore) {
+    const date = backupDate(restore.day);
+    Alert.alert(
+      RESTORE.confirmTitle,
+      RESTORE.confirm(date, restore.tables.length, restoreRowCount(restore), restore.missing.length),
+      [
+        { text: RESTORE.cancel, style: 'cancel', onPress: () => (setBusy(null), setMessage(RESTORE.cancelled)) },
+        {
+          text: RESTORE.confirmButton,
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await applyRestore(restore);
+              await reloadFromDb();
+              setMessage(RESTORE.done(date));
+              refresh();
+              scheduleMorningNotifications().catch(() => undefined);
+              syncNow('button').catch(() => undefined);
+            } catch {
+              setMessage(RESTORE.failed);
+            } finally {
+              setBusy(null);
+            }
+          },
+        },
+      ],
+      { cancelable: false },
+    );
   }
 
   function confirmErase() {
@@ -477,6 +535,10 @@ export default function SettingsScreen() {
           onPress={busy ? () => undefined : exportCsv}
         />
         <SettingLink
+          label={busy === 'restore' ? RESTORE.restoring : RESTORE.button}
+          onPress={busy ? () => undefined : explainRestore}
+        />
+        <SettingLink
           label={busy === 'erase' ? 'Effacement en cours…' : 'Effacer toutes les données'}
           color={colors.low}
           onPress={busy ? () => undefined : confirmErase}
@@ -484,4 +546,27 @@ export default function SettingsScreen() {
       </SettingsGroup>
     </Screen>
   );
+}
+
+/** « lundi 14 décembre 2026 » : jour de la sauvegarde. */
+function backupDate(day: string): string {
+  return dateFromKey(day).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** Cause d'un fichier refusé, sans la valeur fautive. */
+function problemText(p: RestoreProblem): string {
+  switch (p.kind) {
+    case 'empty':
+      return RESTORE.problem.empty;
+    case 'quotes':
+      return RESTORE.problem.quotes;
+    case 'missing-column':
+      return RESTORE.problem.missingColumn(p.column);
+    case 'cell-count':
+      return RESTORE.problem.cellCount(p.line);
+    case 'number':
+      return RESTORE.problem.number(p.line, p.column);
+    case 'required':
+      return RESTORE.problem.required(p.line, p.column);
+  }
 }

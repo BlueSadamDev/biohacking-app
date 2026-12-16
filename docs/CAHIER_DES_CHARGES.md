@@ -97,6 +97,7 @@ Cinq onglets (Aujourd'hui, Tendances, Sport, Coach, Réglages), des écrans seco
 - Saisie du poids et du ressenti, dans le journal du matin (F8) depuis le lot 5a.
 - Séances Suunto : hors périmètre (lisibles plus tard si une appli passerelle les écrit dans Health Connect).
 - Export complet en CSV (sauvegarde) et effacement des données.
+- Restauration d'une sauvegarde (décembre 2026) : Réglages > Données, « Restaurer une sauvegarde ». L'utilisateur choisit les fichiers d'un export CSV dans le sélecteur de fichiers (le choix d'un dossier ne donne pas le nom des fichiers sur pCloud) ; s'ils viennent de plusieurs sauvegardes, la plus récente est prise et annoncée avant toute modification. Tous les fichiers sont contrôlés d'abord (noms, colonnes, dates, nombres) : un seul fichier invalide et rien n'est appliqué. Après confirmation, les données de l'app sont remplacées par celles de la sauvegarde en une seule transaction (tout ou rien), données Health Connect comprises (une réinstallation ne redonne souvent que 30 jours d'historique). Ne sont pas restaurés : le fichier du modèle du coach, les relevés techniques de synchro. Sauvegarde plus ancienne : une colonne absente prend sa valeur par défaut, une catégorie absente n'est pas touchée. Aucune nouvelle permission ni dépendance.
 - Écran de diagnostic : dernière synchro par source, types de données reçus, trous dans les données. Depuis le lot 5b : durées et comptages des 10 dernières synchros, et rattrapage de l'historique (365 jours) à la demande.
 - Synchro (lot 5b) : à chaque synchro, relecture des derniers jours (depuis la dernière synchro, moins 2 jours) où les enregistrements disparus de Health Connect sont supprimés (jamais les saisies manuelles) ; en plus, suivi des modifications de Health Connect pour les corrections et suppressions plus anciennes (décision du 30 novembre 2026 : le suivi seul a laissé passer des nuits écrites par Zepp) ; fréquence cardiaque lue seulement pendant le sommeil et les séances ; à l'ouverture, la dernière nuit d'abord.
 
@@ -104,7 +105,7 @@ Cinq onglets (Aujourd'hui, Tendances, Sport, Coach, Réglages), des écrans seco
 
 Un coach qui explique mes chiffres en langage naturel, en français, sans que rien ne quitte le téléphone.
 
-- **100 % local** : aucune donnée ne quitte le téléphone et l'APK de production reste sans permission Internet. Le Samsung Galaxy S21 n'a pas Gemini Nano : le coach utilise un petit modèle ouvert (environ 1 à 1,5 milliard de paramètres, quantifié, fichier d'environ 1 Go).
+- **100 % local** : aucune donnée ne quitte le téléphone et l'APK de production reste sans permission Internet. Le coach utilise un petit modèle ouvert, choisi au lot 4 sur le Samsung Galaxy S21 (sans Gemini Nano), téléphone utilisé jusqu'en décembre 2026 (environ 1 à 1,5 milliard de paramètres, quantifié, fichier d'environ 1 Go).
 - **Installation** : une seule fois, par import manuel du fichier du modèle (téléchargé depuis l'ordinateur, copié sur le téléphone, choisi dans l'app). L'app ne télécharge rien. Le modèle peut être supprimé depuis l'app.
 - **Usages** :
   - **Bilan de la semaine** : synthèse, ce qui a marché, ce qui coince et 2 actions pour la semaine suivante, avec la liste des chiffres utilisés.
@@ -453,7 +454,7 @@ Application Expo (React Native, TypeScript), 100 % locale, développée avec Cla
 
 - Aucune donnée ne quitte le téléphone : l'APK de production n'a pas la permission Internet, ce qui le garantit techniquement (le build de développement en a besoin pour se recharger depuis l'ordinateur).
 - Base de données locale chiffrée. Accès à l'app protégé par empreinte ou code (option).
-- Sauvegarde uniquement par export manuel d'un fichier.
+- Sauvegarde et restauration uniquement manuelles, par fichier (export CSV, rechargé à la demande de l'utilisateur).
 - Coach IA : le modèle tourne sur le téléphone, aucune donnée n'est envoyée à un service en ligne. Le fichier du modèle n'est jamais mis dans le dépôt.
 
 **Stack technique proposée**
@@ -470,7 +471,7 @@ Application Expo (React Native, TypeScript), 100 % locale, développée avec Cla
 | Tests des calculs | Jest (jest-expo) sur données fictives | Vérifier les règles sans lire le code |
 | Architecture | Dossiers séparés : sources, domain (calculs), db, écrans | Ajouter une source sans casser le reste |
 
-**Appareil cible** : Samsung Galaxy S21 5G (8 Go de RAM), Android 14 ou plus récent (Health Connect y est intégré au système).
+**Appareil cible** : Google Pixel 11 depuis le 15 décembre 2026 (avant : Samsung Galaxy S21 5G, 8 Go de RAM), Android 14 ou plus récent (Health Connect y est intégré au système). Installation de l'APK sur un nouveau téléphone : autoriser « Installer des applis inconnues » pour l'appli qui ouvre le fichier, puis reprendre les données par « Restaurer une sauvegarde » (le modèle du coach se réimporte, les autorisations se redonnent).
 
 **Méthode de développement**
 

@@ -50,7 +50,8 @@ export default function CoachScreen() {
   const [writingKind, setWritingKind] = useState<'week' | 'on-demand'>('week');
   /** Des données (nuit, séance) sont arrivées depuis la rédaction du bilan affiché. */
   const [newData, setNewData] = useState(false);
-  const [partial, setPartial] = useState('');
+  /** Essai en cours du modèle (0 : pas encore commencé) ; le texte n'est montré qu'une fois validé. */
+  const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const job = useRef<WeeklyJob | null>(null);
   const busy = useRef(false);
@@ -59,7 +60,7 @@ export default function CoachScreen() {
   const [exchanges, setExchanges] = useState<CoachExchange[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [draft, setDraft] = useState('');
-  const [pending, setPending] = useState<{ question: string; partial: string } | null>(null);
+  const [pending, setPending] = useState<{ question: string; attempt: number } | null>(null);
   /** Version de développement seulement : pourquoi la dernière réponse a été refusée. */
   const [devReasons, setDevReasons] = useState<{ id: string; text: string } | null>(null);
   const session = useRef<ChatSession | null>(null);
@@ -95,9 +96,10 @@ export default function CoachScreen() {
     setError(null);
     setWritingKind('week');
     generateDueWeeklyReview(
+      // Le coach signale chaque nouvel essai par un texte vide ; le brouillon lui-même n'est pas affiché.
       (t) => {
         setWriting(true);
-        setPartial(t);
+        if (t === '') setAttempt((a) => a + 1);
       },
       (j) => {
         job.current = j;
@@ -111,13 +113,13 @@ export default function CoachScreen() {
         busy.current = false;
         job.current = null;
         setWriting(false);
-        setPartial('');
+        setAttempt(0);
       });
   }, [showReview]);
 
   /**
    * « Relancer le bilan » (lot 5b) : bilan à la demande sur les 7 derniers jours. Mêmes règles que le bilan
-   * du dimanche : pas de question pendant la rédaction, texte au fil de l'eau avec « Arrêter », rien
+   * du dimanche : pas de question pendant la rédaction, état de la rédaction avec « Arrêter » (texte montré une fois validé), rien
    * d'enregistré si l'onglet est quitté, modèle libéré ensuite.
    */
   const relaunch = useCallback(() => {
@@ -129,7 +131,9 @@ export default function CoachScreen() {
     session.current?.close().catch(() => undefined);
     session.current = null;
     generateOnDemandReview(
-      (t) => setPartial(t),
+      (t) => {
+        if (t === '') setAttempt((a) => a + 1);
+      },
       (j) => {
         job.current = j;
       },
@@ -142,7 +146,7 @@ export default function CoachScreen() {
         busy.current = false;
         job.current = null;
         setWriting(false);
-        setPartial('');
+        setAttempt(0);
       });
   }, [pending, showReview]);
 
@@ -180,12 +184,12 @@ export default function CoachScreen() {
       setDraft('');
       setError(null);
       follow.current = true;
-      setPending({ question, partial: '' });
+      setPending({ question, attempt: 0 });
       if (!session.current) session.current = new ChatSession();
       try {
-        const exchange = await session.current.ask(question, (t) =>
-          setPending((p) => (p ? { ...p, partial: t } : p)),
-        );
+        const exchange = await session.current.ask(question, (t) => {
+          if (t === '') setPending((p) => (p ? { ...p, attempt: p.attempt + 1 } : p));
+        });
         if (exchange) {
           const all = visibleExchanges([...exchanges, exchange], dayKey(new Date()));
           setExchanges(all);
@@ -252,9 +256,9 @@ export default function CoachScreen() {
                   <ActivityIndicator color={colors.text} />
                   <AppText variant="strong">{writingKind === 'week' ? COACH.writingWeek : COACH.writingOnDemand}</AppText>
                 </View>
-                {partial ? (
+                {COACH.attempt(attempt) ? (
                   <AppText variant="bodySmall" style={styles.soft}>
-                    {partial}
+                    {COACH.attempt(attempt)}
                   </AppText>
                 ) : null}
                 <SecondaryButton title="Arrêter" onPress={() => job.current?.stop()} />
@@ -289,14 +293,15 @@ export default function CoachScreen() {
             {pending && (
               <View style={styles.exchange}>
                 <QuestionBubble text={pending.question} />
-                {pending.partial ? (
-                  <CoachAnswer text={pending.partial} facts={[]} />
-                ) : (
-                  <View style={styles.writingHead}>
-                    <ActivityIndicator color={colors.text} />
-                    <AppText variant="small">Le coach prépare sa réponse…</AppText>
-                  </View>
-                )}
+                <View style={styles.writingHead}>
+                  <ActivityIndicator color={colors.text} />
+                  <AppText variant="small">{COACH.preparingAnswer}</AppText>
+                </View>
+                {COACH.attempt(pending.attempt) ? (
+                  <AppText variant="small" style={styles.soft}>
+                    {COACH.attempt(pending.attempt)}
+                  </AppText>
+                ) : null}
               </View>
             )}
             {error && (

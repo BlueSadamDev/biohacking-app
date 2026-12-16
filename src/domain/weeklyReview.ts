@@ -1,10 +1,12 @@
 // Coach IA (lot 4, étape C4) : bilan de la semaine.
 // L'app décide ce qui a marché et ce qui coince (règles `coach.weekly` de settings.ts) et écrit les
 // chiffres utilisés (repliés sur la carte) ; le modèle écrit la phrase de synthèse et 2 actions ciblées
-// sur ce qui coince, contrôlées comme tout conseil. En cas d'échec : synthèse et actions de l'app.
+// sur ce qui coince, contrôlées comme tout conseil. Si seules ses actions manquent ou sont refusées : sa
+// synthèse avec les actions de l'app (décembre 2026). En cas d'échec complet : synthèse et actions de l'app.
 
 import { fr, type CoachContext, type CoachSection } from './coachContext';
 import type { CoachTask } from './coachPrompt';
+import { WEEKLY_ACTION } from './coachGuard';
 import { runCoach, type CoachModel, type CoachOutcome } from './coachRun';
 import { addDays, startOfWeek } from './dates';
 import { SETTINGS, type Settings, type WeeklyRule } from './settings';
@@ -25,7 +27,10 @@ export type WeeklyReview = {
   stuck: string[];
   /** Chiffres utilisés, écrits par l'app (repliés sur la carte). */
   facts: string[];
-  /** 'model' : synthèse et actions écrites par le modèle (contrôlées) ; 'app' : repli de l'app. */
+  /**
+   * 'model' : synthèse écrite par le modèle (contrôlée), avec ses actions ou, si elles manquent, celles de
+   * l'app ; 'app' : repli complet de l'app.
+   */
   source: 'model' | 'app';
   createdMs: number;
   /**
@@ -129,7 +134,6 @@ export function itemsNotInSynthesis(items: readonly string[], synthesis: string)
   return items.filter((i) => !said.includes(i.trim().toLocaleLowerCase('fr-FR')));
 }
 
-const ACTION_LINE = /^\s*(\d+[.)]|action\s*n°?\s*\d+\s*:?)\s*/i;
 
 /**
  * Sépare le conseil du modèle en synthèse et actions numérotées. Synthèse : les premières phrases
@@ -137,8 +141,12 @@ const ACTION_LINE = /^\s*(\d+[.)]|action\s*n°?\s*\d+\s*:?)\s*/i;
  */
 export function parseWeeklyAnswer(text: string, settings: Settings = SETTINGS): { synthesis: string; actions: string[] } {
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-  const actions = lines.filter((l) => ACTION_LINE.test(l)).map((l) => l.replace(ACTION_LINE, '').trim());
-  const prose = lines.filter((l) => !ACTION_LINE.test(l) && !/^voici\b/i.test(l)).join(' ');
+  const actions = lines.filter((l) => WEEKLY_ACTION.test(l)).map((l) => l.replace(WEEKLY_ACTION, '').trim());
+  // Points de suspension au milieu d'une phrase (« Ta semaine… a été ») : retirés, ils couperaient la phrase.
+  const prose = lines
+    .filter((l) => !WEEKLY_ACTION.test(l) && !/^voici\b/i.test(l))
+    .join(' ')
+    .replace(/\s*(\.\.\.|…)\s*(?=\p{Ll})/gu, ' ');
   // Phrases (terminées par . ! ? ou :) ; les phrases d'annonce finissent par « : ».
   const sentences = (prose.match(/[^.!?:]+[.!?:]+/g) ?? []).map((s) => s.trim()).filter((s) => !s.endsWith(':'));
   const synthesis = sentences.slice(0, settings.coach.generation.weeklySynthesisSentences).join(' ');
@@ -192,9 +200,13 @@ export async function runWeeklyReview(
     sections: [...new Set([...stuck, ...worked].map((i) => i.section))],
   };
   const outcome = await runCoach(model, context, task, onText, settings);
-  const parsed = outcome.kind === 'answer' ? parseWeeklyAnswer(outcome.text, settings) : null;
-  const usable = parsed && parsed.synthesis && parsed.actions.length === settings.coach.generation.weeklyMaxActions;
-  const content = usable ? parsed! : fallbackWeekly(worked, stuck, settings);
+  // Réponse acceptée, ou (repli) dernier essai refusé seulement pour ses actions : sa synthèse est gardée.
+  const modelText = outcome.kind === 'answer' ? outcome.text : outcome.kind === 'fallback' ? outcome.salvaged : undefined;
+  const parsed = modelText ? parseWeeklyAnswer(modelText, settings) : null;
+  const app = fallbackWeekly(worked, stuck, settings);
+  const usable = !!parsed?.synthesis;
+  const fullActions = usable && parsed.actions.length === settings.coach.generation.weeklyMaxActions;
+  const content = usable ? { synthesis: parsed.synthesis, actions: fullActions ? parsed.actions : app.actions } : app;
   const note = periodNote(context, settings);
   return {
     outcome,

@@ -11,7 +11,7 @@ import { loadCoachContext } from './contextLoader';
 import { LlamaCoachModel } from './llamaModel';
 import { getInstalledModel } from './modelStore';
 
-/** Bilan en cours de rédaction : permet d'afficher le texte au fil de l'eau et d'arrêter. */
+/** Bilan en cours de rédaction : permet de suivre les essais et d'arrêter. */
 export type WeeklyJob = {
   /** Arrêt demandé par l'utilisateur : le bilan de repli de l'app est enregistré. */
   stop: () => Promise<void>;

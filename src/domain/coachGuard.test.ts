@@ -26,6 +26,20 @@ describe('contrôle du conseil du coach', () => {
     expect(checkAnswer('1. Couche-toi plus tôt.\n2. Allège la charge.', ctx, { kind: 'weekly' }).ok).toBe(true);
   });
 
+  it('retire une phrase qui redit presque la précédente, pas une action qui reprend l’explication', () => {
+    const repeated =
+      'Pour la suite, tu te coucheras un peu plus tôt et tu coucheras plus longtemps pour ta récupération. ' +
+      'Tu te coucheras également plus tôt pour favoriser une meilleure récupération.';
+    const r = checkAnswer(repeated, ctx);
+    expect(r.removed.map((x) => x.problem.kind)).toEqual(['repeat']);
+    expect(r.text).not.toContain('également');
+    // Deux phrases sur des sujets différents : gardées.
+    expect(checkAnswer('Ton sommeil reste court. Ta charge d’entraînement augmente vite.', ctx).removed).toEqual([]);
+    // L'action peut reprendre les mots de l'explication.
+    const withAction = checkAnswer('Ton sommeil reste sous la durée visée.\nAction : couche-toi plus tôt pour allonger ton sommeil.', ctx);
+    expect(withAction.removed).toEqual([]);
+  });
+
   it('refuse un verdict contredit', () => {
     expect(kinds('Tu as une bonne base nutritionnelle, continue.')).toContain('contradiction');
     expect(kinds('Tu es proche de ta cible en protéines.')).toContain('contradiction');

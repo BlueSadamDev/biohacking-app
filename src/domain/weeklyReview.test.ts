@@ -138,7 +138,8 @@ describe('bilan de la semaine', () => {
       createdMs: 1000,
     });
     expect(model.calls[0]).toContain("Ce qui coince (décidé par l'app) : ta charge d’entraînement augmente ; ton sommeil reste sous la durée visée");
-    expect(model.calls[0]).toContain('qui visent ce qui coince');
+    expect(model.calls[0]).toContain('Elles visent ce qui coince.');
+    expect(model.calls[0]).not.toContain('Ta semaine…');
   });
 
   it('garde le bilan du modèle réparé : phrase chiffrée retirée, deux premières actions', async () => {
@@ -163,6 +164,36 @@ describe('bilan de la semaine', () => {
     expect(review.source).toBe('app');
     expect(review.synthesis).toContain('En revanche');
     expect(review.actions).toHaveLength(2);
+  });
+
+  it('garde la synthèse du modèle avec les actions de l’app quand seules ses actions manquent', async () => {
+    // Conseils écrits en phrases libres, sans action numérotée (vidéo de décembre 2026).
+    const prose =
+      'Ta semaine… a été marquée par une charge d’entraînement en hausse et un sommeil sous la durée visée. Ton squat progresse bien.\n' +
+      'Pour la suite, tu te coucheras un peu plus tôt.';
+    const model = fakeModel([prose, prose, prose]);
+    const { review, outcome } = await runWeeklyReview(model, ctx, weekToReview('2026-11-08'));
+    expect(model.calls).toHaveLength(3);
+    expect(outcome.kind).toBe('fallback');
+    expect(review.source).toBe('model');
+    // Points de suspension retirés : la phrase n'est plus coupée.
+    expect(review.synthesis).toBe(
+      'Ta semaine a été marquée par une charge d’entraînement en hausse et un sommeil sous la durée visée. Ton squat progresse bien.',
+    );
+    expect(review.actions).toEqual(fallbackWeekly(weekStatus(ctx).worked, weekStatus(ctx).stuck).actions);
+  });
+
+  it('ne garde pas une synthèse refusée pour une autre raison que les actions', async () => {
+    const model = fakeModel(['Ton sommeil est bon.', 'Ton sommeil est bon.', 'Ton sommeil est bon.']);
+    const { review } = await runWeeklyReview(model, ctx, weekToReview('2026-11-08'));
+    expect(review.source).toBe('app');
+  });
+
+  it('accepte des actions écrites avec un tiret ou « Action : »', async () => {
+    const model = fakeModel(['Ta charge d’entraînement augmente et ton sommeil reste court.\n- Allège ta prochaine séance.\nAction : couche-toi plus tôt.']);
+    const { review } = await runWeeklyReview(model, ctx, weekToReview('2026-11-08'));
+    expect(model.calls).toHaveLength(1);
+    expect(review.actions).toEqual(['Allège ta prochaine séance.', 'couche-toi plus tôt.']);
   });
 });
 

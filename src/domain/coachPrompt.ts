@@ -41,14 +41,17 @@ function request(task: CoachTask, settings: Settings): string {
       const stuck = task.stuck?.length ?? 0;
       const target =
         stuck >= n
-          ? 'qui visent ce qui coince'
+          ? 'Elles visent ce qui coince.'
           : stuck > 0
-            ? "la première vise ce qui coince, la seconde aide à garder ce qui a marché"
-            : 'qui aident à garder ce qui a marché';
+            ? 'La première vise ce qui coince, la seconde aide à garder ce qui a marché.'
+            : 'Elles aident à garder ce qui a marché.';
+      // Décembre 2026 : l'exemple « Ta semaine… » était recopié tel quel, et les actions écrites en phrases
+      // libres au futur, sans numéro (bilan refusé) : format montré ligne par ligne, verbe à l'impératif.
+      const format = Array.from({ length: n }, (_, i) => `${i + 1}. …`).join('\n');
       return [
-        `Fais le bilan de ma semaine. Commence directement par une synthèse de ${settings.coach.generation.weeklySynthesisSentences} phrases bien rédigées qui s'adressent à moi (par exemple « Ta semaine… »), qui disent ce qui a marché et ce qui coince.`,
-        `Puis écris exactement ${n} actions numérotées pour la semaine prochaine, une par ligne : ${target}.`,
-        "Chaque action est une phrase complète qui commence par un verbe. N'écris aucun chiffre, même pour une durée ou une quantité : écris par exemple « Couche-toi un peu plus tôt », pas « Couche-toi 30 minutes plus tôt ».",
+        `Fais le bilan de ma semaine. Commence directement par une synthèse de ${settings.coach.generation.weeklySynthesisSentences} phrases bien rédigées qui s'adressent à moi en me tutoyant, au présent ou au passé composé, qui disent ce qui a marché et ce qui coince. Chaque phrase apporte une idée nouvelle.`,
+        `Puis écris exactement ${n} actions pour la semaine prochaine, une par ligne, numérotées comme ceci :\n${format}\n${target}`,
+        "Chaque action est une phrase complète qui commence par un verbe à l'impératif (« Couche-toi », « Ajoute », « Garde »), jamais au futur. N'écris aucun chiffre, même pour une durée ou une quantité : écris par exemple « Couche-toi un peu plus tôt », pas « Couche-toi 30 minutes plus tôt ».",
       ].join(' ');
     }
     case 'why-alert':

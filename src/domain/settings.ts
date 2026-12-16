@@ -40,7 +40,8 @@ export type GuardRule =
   | 'unsure'
   | 'meta'
   | 'unmeasured'
-  | 'overclaim';
+  | 'overclaim'
+  | 'repeat';
 
 export const SETTINGS = {
   /** Règle « une valeur par nuit » (cahier des charges, section 3). */
@@ -927,6 +928,20 @@ export const SETTINGS = {
       overclaim: ['prouv\\w*', 'démontr\\w*', 'demontr\\w*', 'preuve que'] as readonly string[],
       injury: ['bless\\w*'] as readonly string[],
       /**
+       * Phrase qui redit presque la précédente (« tu te coucheras plus tôt… Tu te coucheras également plus
+       * tôt… », décembre 2026) : retirée. Comparée aux phrases gardées de la même partie (explication ou
+       * actions) : mots d'au moins `minLength` lettres, hors `ignored`, réduits à leurs `stem` premières
+       * lettres (« coucheras » et « couche-toi » se ressemblent). Répétition si au moins `minShared` mots
+       * communs et s'ils font au moins `minOverlap` des mots de la plus courte des deux phrases.
+       */
+      repeat: {
+        minLength: 4,
+        stem: 5,
+        minShared: 2,
+        minOverlap: 0.4,
+        ignored: ['pour', 'plus', 'avec', 'dans', 'cette', 'mais', 'aussi', 'encore', 'très', 'bien', 'être', 'avoir', 'fait', 'faire', 'semaine', 'prochaine', 'tout', 'toute', 'tous', 'comme', 'sans', 'sous', 'peut', 'tes', 'chaque', 'jour', 'jours'] as readonly string[],
+      },
+      /**
        * Réponse écrite à la première personne (« je dors », « ma récupération »).
        * « Je ne sais pas » et « Je ne peux pas encore le dire » ne sont pas concernés.
        */
@@ -1016,6 +1031,7 @@ export const SETTINGS = {
         unsure: 'drop',
         meta: 'drop',
         overclaim: 'drop',
+        repeat: 'drop',
         formal: 'accept',
         'off-topic': 'accept',
       } as Readonly<Record<GuardRule, GuardPolicy>>,

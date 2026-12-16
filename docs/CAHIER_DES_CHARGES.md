@@ -113,7 +113,7 @@ Un coach qui explique mes chiffres en langage naturel, en français, sans que ri
   - **Questions libres encadrées**, avec des questions suggérées.
   - Le plan d'entraînement de la semaine est reporté à plus tard.
 - **Règle de sécurité** : le coach ne calcule rien. Il reformule et explique uniquement les chiffres déjà calculés par l'app (sections 3 et 5), ne pose jamais de diagnostic médical, et dit « je ne sais pas » quand l'information manque. Partage des rôles : **l'app écrit le constat chiffré** (« Chiffres utilisés », repris du résumé calculé par l'app, donc toujours juste) et **le modèle n'écrit que l'explication et l'action, sans aucun chiffre**. Chaque conseil est contrôlé (chiffre, verdict contredit, vocabulaire médical, vouvoiement) : s'il est refusé, il est refait une fois, puis remplacé par un conseil de repli, le constat restant affiché.
-- **Bilan de la semaine** : l'app décide elle-même ce qui a marché et ce qui coince, d'après ses verdicts ; le modèle écrit la phrase de synthèse et 2 actions ciblées sur ce qui coince. Généré à la première ouverture de l'onglet Coach à partir du dimanche (le modèle n'est jamais chargé ailleurs), enregistré, historique consultable.
+- **Bilan de la semaine** : l'app décide elle-même ce qui a marché et ce qui coince, d'après ses verdicts ; le modèle écrit la phrase de synthèse et 2 actions ciblées sur ce qui coince (si seules ses actions sont refusées, sa synthèse est gardée avec les actions de l'app). Généré à la première ouverture de l'onglet Coach à partir du dimanche (le modèle n'est jamais chargé ailleurs), enregistré, historique consultable.
 - **Lot 5b** : la carte du bilan indique quand il a été rédigé et signale les nouvelles données arrivées depuis (une nuit ou une séance terminée après la rédaction). « Relancer le bilan » rédige un bilan à la demande sur les 7 derniers jours, marqué « provisoire » ; un seul est gardé par semaine, le bilan du dimanche reste la référence. « Bilans précédents » les range par semaine. La conversation affiche les échanges du jour (ou les 5 derniers) ; les autres sont dans « Conversations précédentes », en lecture seule.
 
 ### F7 – Étiquettes de période (lot 5a)
@@ -602,9 +602,15 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     lot 6b), changements de fond (FC au repos, VFC et durée du sommeil :
     moyenne des 3 dernières semaines comparée aux 8 précédentes, signalée
     seulement si l'écart est net et régulier ; dans le rapport mensuel et
-    dans Tendances ; le poids reste au lot 6).
+    dans Tendances ; le poids reste au lot 6), suivi des actions du bilan
+    (ajouté le 16 décembre 2026 : le bilan suivant dit si les 2 actions de
+    la semaine passée ont été suivies et si la rubrique visée a bougé ;
+    l'app vérifie d'après la rubrique visée par chaque action, jamais
+    d'après le texte écrit par le modèle, et le coach ne fait que le dire ;
+    une semaine en période particulière n'est jamais comptée comme un
+    échec).
 
-**Corrections hors lot** (16 décembre 2026, avant la condition de passage du lot 5e) : ouverture pendant une synchro déjà en cours (section 4, F5), une seule lecture des séances et de leur FC dans l'onglet Sport, nombre de repas regroupés (F12, avancé du lot 6).
+**Corrections hors lot** (16 décembre 2026, avant la condition de passage du lot 5e) : ouverture pendant une synchro déjà en cours (section 4, F5), une seule lecture des séances et de leur FC dans l'onglet Sport, nombre de repas regroupés (F12, avancé du lot 6) ; coach (F6) : le texte n'apparaît qu'une fois validé (plus de brouillon affiché puis effacé), et le bilan garde la synthèse du modèle quand seules ses actions sont refusées (actions de l'app à la place).
 
 **Plus tard** (non planifié, à cadrer avant tout développement) : heure d'entraînement idéale.
 

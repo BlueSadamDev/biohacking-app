@@ -389,6 +389,60 @@ Mieux préparer mes nuits, mieux répartir mes protéines, suivre ma composition
 
 *Condition de passage : heure de coucher conseillée affichée 2 semaines et jugée réaliste ; dette cohérente avec Contrôle des données ; regroupement des repas conforme à Suivi macro sur une semaine ; 2 semaines de pesées selon le protocole et un tour de taille saisi ; lever du soleil à 2 minutes près d'une table de référence ; aucun texte formulé comme une preuve ou un diagnostic.*
 
+### F13 – Apprendre de mes données (lot 6b)
+
+Rendre l'app plus juste avec le temps à partir de mes propres données, par des méthodes simples et explicables : une seule personne donne environ 365 nuits par an, trop peu pour une IA entraînée (écartée, section 8). Aucun résultat n'est présenté comme une preuve ni comme un diagnostic ; rien n'est appliqué sans mon accord. *Ajouté le 16 décembre 2026 (documents seulement) ; détails à fixer avant le développement, après le lot 6.*
+
+**Préalables** (avant tout développement) :
+
+- Condition de passage du lot 6 remplie.
+- Pour la partie 2 : au moins 90 jours de journal du matin avec l'énergie notée (hors périodes), soit pas avant mars 2027.
+- Maquettes des écrans touchés sur le canevas de design, puis section « Écrans du lot 6b » dans DESIGN.md.
+- Seuils marqués « à fixer » ci-dessous décidés avec l'utilisateur après relecture des résultats réels dans Contrôle des données.
+
+**1. Prochaine expérience proposée**
+
+Transformer un soupçon en réponse : l'app propose de vérifier par une expérience (F11) le lien observé le plus prometteur.
+
+- **Candidats** : les comportements qui ont une expérience dans la liste fermée de F11 (caféine, alcool, dernier repas, écran du soir, séance intense tardive), avec un lien observé (onglet Tendances) ou une analyse « à conditions égales » (F9) de certitude au moins « faible », et sans expérience terminée sur ce comportement depuis 6 mois (à fixer).
+- **Choix** : le candidat au lien le plus fort ; à égalité, celui qui a le plus de jours. Une seule proposition à la fois, jamais pendant une expérience en cours ni pendant une période (F7).
+- **Affichage** : une carte « Proposée pour toi » en haut de l'écran Expériences, avec la raison (« Le repas tardif semble gêner tes nuits. On le vérifie ? ») et deux boutons : « Lancer » (ouvre le lancement habituel de l'expérience) et « Pas maintenant ». Sur la carte du lien concerné (Tendances), une ligne « À vérifier par une expérience ».
+- **Jamais automatique** : l'expérience ne démarre que par « Lancer ». « Pas maintenant » écarte ce candidat pendant 60 jours (à fixer).
+- **Sans candidat** : pas de carte ; l'écran Expériences reste comme aujourd'hui.
+
+**2. Score de récupération ajusté à mon ressenti** (suite de la validation du score, L16)
+
+Le score pèse aujourd'hui la VFC à 50 %, la FC au repos à 25 % et le sommeil à 25 % (`recovery.weights`). L'app cherche les poids qui suivent le mieux mon énergie du matin et me les propose.
+
+- **Calcul** : sur les 90 derniers jours avec énergie notée (hors périodes), poids des trois sous-scores qui suivent le mieux l'énergie du matin, rapprochés des poids d'origine quand les données sont peu nombreuses (régression ridge, déjà dans `src/domain/stats/`). Chaque poids reste entre 15 % et 60 % (à fixer) et leur somme vaut 100 %.
+- **Vérification** : la proposition n'est faite que si les nouveaux poids suivent mieux l'énergie sur des jours mis de côté (non utilisés pour le calcul), d'au moins 0,05 de corrélation (à fixer). Sinon : « Ton score suit déjà ton ressenti aussi bien que possible. »
+- **Proposition** : dans Réglages, comme l'ajustement des seuils d'alerte (lot 5c) : anciens et nouveaux poids, gain en mots, boutons « Appliquer » et « Garder l'actuel ». Jamais appliqué sans validation ; poids d'origine rétablissables ; au plus une proposition tous les 30 jours (à fixer).
+- **Effets** : le score passé n'est pas recalculé (l'historique garde le score affiché ce jour-là) ; la calibration, les normes et les alertes ne changent pas.
+- **Garde-fou** : une mauvaise humeur passagère ne doit pas modifier le score : les poids ne bougent qu'avec 90 jours de données et la vérification sur jours mis de côté.
+
+**3. Plusieurs habitudes analysées ensemble**
+
+Aujourd'hui, les liens observés (onglet Tendances) comparent chaque comportement seul, et les analyses « à conditions égales » (F9) tiennent compte de l'heure du coucher, de la charge du jour et du week-end, mais pas des autres comportements. Si l'alcool et le repas tardif tombent souvent les mêmes soirs, l'app ne sait pas lequel gêne la nuit.
+
+- **Calcul** : les analyses « à conditions égales » (alcool, caféine, repas tardif, séance intense tardive) ajoutent les autres comportements du journal à leurs conditions égales, quand chacun a assez de jours « oui » et « non » (mêmes seuils que les liens observés).
+- **Comportements liés** : deux comportements présents ensemble plus de 70 % des jours (à fixer) ne peuvent pas être séparés : la carte le dit (« L'alcool et le repas tardif vont presque toujours ensemble chez toi : impossible de savoir lequel compte. ») et propose l'expérience correspondante (partie 1).
+- **Affichage** : rien de nouveau. Les cartes existantes indiquent quand l'effet a changé une fois les autres habitudes prises en compte (« Une fois le repas tardif pris en compte, l'effet de l'alcool est plus faible. »). Détail dans Contrôle des données (avant et après).
+- **Certitude** : plus de facteurs, donc plus de jours nécessaires. Une analyse sans assez de jours garde son calcul actuel.
+
+**Coach** : le résumé fourni au modèle reçoit l'expérience proposée et sa raison, et l'état des poids du score (d'origine ou ajustés, date), sous forme de faits écrits par l'app ; le modèle ne calcule rien.
+
+**Données et permissions** : aucune nouvelle permission, aucune dépendance. Nouveaux réglages enregistrés : poids du score choisis, candidats écartés et leur date (table `app_setting`), inclus dans l'export, la restauration et l'effacement.
+
+**Découpage** (une PR par étape) :
+
+0. Documents : F13, maquettes, DESIGN.md.
+1. Prochaine expérience proposée (calcul et tests, carte de l'écran Expériences, ligne de Tendances).
+2. Habitudes analysées ensemble (calcul et tests, Contrôle des données avant et après, textes des cartes).
+3. Score ajusté à mon ressenti (calcul et tests, proposition dans Réglages, carte de Contrôle des données), dès que les 90 jours sont là.
+4. Coach.
+
+*Condition de passage : une expérience lancée depuis une proposition ; Contrôle des données montre l'effet de chaque habitude avant et après la prise en compte des autres ; proposition de poids vérifiée sur les jours mis de côté (appliquée ou non).*
+
 ## 5. Indicateurs et règles de calcul
 
 Tous les indicateurs se comparent à ma propre norme : une valeur n'est « mauvaise » que si elle sort de ma plage habituelle. Il faut donc environ 3 à 4 semaines de données avant d'activer les alertes (phase de calibration). Les seuils ci-dessous sont des valeurs de départ, tous réglables.
@@ -527,14 +581,19 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     corporelle (poids et masse grasse en tendance, protocole de pesée,
     tour de taille mensuel), durée du jour et lever du soleil. Détaillé en
     F12 (section 4).
-15. **Lot 7 – Cycles et bilans** : plan de semaine, semaine allégée,
-    rapport mensuel en PDF, prévision de la VFC du lendemain.
+15. **Lot 6b – Apprendre de mes données** : prochaine expérience
+    proposée, score de récupération ajusté à mon ressenti (dès 90 jours de
+    journal), plusieurs habitudes analysées ensemble. Détaillé en F13
+    (section 4).
+16. **Lot 7 – Cycles et bilans** : plan de semaine, semaine allégée,
+    rapport mensuel en PDF, prévision de la VFC du lendemain (elle
+    réutilisera les calculs du lot 6b).
 
-**Plus tard** (non planifié, à cadrer avant tout développement) : score de récupération qui s'ajuste à mon ressenti, heure d'entraînement idéale.
+**Plus tard** (non planifié, à cadrer avant tout développement) : heure d'entraînement idéale.
 
 **Écartés** : voir la liste « Points écartés » de la section 8.
 
-Chaque lot est livré sous forme d'APK utilisable seul. On ne passe au suivant que si la condition de passage est remplie. Le lot 5a est détaillé (F7, F8, section 5 ; aucune nouvelle permission). Le lot 5b est détaillé (sections 3, 4 F5, 5 et 8), les lots 5c et 5d le sont en F9 et F10 (validés le 2 décembre 2026), le lot 5e en F11 (validé le 9 décembre 2026), le lot 6 en F12 (cadré le 11 décembre 2026). Le lot 7 sera détaillé (fonctionnalités, règles de calcul, permissions) dans ce cahier avant leur développement.
+Chaque lot est livré sous forme d'APK utilisable seul. On ne passe au suivant que si la condition de passage est remplie. Le lot 5a est détaillé (F7, F8, section 5 ; aucune nouvelle permission). Le lot 5b est détaillé (sections 3, 4 F5, 5 et 8), les lots 5c et 5d le sont en F9 et F10 (validés le 2 décembre 2026), le lot 5e en F11 (validé le 9 décembre 2026), le lot 6 en F12 (cadré le 11 décembre 2026), le lot 6b en F13 (ajouté le 16 décembre 2026, détails à fixer). Le lot 7 sera détaillé (fonctionnalités, règles de calcul, permissions) dans ce cahier avant leur développement.
 
 **Révision après le lot 0** : faite. Ce cahier intègre les constats du lot 0 (sections 2, 3 et 8). Les deux points bloquants pour le lot 1 (valeur par nuit, source du poids) sont tranchés.
 

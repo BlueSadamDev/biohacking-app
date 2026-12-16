@@ -5,7 +5,9 @@ import { bodyComposition, type BodyComposition } from '@/domain/bodyComposition'
 import { weightByDay } from '@/domain/daily';
 import { dayKey, daysBetween, startOfWeek } from '@/domain/dates';
 import { nutritionByDay } from '@/domain/nutrition';
-import { effectiveHrMax } from '@/domain/profile';
+import type { ExerciseSession } from '@/domain/load';
+import type { Sample } from '@/domain/nightly';
+import { effectiveHrMax, type UserSettings } from '@/domain/profile';
 import { SETTINGS } from '@/domain/settings';
 import type { ExerciseProgress } from '@/domain/strength';
 import { weeklySuggestions, windowDays, type WeeklySuggestions } from '@/domain/suggestions';
@@ -23,6 +25,61 @@ export type SportWeek = WeekActivity & {
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Séances, FC des séances et réglages lus une seule fois pour tout l'onglet Sport (16 décembre 2026) :
+ * chaque carte garde ensuite sa propre fenêtre, en mémoire.
+ */
+export type SportInputs = { sinceMs: number; sessions: ExerciseSession[]; samples: Sample[]; user: UserSettings };
+
+export async function loadSportInputs(sinceMs: number): Promise<SportInputs> {
+  const [sessions, samples, user] = await Promise.all([
+    loadExercises(sinceMs),
+    loadExerciseHeartRate(sinceMs),
+    getUserSettings(),
+  ]);
+  return { sinceMs, sessions, samples, user };
+}
+
+/** Mêmes données que des lectures depuis `sinceMs` : séances finies après, FC pendant ces séances. */
+export function inputsSince(inputs: SportInputs, sinceMs: number): Omit<SportInputs, 'sinceMs'> {
+  const sessions = inputs.sessions.filter((x) => x.end >= sinceMs);
+  const samples = inputs.samples.filter((p) => sessions.some((x) => p.time >= x.start && p.time <= x.end));
+  return { sessions, samples, user: inputs.user };
+}
+
+/** Lecture partagée si elle couvre la fenêtre demandée, sinon lecture propre. */
+async function readSince(sinceMs: number, shared?: SportInputs): Promise<Omit<SportInputs, 'sinceMs'>> {
+  if (shared && shared.sinceMs <= sinceMs) return inputsSince(shared, sinceMs);
+  return loadSportInputs(sinceMs);
+}
+
+/** Début de la plus ancienne fenêtre de l'onglet Sport (semaine, suggestions, séances à noter). */
+export async function sportInputsSince(now: Date, extraSinceMs: number): Promise<number> {
+  const windows = await suggestionWindows(now);
+  return Math.min(weekStartMs(now), windows.mobilitySinceMs, windows.zone2SinceMs, extraSinceMs);
+}
+
+function weekStartMs(now: Date): number {
+  const [y, m, d] = startOfWeek(dayKey(now)).split('-').map(Number);
+  return new Date(y, m - 1, d).getTime();
+}
+
+/** Fenêtres des suggestions : elles sautent les jours étiquetés, on lit depuis le plus ancien jour retenu. */
+async function suggestionWindows(now: Date) {
+  const s = SETTINGS.suggestions;
+  const today = dayKey(now);
+  const periods = await loadPeriods();
+  const daysBack = (count: number) => {
+    const days = [...windowDays(today, count, periods)];
+    return days.length ? daysBetween(days[days.length - 1], today) + 1 : count;
+  };
+  return {
+    periods,
+    mobilitySinceMs: now.getTime() - (daysBack(s.mobilityWindowDays) + 1) * DAY_MS,
+    zone2SinceMs: now.getTime() - (daysBack(s.zone2WindowDays) + 1) * DAY_MS,
+  };
+}
 
 /** Composition corporelle du jour (poids, protéines, cible ; la force est passée par l'appelant). */
 export async function loadBodyComposition(strength: ExerciseProgress[], now: Date = new Date()): Promise<BodyComposition> {
@@ -44,20 +101,13 @@ export async function loadBodyComposition(strength: ExerciseProgress[], now: Dat
 }
 
 /** Suggestions d'autres sports de la semaine (manques repérés sur les séances locales). */
-export async function loadSuggestions(now: Date = new Date()): Promise<WeeklySuggestions> {
-  const s = SETTINGS.suggestions;
+export async function loadSuggestions(now: Date = new Date(), shared?: SportInputs): Promise<WeeklySuggestions> {
   const today = dayKey(now);
-  const periods = await loadPeriods();
-  // Les fenêtres sautent les jours étiquetés : on lit depuis le plus ancien jour retenu.
-  const daysBack = (count: number) => {
-    const days = [...windowDays(today, count, periods)];
-    return days.length ? daysBetween(days[days.length - 1], today) + 1 : count;
-  };
-  const [sessions, samples, user] = await Promise.all([
-    loadExercises(now.getTime() - (daysBack(s.mobilityWindowDays) + 1) * DAY_MS),
-    loadExerciseHeartRate(now.getTime() - (daysBack(s.zone2WindowDays) + 1) * DAY_MS),
-    getUserSettings(),
-  ]);
+  const { periods, mobilitySinceMs, zone2SinceMs } = await suggestionWindows(now);
+  const from = Math.min(mobilitySinceMs, zone2SinceMs);
+  const base = shared && shared.sinceMs <= from ? shared : await loadSportInputs(from);
+  const { sessions, user } = inputsSince(base, mobilitySinceMs);
+  const { samples } = inputsSince(base, zone2SinceMs);
   return weeklySuggestions({
     sessions,
     samples,
@@ -69,15 +119,9 @@ export async function loadSuggestions(now: Date = new Date()): Promise<WeeklySug
 }
 
 /** Activité de la semaine en cours (lundi → dimanche). */
-export async function loadSportWeek(now: Date = new Date()): Promise<SportWeek> {
+export async function loadSportWeek(now: Date = new Date(), shared?: SportInputs): Promise<SportWeek> {
   const today = dayKey(now);
-  const [y, m, d] = startOfWeek(today).split('-').map(Number);
-  const since = new Date(y, m - 1, d).getTime();
-  const [sessions, samples, user] = await Promise.all([
-    loadExercises(since),
-    loadExerciseHeartRate(since),
-    getUserSettings(),
-  ]);
+  const { sessions, samples, user } = await readSince(weekStartMs(now), shared);
   const hrMax = effectiveHrMax(user, now)?.bpm ?? null;
   return {
     ...weekActivity(sessions, samples, hrMax, user.zone2TargetMinutes, today),

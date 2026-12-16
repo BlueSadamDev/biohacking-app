@@ -1,6 +1,6 @@
 import { meal, NUTRITION_ORIGIN } from './__fixtures__/meals';
 import { at } from './__fixtures__/nights';
-import { nutritionByDay, nutritionDayView, nutritionReminder, targetProgress } from './nutrition';
+import { countMeals, nutritionByDay, nutritionDayView, nutritionReminder, targetProgress } from './nutrition';
 
 describe('nutrition : totaux par jour', () => {
   it('additionne les repas du même jour', () => {
@@ -26,6 +26,25 @@ describe('nutrition : totaux par jour', () => {
     ]);
     expect(days.get('2026-01-10')?.proteinG).toBe(20);
     expect(days.get('2026-01-11')?.proteinG).toBe(10);
+  });
+
+  it('regroupe en un repas les aliments écrits à moins de 45 minutes d’écart', () => {
+    const days = nutritionByDay([
+      meal(at(2026, 1, 10, 8), { energyKcal: 200 }),
+      meal(at(2026, 1, 10, 8, 5), { energyKcal: 150 }),
+      meal(at(2026, 1, 10, 8, 40), { energyKcal: 100 }), // 35 min après le précédent : même repas
+      meal(at(2026, 1, 10, 13), { energyKcal: 600 }),
+      meal(at(2026, 1, 10, 13, 10), { energyKcal: 80 }),
+      meal(at(2026, 1, 10, 20), { energyKcal: 700 }),
+    ]);
+    expect(days.get('2026-01-10')).toMatchObject({ energyKcal: 1830, meals: 3 });
+  });
+
+  it('compte les repas quel que soit l’ordre des enregistrements, nouveau repas dès 45 minutes d’écart', () => {
+    const t = at(2026, 1, 10, 12);
+    expect(countMeals([t + 45 * 60_000, t], 45)).toBe(2);
+    expect(countMeals([t + 44 * 60_000, t], 45)).toBe(1);
+    expect(countMeals([], 45)).toBe(0);
   });
 
   it('un jour sans repas est absent (« aucune donnée », jamais 0)', () => {

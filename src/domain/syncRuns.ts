@@ -3,7 +3,8 @@
 // Les relevés servent à comparer la synchro « avant / après » les optimisations (Contrôle des données).
 
 /** Origine du lancement : ouverture de l'app (ou retour depuis Zepp), tâche de fond, ou bouton. */
-export type SyncOrigin = 'launch' | 'background' | 'button';
+/** Origine d'une synchro ; « diagnostic » : lecture lancée depuis Contrôle des données (décembre 2026). */
+export type SyncOrigin = 'launch' | 'background' | 'button' | 'diagnostic';
 
 /** Relevé d'un type de données pendant une synchro. */
 export type SyncTypeMetric = {

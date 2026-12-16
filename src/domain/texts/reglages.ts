@@ -108,7 +108,7 @@ export const SYNC_RUNS = {
   running: (since: string) => `Synchro en cours de mesure depuis le ${since}.`,
   /** Écran de diagnostic seulement : détail technique de l'échec d'enregistrement d'un relevé. */
   saveError: (detail: string) => `Dernier relevé non enregistré : ${detail}`,
-  origin: { launch: 'ouverture', background: 'tâche de fond', button: 'bouton' } as const,
+  origin: { launch: 'ouverture', background: 'tâche de fond', button: 'bouton', diagnostic: 'contrôle des données' } as const,
   heartRateNight: 'Fréquence cardiaque (dernière nuit)',
   seconds,
   line: (origin: string, totalMs: number, homeReadyMs: number | null) =>

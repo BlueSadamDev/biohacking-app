@@ -32,6 +32,7 @@ import {
   checkAccess,
   ESSENTIAL_SYNC_TYPES,
   OTHER_SYNC_TYPES,
+  runningSync,
   syncHealthConnect,
   type AccessState,
 } from '@/sources/healthConnect';
@@ -147,11 +148,19 @@ export async function syncNow(origin: SyncOrigin = 'button'): Promise<void> {
     if (access === 'ok' || access === 'partial') {
       if (origin === 'launch') {
         // Lot 5b : à l'ouverture, la dernière nuit d'abord (accueil à jour au plus vite), puis le reste.
-        await syncHealthConnect(Date.now(), { types: ESSENTIAL_SYNC_TYPES, heartRateScope: 'last-night' });
+        // Décembre 2026 : si une synchro tourne déjà (tâche de fond), l'accueil la suit dès que la nuit y
+        // est relue, sans attendre sa fin ; et pas de second passage si elle relit déjà tout.
+        const joined = runningSync();
+        if (joined) await joined.nightReady;
+        else await syncHealthConnect(Date.now(), { types: ESSENTIAL_SYNC_TYPES, heartRateScope: 'last-night' });
         await timed('home-reload', () => reloadFromDb());
         setState({ launched: true });
         recorder.markHomeReady();
-        await syncHealthConnect(Date.now(), { types: OTHER_SYNC_TYPES, heartRateScope: 'rest' });
+        if (joined) await joined.done.catch(() => undefined);
+        // Synchro rejointe complète : seule la FC est relue si elle venait de la tâche de fond (rattrapage
+        // de la FC des séances, fait seulement app ouverte).
+        const rest = !joined?.coversEverything ? OTHER_SYNC_TYPES : joined.interactive ? [] : (['HeartRate'] as const);
+        if (rest.length > 0) await syncHealthConnect(Date.now(), { types: rest, heartRateScope: 'rest' });
       } else {
         await syncHealthConnect();
       }

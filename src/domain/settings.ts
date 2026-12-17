@@ -21,6 +21,11 @@ export type WeeklyRule = {
   text: string;
   /** Action proposée par l'app si le conseil du modèle est refusé (vide pour « ce qui a marché »). */
   action: string;
+  /**
+   * Décembre 2026 : pourquoi ce point compte, écrit par l'app (sans chiffre), donné au modèle pour qu'il
+   * explique sans inventer (« Cela impacte ta récupération » ne disait rien).
+   */
+  why: string;
 };
 
 /**
@@ -761,7 +766,7 @@ export const SETTINGS = {
       weeklyMaxActions: 2,
       /** Bilan : essais du modèle avant le repli de l'app, et phrases gardées pour la synthèse. */
       weeklyMaxAttempts: 3,
-      /** Phrases de la synthèse : le modèle en écrit N−1 ou N, l'app en garde au plus N (décembre 2026 : 2 était trop court). */
+      /** Phrases de la synthèse, une par point (au plus N, décembre 2026 : 2 était trop court). */
       weeklySynthesisSentences: 4,
     },
     /**
@@ -795,26 +800,26 @@ export const SETTINGS = {
       // Ordre = priorité d'affichage (au plus `maxItems`) : d'abord ce sur quoi on agit directement
       // (charge, sommeil, protéines), puis leurs conséquences (HRV, récupération).
       rules: [
-        { section: 'load', field: 'status', op: 'in', value: ['rising', 'high'], kind: 'stuck', text: 'ta charge d’entraînement augmente', action: 'Remplace une séance intense par une séance légère ou de mobilité.' },
-        { section: 'load', field: 'status', op: 'eq', value: 'under', kind: 'stuck', text: 'ta charge d’entraînement baisse', action: 'Ajoute une séance modérée cette semaine.' },
-        { section: 'load', field: 'status', op: 'eq', value: 'balanced', kind: 'worked', text: 'ta charge d’entraînement suit ton rythme habituel', action: 'Garde le même volume d’entraînement la semaine prochaine.' },
-        { section: 'sleep', field: 'belowTarget', op: 'eq', value: true, kind: 'stuck', text: 'ton sommeil reste sous la durée visée', action: 'Couche-toi 30 minutes plus tôt les soirs de semaine.' },
-        { section: 'sleep', field: 'belowTarget', op: 'eq', value: false, kind: 'worked', text: 'ton sommeil atteint la durée visée', action: 'Garde tes horaires de coucher actuels.' },
+        { section: 'load', field: 'status', op: 'in', value: ['rising', 'high'], kind: 'stuck', text: 'ta charge d’entraînement augmente', action: 'Remplace une séance intense par une séance légère ou de mobilité.', why: 'une hausse rapide de la charge accumule de la fatigue plus vite que le corps ne récupère' },
+        { section: 'load', field: 'status', op: 'eq', value: 'under', kind: 'stuck', text: 'ta charge d’entraînement baisse', action: 'Ajoute une séance modérée cette semaine.', why: 'une charge plus basse que d’habitude laisse retomber la forme construite les semaines précédentes' },
+        { section: 'load', field: 'status', op: 'eq', value: 'balanced', kind: 'worked', text: 'ta charge d’entraînement suit ton rythme habituel', action: 'Garde le même volume d’entraînement la semaine prochaine.', why: 'une charge régulière permet de progresser sans accumuler de fatigue' },
+        { section: 'sleep', field: 'belowTarget', op: 'eq', value: true, kind: 'stuck', text: 'ton sommeil reste sous la durée visée', action: 'Couche-toi 30 minutes plus tôt les soirs de semaine.', why: 'c’est pendant le sommeil que le corps récupère des séances et consolide les progrès' },
+        { section: 'sleep', field: 'belowTarget', op: 'eq', value: false, kind: 'worked', text: 'ton sommeil atteint la durée visée', action: 'Garde tes horaires de coucher actuels.', why: 'un sommeil suffisant permet de récupérer des séances et de consolider les progrès' },
         // Seuil identique à l'alerte protéines (alerts.proteinMaxDaysBelow).
-        { section: 'nutrition', field: 'proteinDaysBelow7d', op: 'gt', value: 3, kind: 'stuck', text: 'tes protéines restent souvent sous ta cible', action: 'Ajoute une portion de protéines à un repas chaque jour.' },
-        { section: 'nutrition', field: 'proteinDaysBelow7d', op: 'lte', value: 3, kind: 'worked', text: 'tes protéines atteignent le plus souvent ta cible', action: 'Garde tes apports en protéines au même niveau.' },
-        { section: 'zone2', field: 'zone2Reached', op: 'eq', value: false, kind: 'stuck', text: 'l’endurance douce (zone 2) manque', action: 'Ajoute une sortie d’endurance douce en zone 2.' },
-        { section: 'zone2', field: 'zone2Reached', op: 'eq', value: true, kind: 'worked', text: 'ta cible d’endurance douce (zone 2) est atteinte', action: 'Garde ta séance d’endurance douce en zone 2.' },
-        { section: 'hrv', field: 'position', op: 'eq', value: 'below', kind: 'stuck', text: 'ta HRV est sous ta norme', action: 'Garde une journée légère ou de mobilité après chaque grosse séance.' },
-        { section: 'hrv', field: 'position', op: 'in', value: ['within', 'above'], kind: 'worked', text: 'ta HRV reste dans ta norme', action: 'Garde l’alternance entre séances intenses et journées plus légères.' },
-        { section: 'recovery', field: 'trend', op: 'eq', value: 'en baisse', kind: 'stuck', text: 'ta récupération baisse', action: 'Allège une séance cette semaine.' },
-        { section: 'recovery', field: 'trend', op: 'eq', value: 'en hausse', kind: 'worked', text: 'ta récupération progresse', action: 'Garde le même rythme de séances et de repos.' },
-        { section: 'strength', field: 'squatTrend', op: 'eq', value: 'rising', kind: 'worked', text: 'ton squat progresse', action: 'Continue ton programme de squat tel quel.' },
-        { section: 'strength', field: 'benchTrend', op: 'eq', value: 'rising', kind: 'worked', text: 'ton développé couché progresse', action: 'Continue ton programme de développé couché tel quel.' },
-        { section: 'strength', field: 'deadliftTrend', op: 'eq', value: 'rising', kind: 'worked', text: 'ton soulevé de terre progresse', action: 'Continue ton programme de soulevé de terre tel quel.' },
-        { section: 'strength', field: 'squatTrend', op: 'eq', value: 'stagnant', kind: 'stuck', text: 'ton squat stagne', action: 'Change de programme de squat (séries, répétitions ou variante).' },
-        { section: 'strength', field: 'benchTrend', op: 'eq', value: 'stagnant', kind: 'stuck', text: 'ton développé couché stagne', action: 'Change de programme de développé couché (séries, répétitions ou variante).' },
-        { section: 'strength', field: 'deadliftTrend', op: 'eq', value: 'stagnant', kind: 'stuck', text: 'ton soulevé de terre stagne', action: 'Change de programme de soulevé de terre (séries, répétitions ou variante).' },
+        { section: 'nutrition', field: 'proteinDaysBelow7d', op: 'gt', value: 3, kind: 'stuck', text: 'tes protéines restent souvent sous ta cible', action: 'Ajoute une portion de protéines à un repas chaque jour.', why: 'les protéines servent à réparer et à construire le muscle après les séances' },
+        { section: 'nutrition', field: 'proteinDaysBelow7d', op: 'lte', value: 3, kind: 'worked', text: 'tes protéines atteignent le plus souvent ta cible', action: 'Garde tes apports en protéines au même niveau.', why: 'des protéines suffisantes aident le muscle à se réparer et à se construire' },
+        { section: 'zone2', field: 'zone2Reached', op: 'eq', value: false, kind: 'stuck', text: 'l’endurance douce (zone 2) manque', action: 'Ajoute une sortie d’endurance douce en zone 2.', why: 'l’endurance douce développe le fond et aide à mieux récupérer entre les séances intenses' },
+        { section: 'zone2', field: 'zone2Reached', op: 'eq', value: true, kind: 'worked', text: 'ta cible d’endurance douce (zone 2) est atteinte', action: 'Garde ta séance d’endurance douce en zone 2.', why: 'l’endurance douce développe le fond et aide à récupérer entre les séances intenses' },
+        { section: 'hrv', field: 'position', op: 'eq', value: 'below', kind: 'stuck', text: 'ta HRV est sous ta norme', action: 'Garde une journée légère ou de mobilité après chaque grosse séance.', why: 'une HRV sous ta norme signale souvent une fatigue accumulée' },
+        { section: 'hrv', field: 'position', op: 'in', value: ['within', 'above'], kind: 'worked', text: 'ta HRV reste dans ta norme', action: 'Garde l’alternance entre séances intenses et journées plus légères.', why: 'une HRV dans ta norme montre que ton corps encaisse bien l’entraînement' },
+        { section: 'recovery', field: 'trend', op: 'eq', value: 'en baisse', kind: 'stuck', text: 'ta récupération baisse', action: 'Allège une séance cette semaine.', why: 'la fatigue s’accumule plus vite qu’elle ne se dissipe' },
+        { section: 'recovery', field: 'trend', op: 'eq', value: 'en hausse', kind: 'worked', text: 'ta récupération progresse', action: 'Garde le même rythme de séances et de repos.', why: 'ton corps récupère mieux de tes séances' },
+        { section: 'strength', field: 'squatTrend', op: 'eq', value: 'rising', kind: 'worked', text: 'ton squat progresse', action: 'Continue ton programme de squat tel quel.', why: 'ton programme actuel porte ses fruits' },
+        { section: 'strength', field: 'benchTrend', op: 'eq', value: 'rising', kind: 'worked', text: 'ton développé couché progresse', action: 'Continue ton programme de développé couché tel quel.', why: 'ton programme actuel porte ses fruits' },
+        { section: 'strength', field: 'deadliftTrend', op: 'eq', value: 'rising', kind: 'worked', text: 'ton soulevé de terre progresse', action: 'Continue ton programme de soulevé de terre tel quel.', why: 'ton programme actuel porte ses fruits' },
+        { section: 'strength', field: 'squatTrend', op: 'eq', value: 'stagnant', kind: 'stuck', text: 'ton squat stagne', action: 'Change de programme de squat (séries, répétitions ou variante).', why: 'le corps s’est habitué au programme actuel et ne reçoit plus de nouveau stimulus' },
+        { section: 'strength', field: 'benchTrend', op: 'eq', value: 'stagnant', kind: 'stuck', text: 'ton développé couché stagne', action: 'Change de programme de développé couché (séries, répétitions ou variante).', why: 'le corps s’est habitué au programme actuel et ne reçoit plus de nouveau stimulus' },
+        { section: 'strength', field: 'deadliftTrend', op: 'eq', value: 'stagnant', kind: 'stuck', text: 'ton soulevé de terre stagne', action: 'Change de programme de soulevé de terre (séries, répétitions ou variante).', why: 'le corps s’est habitué au programme actuel et ne reçoit plus de nouveau stimulus' },
       ] as readonly WeeklyRule[],
       /** Points affichés au plus dans « Ce qui a marché » et « Ce qui coince ». */
       maxItems: 3,
@@ -939,7 +944,16 @@ export const SETTINGS = {
       /**
        * Commentaires sur le résumé au lieu d'une réponse (« ce constat montre… », « le tableau semble… »).
        */
-      meta: ['\\btableau\\b', '\\bconstat\\b', '\\bdonnées\\b', 'résumé'] as readonly string[],
+      meta: [
+        '\\btableau\\b',
+        '\\bconstat\\b',
+        '\\bdonnées\\b',
+        'résumé',
+        // Décembre 2026 (banc d'essai LFM2.5) : bouts de consigne recopiés (« Elles visent ce qui coince »).
+        'impératif',
+        'visent ce qui coince',
+        '\\b(chaque|les) actions?\\b',
+      ] as readonly string[],
       /**
        * Notions que l'app ne mesure pas (« la qualité reste bonne »), sauf si le mot
        * figure déjà dans le résumé.
@@ -979,7 +993,9 @@ export const SETTINGS = {
       /** Noms qui contiennent un chiffre sans en être un (« zone 2 », « 1RM ») : acceptés dans le conseil. */
       numberNames: ['zone\\s*[1-5]', '\\b1\\s?rm\\b', 'n°\\s*\\d'] as readonly string[],
       /** Négation juste avant une expression (« pas assez de protéines ») : ne contredit pas le verdict. */
-      negation: "\\b(pas|plus|jamais|manque|manques|ne|n')\\b[^.!?]{0,20}$",
+      // Décembre 2026 : aussi un objectif (« Priorise un sommeil suffisant », « vise un sommeil suffisant »),
+      // qui ne dit pas que le verdict est atteint.
+      negation: "\\b(pas|plus|jamais|manque|manques|ne|n'|priorise|vise|viser|retrouve|retrouver|atteins|atteindre|assure|assurer|pour)\\b[^.!?]{0,20}$",
       /**
        * Verdicts du résumé à ne pas contredire : si la valeur `field` de la rubrique `section`
        * vaut l'une des valeurs `when`, aucune expression `forbidden` ne doit apparaître.
@@ -1024,6 +1040,17 @@ export const SETTINGS = {
           when: ['rising', 'high'],
           forbidden: [
             'charge (est |reste )?(normale|équilibrée|equilibree|faible|légère|legere)',
+            'charge[^.!?]{0,60}(positi|bonne nouvelle|encourageant)',
+          ],
+        },
+        {
+          // Décembre 2026 (banc d'essai Gemma 4 E2B) : « tu as maintenu une charge équilibrée » alors qu'elle baisse.
+          section: 'load',
+          field: 'status',
+          when: ['under'],
+          forbidden: [
+            'charge[^.!?]{0,40}(normale?|équilibrée|equilibree|stable|régulière|reguliere|maintenue|en hausse)',
+            '(maintenu|gardé|garde)[^.!?]{0,30}charge',
             'charge[^.!?]{0,60}(positi|bonne nouvelle|encourageant)',
           ],
         },

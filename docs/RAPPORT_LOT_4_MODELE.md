@@ -149,6 +149,13 @@ Le moteur déjà installé (llama.rn 0.12.9) prend en charge ces deux architectu
 - **Gemma 4 E2B** : français propre, format respecté à chaque essai, actions à l'impératif ; mais synthèse courte et générique, et deux bilans sur trois disaient la charge en hausse « positive » (refusés par le contrôle de l'app).
 - **Consignes revues** (synthèse de 3 ou 4 phrases : ce qui a marché, ce qui coince, pourquoi c'est important pour la récupération ou la progression ; verdicts jamais présentés comme positifs ; actions concrètes) : avec Gemma, 4 bilans sur 4 acceptés par le contrôle, sans phrase retirée, synthèse qui relie les points (« Ces éléments nuisent à ta récupération et freinent ta progression ») ; LFM2.5 : 1 bilan sur 3 accepté.
 
+**Premier essai sur le téléphone avec Gemma (17 décembre 2026)** : synthèse plus longue mais hachée, une réussite inventée (« Tu as fait une séance d'entraînement ») une semaine où rien n'avait marché, un point de « ce qui coince » oublié, et une explication creuse (« Cela impacte ta récupération »). Reproduit au banc d'essai sur une semaine fictive équivalente (charge en baisse, sommeil court, zone 2 manquante). Corrections :
+- une raison par point, écrite par l'app sans chiffre (`why` des règles `coach.weekly`, settings.ts), donnée au modèle ;
+- une phrase par point, avec sa raison dans la même phrase ; sans rien qui ait marché, consigne de n'inventer aucune réussite ;
+- contrôle : charge en baisse dite « équilibrée » ou « normale » refusée ; un objectif (« Priorise un sommeil suffisant ») n'est plus lu comme un verdict contredit ; bouts de consigne recopiés retirés (« Elles visent ce qui coince »).
+
+Résultat au banc d'essai : Gemma, 7 bilans sur 7 acceptés sur les deux semaines fictives, par exemple « Ta charge d'entraînement est en baisse, ce qui risque de faire retomber ta forme. Ton sommeil reste sous la durée visée, ce qui empêche ton corps de récupérer et de consolider tes progrès. L'endurance douce manque, ce qui nuit à ton fond et à ta récupération entre les séances intenses. » LFM2.5 : bilans acceptés après retrait des phrases fautives, mais toujours confus (consignes recopiées, contresens).
+
 **Résultat** : à compléter après l'essai sur le téléphone (mesures par modèle, choix retenu).
 
 ## Sources

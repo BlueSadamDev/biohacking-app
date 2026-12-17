@@ -10,7 +10,7 @@ import { SETTINGS, type Settings } from './settings';
 /** Ce qu'on demande au coach. */
 export type CoachTask =
   /** Bilan : `worked` / `stuck` = ce qui a marché et ce qui coince, décidés par l'app (étape C4). */
-  | { kind: 'weekly'; worked?: string[]; stuck?: string[]; sections?: string[] }
+  | { kind: 'weekly'; worked?: string[]; stuck?: string[]; sections?: string[]; reasons?: string[] }
   | { kind: 'why-alert'; title: string; theme: AlertTheme }
   | { kind: 'why-link'; sentence: string }
   /**
@@ -50,9 +50,14 @@ function request(task: CoachTask, settings: Settings): string {
       // libres au futur, sans numéro (bilan refusé) : format montré ligne par ligne, verbe à l'impératif.
       const format = Array.from({ length: n }, (_, i) => `${i + 1}. …`).join('\n');
       return [
-        // Décembre 2026 (banc d'essai avec Gemma 4 E2B et LFM2.5) : synthèse trop courte avec deux phrases ;
-        // demander pourquoi c'est important, en reliant les points, la rend plus utile sans la rendre fausse.
-        `Fais le bilan de ma semaine. Commence directement par une synthèse de ${sentences - 1} ou ${sentences} phrases bien rédigées, qui s'adressent à moi en me tutoyant, au présent ou au passé composé : d'abord ce qui a marché, puis ce qui coince, puis pourquoi c'est important pour ma récupération ou ma progression, en reliant ces points entre eux quand c'est possible. Respecte les verdicts : ce qui coince n'est jamais présenté comme positif. Chaque phrase apporte une idée nouvelle.`,
+        // Décembre 2026 (banc d'essai avec Gemma 4 E2B et LFM2.5) : avec deux phrases, synthèse trop courte et
+        // creuse (« Cela impacte ta récupération ») ; sans rien qui ait marché, « d'abord ce qui a marché » faisait
+        // inventer une réussite. Une phrase par point, avec sa raison écrite par l'app, dans la même phrase.
+        `Fais le bilan de ma semaine. Commence directement par une synthèse d'au plus ${sentences} phrases bien rédigées, qui s'adressent à moi en me tutoyant, au présent ou au passé composé : une phrase par point, qui dit le point et, dans la même phrase, pourquoi il compte, en t'appuyant seulement sur les raisons données plus haut. ${
+          task.worked?.length
+            ? "Commence par ce qui a marché, puis chaque point de ce qui coince."
+            : "Rien n'a été jugé réussi cette semaine : n'invente aucune réussite et parle de chaque point de ce qui coince."
+        } Respecte les verdicts : ce qui coince n'est jamais présenté comme positif.`,
         `Puis écris exactement ${n} actions pour la semaine prochaine, une par ligne, numérotées comme ceci :\n${format}\n${target}`,
         "Chaque action est concrète : elle dit quoi faire et à quel moment de la semaine. Elle commence par un verbe à l'impératif, jamais au futur. N'écris aucun chiffre, même pour une durée ou une quantité : écris par exemple « Couche-toi un peu plus tôt », pas « Couche-toi 30 minutes plus tôt ».",
       ].join(' ');
@@ -124,6 +129,7 @@ export function buildUserMessage(context: CoachContext, task: CoachTask, setting
   if (task.kind === 'weekly' && (task.worked || task.stuck)) {
     parts.push(`Ce qui a marché (décidé par l'app) : ${task.worked?.length ? task.worked.join(' ; ') : 'rien de particulier'}.`);
     parts.push(`Ce qui coince (décidé par l'app) : ${task.stuck?.length ? task.stuck.join(' ; ') : 'rien de particulier'}.`);
+    if (task.reasons?.length) parts.push(`Pourquoi c'est important (écrit par l'app) : ${task.reasons.join(' ; ')}.`);
   }
   if (context.calibrating) parts.push("Calibration en cours : les comparaisons à la norme ne sont pas encore fiables.");
   parts.push('', `Demande : ${request(task, settings)}`);

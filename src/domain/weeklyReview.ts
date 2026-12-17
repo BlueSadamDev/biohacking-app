@@ -15,7 +15,7 @@ import { countOf, joinList } from './texts/common';
 import { plainText } from './texts/markup';
 import { loadComparison } from './texts/today';
 
-export type WeeklyItem = { section: string; text: string; action: string };
+export type WeeklyItem = { section: string; text: string; action: string; why: string };
 
 export type WeeklyReview = {
   /** Lundi et dimanche de la semaine couverte. */
@@ -80,7 +80,7 @@ export function weekStatus(context: CoachContext, settings: Settings = SETTINGS)
     if (seen.has(key)) continue;
     if (!matches(rule, context.sections.find((s) => s.key === rule.section))) continue;
     seen.add(key);
-    const item = { section: rule.section, text: rule.text, action: rule.action };
+    const item = { section: rule.section, text: rule.text, action: rule.action, why: rule.why };
     (rule.kind === 'worked' ? worked : stuck).push(item);
   }
   return { worked: worked.slice(0, w.maxItems), stuck: stuck.slice(0, w.maxItems) };
@@ -198,6 +198,8 @@ export async function runWeeklyReview(
     worked: worked.map((w) => w.text),
     stuck: stuck.map((s) => s.text),
     sections: [...new Set([...stuck, ...worked].map((i) => i.section))],
+    // Une raison par point (sans doublon : les trois exercices qui progressent partagent la même).
+    reasons: [...new Set([...worked, ...stuck].map((i) => i.why))],
   };
   const outcome = await runCoach(model, context, task, onText, settings);
   // Réponse acceptée, ou (repli) dernier essai refusé seulement pour ses actions : sa synthèse est gardée.

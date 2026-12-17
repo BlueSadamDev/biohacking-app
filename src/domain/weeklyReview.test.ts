@@ -115,10 +115,10 @@ describe('bilan de la semaine', () => {
 
   it('complète avec une action pour garder ce qui a marché, et garde les sigles', () => {
     const worked = [
-      { section: 'hrv', text: 'HRV dans ta norme toute la semaine', action: 'Garde l’alternance.' },
-      { section: 'load', text: 'ta charge d’entraînement suit ton rythme habituel', action: 'Garde le même volume.' },
+      { section: 'hrv', text: 'HRV dans ta norme toute la semaine', action: 'Garde l’alternance.', why: '' },
+      { section: 'load', text: 'ta charge d’entraînement suit ton rythme habituel', action: 'Garde le même volume.', why: '' },
     ];
-    const stuck = [{ section: 'sleep', text: 'ton sommeil reste sous la durée visée', action: 'Couche-toi plus tôt.' }];
+    const stuck = [{ section: 'sleep', text: 'ton sommeil reste sous la durée visée', action: 'Couche-toi plus tôt.', why: '' }];
     expect(fallbackWeekly(worked, stuck)).toEqual({
       synthesis:
         'HRV dans ta norme toute la semaine et ta charge d’entraînement suit ton rythme habituel. En revanche, ton sommeil reste sous la durée visée.',
@@ -142,7 +142,11 @@ describe('bilan de la semaine', () => {
     expect(model.calls[0]).toContain("Ce qui coince (décidé par l'app) : ta charge d’entraînement augmente ; ton sommeil reste sous la durée visée");
     expect(model.calls[0]).toContain('Elles visent ce qui coince.');
     expect(model.calls[0]).not.toContain('Ta semaine…');
-    expect(model.calls[0]).toContain('synthèse de 3 ou 4 phrases');
+    expect(model.calls[0]).toContain('une phrase par point, qui dit le point et, dans la même phrase, pourquoi il compte');
+    expect(model.calls[0]).toContain(
+      "Pourquoi c'est important (écrit par l'app) : ton programme actuel porte ses fruits ; une hausse rapide de la charge",
+    );
+    expect(model.calls[0]).toContain('Commence par ce qui a marché');
     expect(model.calls[0]).toContain("ce qui coince n'est jamais présenté comme positif");
   });
 
@@ -193,6 +197,23 @@ describe('bilan de la semaine', () => {
     expect(review.source).toBe('app');
   });
 
+  it('sans rien qui ait marché, demande de n’inventer aucune réussite (capture de décembre 2026)', async () => {
+    const base = coachInputs();
+    const ctx2 = buildCoachContext(
+      coachInputs({
+        load: { ...base.load!, ratio: 0.6, status: 'under', sessions7d: 1 } as typeof base.load,
+        nutrition: { ...base.nutrition!, proteinDaysBelow: 1, proteinDaysKnown: 2 },
+        week: { ...base.week!, sessions: 1, zone2Minutes: 0, zone2Reached: false },
+        strength: base.strength!.map((s) => ({ ...s, trend: 'steady' as const })),
+      }),
+    );
+    expect(weekStatus(ctx2).worked).toEqual([]);
+    const model = fakeModel(['']);
+    await runWeeklyReview(model, ctx2, weekToReview('2026-11-08'));
+    expect(model.calls[0]).toContain("Rien n'a été jugé réussi cette semaine : n'invente aucune réussite");
+    expect(model.calls[0]).not.toContain('Commence par ce qui a marché');
+  });
+
   it('accepte des actions écrites avec un tiret ou « Action : »', async () => {
     const model = fakeModel(['Ta charge d’entraînement augmente et ton sommeil reste court.\n- Allège ta prochaine séance.\nAction : couche-toi plus tôt.']);
     const { review } = await runWeeklyReview(model, ctx, weekToReview('2026-11-08'));
@@ -203,8 +224,8 @@ describe('bilan de la semaine', () => {
 
 describe('itemsNotInSynthesis', () => {
   it('bilan écrit par l’app : les points déjà dits par la synthèse ne sont pas répétés', () => {
-    const worked = [{ section: 'nutrition', text: 'tes protéines atteignent le plus souvent ta cible', action: '' }];
-    const stuck = [{ section: 'sleep', text: 'ton sommeil reste sous la durée visée', action: 'Couche-toi plus tôt.' }];
+    const worked = [{ section: 'nutrition', text: 'tes protéines atteignent le plus souvent ta cible', action: '', why: '' }];
+    const stuck = [{ section: 'sleep', text: 'ton sommeil reste sous la durée visée', action: 'Couche-toi plus tôt.', why: '' }];
     const { synthesis } = fallbackWeekly(worked, stuck);
     expect(itemsNotInSynthesis(['tes protéines atteignent le plus souvent ta cible'], synthesis)).toEqual([]);
     expect(itemsNotInSynthesis(['ton sommeil reste sous la durée visée'], synthesis)).toEqual([]);

@@ -44,6 +44,17 @@ describe('contrôle du conseil du coach', () => {
     expect(kinds('Ta charge d’entraînement augmente, ce qui est positif, mais ton sommeil reste insuffisant.')).toContain('contradiction');
   });
 
+  it('banc d’essai de décembre 2026 : objectif accepté, charge en baisse dite équilibrée refusée, consigne recopiée retirée', () => {
+    // « Priorise un sommeil suffisant » est un objectif, pas un verdict contredit.
+    expect(checkAnswer('Ton sommeil reste court.\nAction : priorise un sommeil suffisant chaque nuit.', ctx).ok).toBe(true);
+    const base = coachInputs();
+    const under = buildCoachContext(coachInputs({ load: { ...base.load!, ratio: 0.6, status: 'under' } as typeof base.load }));
+    expect(checkAnswer('Tu as réussi à maintenir une charge d’entraînement équilibrée.', under).problems.map((p) => p.kind)).toContain('contradiction');
+    expect(checkAnswer('Ta charge d’entraînement a baissé, c’est normal.', under).problems.map((p) => p.kind)).toContain('contradiction');
+    const leak = checkAnswer('Ton sommeil reste court. Elles visent ce qui coince.\nAction : couche-toi plus tôt.', ctx);
+    expect(leak.removed.map((r) => r.problem.kind)).toEqual(['meta']);
+  });
+
   it('refuse un verdict contredit', () => {
     expect(kinds('Tu as une bonne base nutritionnelle, continue.')).toContain('contradiction');
     expect(kinds('Tu es proche de ta cible en protéines.')).toContain('contradiction');

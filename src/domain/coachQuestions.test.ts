@@ -1,7 +1,7 @@
 import { COACH_EFFORT_TARGET, COACH_EXPERIMENTS, coachInputs } from './__fixtures__/coach';
 import { buildCoachContext } from './coachContext';
-import { appAnswer, focusSections } from './coachPrompt';
-import { exchangesByDay, normalizeQuestion, suggestedQuestions, visibleExchanges, type CoachExchange } from './coachQuestions';
+import { appAnswer, buildUserMessage, focusSections, isOpenQuestion } from './coachPrompt';
+import { exchangesByDay, normalizeQuestion, questionTask, suggestedQuestions, visibleExchanges, type CoachExchange } from './coachQuestions';
 import { SETTINGS } from './settings';
 
 describe('questions libres du coach', () => {
@@ -115,5 +115,53 @@ describe('questions libres du coach', () => {
       ['2026-12-02', ['b']],
       ['2026-12-01', ['a', 'c']],
     ]);
+  });
+});
+
+describe('questions : verdicts, questions ouvertes et relances (décembre 2026)', () => {
+  // Semaine fictive : charge en baisse, sommeil court, zone 2 manquante, rien qui ait marché.
+  const base = coachInputs();
+  const under = buildCoachContext(
+    coachInputs({
+      load: { ...base.load!, ratio: 0.6, status: 'under', sessions7d: 1 } as typeof base.load,
+      nutrition: { ...base.nutrition!, proteinDaysBelow: 1, proteinDaysKnown: 2 },
+      week: { ...base.week!, sessions: 1, zone2Minutes: 0, zone2Reached: false },
+      strength: base.strength!.map((x) => ({ ...x, trend: 'steady' as const })),
+    }),
+  );
+  const loadQuestion = 'Ma charge d’entraînement est-elle trop élevée ?';
+
+  it('reconnaît les questions ouvertes, même tapées avec une apostrophe droite', () => {
+    expect(isOpenQuestion('Comment alléger ma semaine ?')).toBe(true);
+    expect(isOpenQuestion("Qu'est-ce qui fait baisser ma HRV ?")).toBe(true);
+    expect(isOpenQuestion('D’où vient ma cible d’effort ?')).toBe(true);
+    expect(isOpenQuestion(loadQuestion)).toBe(false);
+    expect(isOpenQuestion('Est-ce que je récupère bien ?')).toBe(false);
+  });
+
+  it('donne au modèle les verdicts et les raisons des rubriques de la question', () => {
+    const task = questionTask(under, loadQuestion);
+    expect(task.stuck).toContain('ta charge d’entraînement baisse');
+    expect(task.worked).toEqual([]);
+    const msg = buildUserMessage(under, task);
+    expect(msg).toContain("Ce qui coince (décidé par l'app) : ta charge d’entraînement baisse");
+    expect(msg).toContain("Pourquoi c'est important (écrit par l'app) : une charge plus basse que d’habitude");
+    expect(msg).toContain('réponse directe (oui, non ou en partie)');
+    expect(msg).toContain('Ce qui coince n’est jamais présenté comme positif.');
+  });
+
+  it('question ouverte : pas de oui ni de non demandé', () => {
+    const msg = buildUserMessage(under, questionTask(under, 'Comment améliorer mon sommeil ?'));
+    expect(msg).toContain('sans commencer par oui ni non');
+    expect(msg).not.toContain('(oui, non ou en partie)');
+  });
+
+  it('propose les questions et relances qui suivent le verdict de la charge', () => {
+    expect(suggestedQuestions(under)[0]).toBe('Comment reprendre l’entraînement progressivement ?');
+    const asked: CoachExchange[] = [{ id: '1', createdMs: 1, question: loadQuestion, answer: 'x', facts: [], kind: 'answer' }];
+    expect(suggestedQuestions(under, asked)[0]).toBe('Comment garder ma forme quand je m’entraîne moins ?');
+    expect(suggestedQuestions(under, asked)).not.toContain('Comment alléger ma semaine sans perdre en forme ?');
+    // Charge en hausse : la relance « alléger » reste proposée.
+    expect(suggestedQuestions(buildCoachContext(coachInputs()), asked)[0]).toBe('Comment alléger ma semaine sans perdre en forme ?');
   });
 });

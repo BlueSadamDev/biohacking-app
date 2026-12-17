@@ -55,6 +55,18 @@ describe('contrôle du conseil du coach', () => {
     expect(leak.removed.map((r) => r.problem.kind)).toEqual(['meta']);
   });
 
+  it('questions (décembre 2026) : « Oui. » retiré d’une question ouverte, action obligatoire, action sur la même ligne gardée', () => {
+    const open = { kind: 'question' as const, text: 'Comment alléger ma semaine ?' };
+    const r = checkAnswer('Oui. Allège ta séance la plus intense.\nAction : remplace une séance intense par de la mobilité.', ctx, open);
+    expect(r.ok).toBe(true);
+    expect(r.text.startsWith('Allège')).toBe(true);
+    expect(kinds('Ta charge d’entraînement augmente vite.', open)).toContain('no-action');
+    const closed = { kind: 'question' as const, text: 'Ma charge d’entraînement est-elle trop élevée ?' };
+    const inline = checkAnswer('Oui, ta charge d’entraînement augmente vite. Action : allège ta charge d’entraînement demain.', ctx, closed);
+    expect(inline.ok).toBe(true);
+    expect(inline.text).toContain('Action : allège');
+  });
+
   it('refuse un verdict contredit', () => {
     expect(kinds('Tu as une bonne base nutritionnelle, continue.')).toContain('contradiction');
     expect(kinds('Tu es proche de ta cible en protéines.')).toContain('contradiction');

@@ -156,6 +156,8 @@ Le moteur déjà installé (llama.rn 0.12.9) prend en charge ces deux architectu
 
 Résultat au banc d'essai : Gemma, 7 bilans sur 7 acceptés sur les deux semaines fictives, par exemple « Ta charge d'entraînement est en baisse, ce qui risque de faire retomber ta forme. Ton sommeil reste sous la durée visée, ce qui empêche ton corps de récupérer et de consolider tes progrès. L'endurance douce manque, ce qui nuit à ton fond et à ta récupération entre les séances intenses. » LFM2.5 : bilans acceptés après retrait des phrases fautives, mais toujours confus (consignes recopiées, contresens).
 
+**Réponses aux questions (17 décembre 2026)** : sur le téléphone, Gemma répondait « Oui. » à des questions en « Comment… », sans action, et présentait une baisse de charge comme une bonne nouvelle. Corrections : le modèle reçoit maintenant les verdicts de l'app (ce qui marche, ce qui coince) et leurs raisons pour les rubriques de la question ; une question ouverte (« Comment… », « Pourquoi… ») est demandée sans oui ni non, et un « Oui. » de tête y est retiré ; une réponse sans ligne « Action : » est refusée ; les relances proposées suivent le verdict (charge en baisse : « Comment reprendre l'entraînement progressivement ? »). Au banc d'essai, sur la semaine fictive à charge en baisse, Gemma répond par exemple « Cela laisse retomber la forme construite les semaines précédentes. Action : Augmente ta charge d'entraînement. »
+
 **Résultat** : à compléter après l'essai sur le téléphone (mesures par modèle, choix retenu).
 
 ## Sources

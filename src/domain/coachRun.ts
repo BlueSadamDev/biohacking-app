@@ -69,15 +69,17 @@ export async function runCoach(
     const res = await model.generate(COACH_SYSTEM_PROMPT, user, g.maxTokens, onText);
     const check = checkAnswer(res.text, context, task, settings);
     if (res.stopped) {
+      // Début de réponse arrêté avant sa ligne « Action » : gardé s'il n'a pas d'autre défaut.
+      const partialOk = check.ok || check.problems.every((p) => p.kind === 'no-action');
       // Arrêt demandé : on garde le début de réponse seulement s'il passe le contrôle.
       return {
         kind: 'stopped',
-        text: check.ok ? check.text : '',
+        text: partialOk ? check.text : '',
         facts,
         attempts: attempt,
-        rejections: check.ok ? rejections : [...rejections, check.problems],
-        rejectedTexts: check.ok ? rejectedTexts : [...rejectedTexts, sanitize(res.text)],
-        removed: check.ok ? check.removed : [],
+        rejections: partialOk ? rejections : [...rejections, check.problems],
+        rejectedTexts: partialOk ? rejectedTexts : [...rejectedTexts, sanitize(res.text)],
+        removed: partialOk ? check.removed : [],
       };
     }
     if (check.ok) {

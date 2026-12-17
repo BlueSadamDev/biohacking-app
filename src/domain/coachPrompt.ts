@@ -19,7 +19,14 @@ export type CoachTask =
    * Lot 5e : `experiment` = résultat d'une expérience tirée au sort (rappel adapté : pas une preuve).
    */
   | { kind: 'why-insight'; facts: string[]; research: string; experiment?: boolean }
-  | { kind: 'question'; text: string };
+  | {
+      kind: 'question';
+      text: string;
+      /** Décembre 2026 : verdicts de l'app sur les rubriques de la question, et leurs raisons (comme le bilan). */
+      worked?: string[];
+      stuck?: string[];
+      reasons?: string[];
+    };
 
 export const COACH_SYSTEM_PROMPT = [
   "Tu es le coach de l'application Aube. Tu réponds en français, en tutoyant, avec des phrases courtes.",
@@ -72,13 +79,28 @@ function request(task: CoachTask, settings: Settings): string {
       }
       return "Explique simplement ce résultat de mes données, en 2 phrases au plus, en t'appuyant seulement sur ce que dit la recherche, sans inventer d'autre explication, et en rappelant qu'un lien n'est pas une preuve de cause, puis une ligne « Action : … ».";
     case 'question':
+      // Décembre 2026 : « Oui. » répondait à « Comment… ? », une baisse de charge était dite bénéfique, et
+      // l'action manquait ou parlait d'autre chose.
       return [
         `« ${task.text.trim()} »`,
         'Réponds uniquement sur le sujet de cette question, sans titre ni numéro, en trois lignes :',
-        'd’abord une réponse directe (oui, non ou en partie) qui respecte les verdicts donnés plus haut ;',
-        'ensuite pourquoi c’est important pour la forme ou la progression ; enfin une ligne « Action : … » qui commence par un verbe à l’impératif.',
+        isOpenQuestion(task.text, settings)
+          ? 'd’abord une réponse directe à la question, sans commencer par oui ni non, qui respecte les verdicts donnés plus haut ;'
+          : 'd’abord une réponse directe (oui, non ou en partie) qui respecte les verdicts donnés plus haut ;',
+        'ensuite pourquoi c’est important, en t’appuyant sur les raisons données plus haut s’il y en a ;',
+        'enfin une ligne « Action : … » qui répond à la question et commence par un verbe à l’impératif.',
+        'Ce qui coince n’est jamais présenté comme positif.',
       ].join(' ');
   }
+}
+
+/** Question ouverte (« Comment… ? », « Pourquoi… ? ») : sa réponse ne commence pas par oui ou non. */
+export function isOpenQuestion(text: string, settings: Settings = SETTINGS): boolean {
+  // Apostrophe droite tapée au clavier ramenée à l'apostrophe typographique des réglages.
+  const clean = text.trim().toLowerCase().replace(/'/g, '’');
+  const first = clean.split(/[\s’-]+/)[0] ?? '';
+  const words = settings.coach.questions.openWords;
+  return words.includes(first) || words.some((w) => w.includes('’') && clean.startsWith(w));
 }
 
 /** Rubriques mises en avant pour une tâche (vide = aucune rubrique particulière). */
@@ -126,7 +148,8 @@ export function buildUserMessage(context: CoachContext, task: CoachTask, setting
     task.kind === 'why-insight' ? task.facts.map((l) => `- ${l}`).join('\n') : lines([...extra, ...factsFor(context, task, settings)]),
   ];
   if (task.kind === 'why-insight') parts.push(`Ce que dit la recherche : ${task.research}`);
-  if (task.kind === 'weekly' && (task.worked || task.stuck)) {
+  const verdicts = (task.kind === 'weekly' && (task.worked || task.stuck)) || (task.kind === 'question' && (task.worked?.length || task.stuck?.length));
+  if ((task.kind === 'weekly' || task.kind === 'question') && verdicts) {
     parts.push(`Ce qui a marché (décidé par l'app) : ${task.worked?.length ? task.worked.join(' ; ') : 'rien de particulier'}.`);
     parts.push(`Ce qui coince (décidé par l'app) : ${task.stuck?.length ? task.stuck.join(' ; ') : 'rien de particulier'}.`);
     if (task.reasons?.length) parts.push(`Pourquoi c'est important (écrit par l'app) : ${task.reasons.join(' ; ')}.`);

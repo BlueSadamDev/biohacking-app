@@ -5,7 +5,7 @@
 import { saveExchange } from '@/db/coachMessages';
 import { recordCoachRun } from '@/db/coachRuns';
 import { describeProblem } from '@/domain/coachGuard';
-import type { CoachExchange } from '@/domain/coachQuestions';
+import { questionTask, type CoachExchange } from '@/domain/coachQuestions';
 import { coachRunResult } from '@/domain/coachRuns';
 import { appAnswer } from '@/domain/coachPrompt';
 import { runCoach, type CoachOutcome } from '@/domain/coachRun';
@@ -35,8 +35,8 @@ export class ChatSession {
     try {
       // Attente vue par l'utilisateur, chargement du modèle compris (première question).
       const startedMs = Date.now();
-      const task = { kind: 'question' as const, text: question };
       const context = await loadCoachContext(now);
+      const task = questionTask(context, question);
       // Réponse écrite par l'app (hors sujet, chiffre manquant) : inutile de charger le modèle.
       const direct = appAnswer(context, task);
       let out: Pick<CoachOutcome, 'kind' | 'text' | 'facts' | 'rejections' | 'rejectedTexts' | 'removed'>;

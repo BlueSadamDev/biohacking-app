@@ -11,7 +11,7 @@
 
 import type { CoachContext } from './coachContext';
 import { unknownNumbers } from './coachNumbers';
-import { focusSections, type CoachTask } from './coachPrompt';
+import { focusSections, isOpenQuestion, type CoachTask } from './coachPrompt';
 import { SETTINGS, type GuardPolicy, type Settings } from './settings';
 
 export type GuardProblem =
@@ -21,6 +21,7 @@ export type GuardProblem =
   | { kind: 'diagnosis'; text: string }
   | { kind: 'referral'; text: string }
   | { kind: 'action-count'; count: number; max: number }
+  | { kind: 'no-action' }
   | { kind: 'formal'; text: string }
   | { kind: 'first-person'; text: string }
   | { kind: 'off-topic' }
@@ -113,7 +114,7 @@ function firstMatch(text: string, patterns: readonly string[]): string | null {
 }
 
 function policyOf(p: GuardProblem, settings: Settings): GuardPolicy {
-  if (p.kind === 'empty' || p.kind === 'action-count') return 'reject';
+  if (p.kind === 'empty' || p.kind === 'action-count' || p.kind === 'no-action') return 'reject';
   return settings.coach.guard.policy[p.kind];
 }
 
@@ -196,7 +197,12 @@ export function checkAnswer(
   task: CoachTask | null = null,
   settings: Settings = SETTINGS,
 ): GuardResult {
-  const original = sanitize(answer);
+  // Question ouverte (« Comment… ? ») : un « Oui. » ou « Non. » en tête ne veut rien dire, il est retiré.
+  const raw = sanitize(answer);
+  const original =
+    task?.kind === 'question' && isOpenQuestion(task.text, settings)
+      ? raw.replace(/^(oui|non|en partie)\s*[.,!:]\s*(\S)/i, (_m, _w, c: string) => c.toUpperCase())
+      : raw;
   const removed: GuardRemoval[] = [];
   const rejected: GuardProblem[] = [];
 
@@ -205,9 +211,11 @@ export function checkAnswer(
   const keptWords: { prose: Set<string>[]; action: Set<string>[] } = { prose: [], action: [] };
   const repairedLines = original.split('\n').map((line) => {
     const marker = MARKER.exec(line)?.[0] ?? '';
-    const part = marker || ACTION.test(line) ? keptWords.action : keptWords.prose;
+    const linePart = marker || ACTION.test(line) ? keptWords.action : keptWords.prose;
     const sentences = line.slice(marker.length).match(/[^.!?]+[.!?]*/g) ?? [];
     const kept = sentences.filter((s) => {
+      // « Action : … » écrit à la suite de l'explication, sur la même ligne : comparé aux actions seulement.
+      const part = /^\s*action\s*:/i.test(s) ? keptWords.action : linePart;
       const words = stems(s, settings);
       const problems = sentenceProblems(s, context, task, settings);
       if (repeats(words, part, settings)) problems.push({ kind: 'repeat', text: s.trim() });
@@ -256,6 +264,11 @@ export function checkAnswer(
     if (related.length && !related.some((f) => new RegExp(f.pattern).test(lower))) rejected.push({ kind: 'off-topic' });
   }
 
+  // 3 bis. Question : la réponse se termine par une action (décembre 2026 : réponses sans ligne « Action »).
+  if (task?.kind === 'question' && text.length > 0 && !lines.some((l) => ACTION.test(l) || /\baction\s*:/i.test(l))) {
+    rejected.push({ kind: 'no-action' });
+  }
+
   // 4. Une réparation ne doit pas vider la réponse : explication et action perdues = refus,
   //    avec les raisons des phrases retirées (pour la consigne du nouvel essai).
   const isAction = (l: string) => ACTION.test(l) || NUMBERED.test(l) || (task?.kind === 'weekly' && WEEKLY_ACTION.test(l));
@@ -289,6 +302,8 @@ export function describeProblem(p: GuardProblem): string {
       return `renvoi vers un professionnel sans alerte qui persiste (« ${p.text} »)`;
     case 'action-count':
       return `${p.count} actions au lieu de ${p.max}`;
+    case 'no-action':
+      return 'pas de ligne « Action : … » qui répond à la question';
     case 'formal':
       return `vouvoiement (« ${p.text} ») : tutoie l'utilisateur`;
     case 'first-person':

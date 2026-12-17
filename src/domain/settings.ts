@@ -26,6 +26,13 @@ export type WeeklyRule = {
    * explique sans inventer (« Cela impacte ta récupération » ne disait rien).
    */
   why: string;
+  /**
+   * Décembre 2026 : question suggérée pour ce point (sinon celle de la rubrique, `coach.questions.bySection`)
+   * et relance après une question sur ce sujet ; « Comment alléger ma semaine » était proposé quand la
+   * charge baissait.
+   */
+  question?: string;
+  followUp?: string;
 };
 
 /**
@@ -800,8 +807,8 @@ export const SETTINGS = {
       // Ordre = priorité d'affichage (au plus `maxItems`) : d'abord ce sur quoi on agit directement
       // (charge, sommeil, protéines), puis leurs conséquences (HRV, récupération).
       rules: [
-        { section: 'load', field: 'status', op: 'in', value: ['rising', 'high'], kind: 'stuck', text: 'ta charge d’entraînement augmente', action: 'Remplace une séance intense par une séance légère ou de mobilité.', why: 'une hausse rapide de la charge accumule de la fatigue plus vite que le corps ne récupère' },
-        { section: 'load', field: 'status', op: 'eq', value: 'under', kind: 'stuck', text: 'ta charge d’entraînement baisse', action: 'Ajoute une séance modérée cette semaine.', why: 'une charge plus basse que d’habitude laisse retomber la forme construite les semaines précédentes' },
+        { section: 'load', field: 'status', op: 'in', value: ['rising', 'high'], kind: 'stuck', text: 'ta charge d’entraînement augmente', action: 'Remplace une séance intense par une séance légère ou de mobilité.', why: 'une hausse rapide de la charge accumule de la fatigue plus vite que le corps ne récupère', question: 'Ma charge d’entraînement est-elle trop élevée ?', followUp: 'Comment alléger ma semaine sans perdre en forme ?' },
+        { section: 'load', field: 'status', op: 'eq', value: 'under', kind: 'stuck', text: 'ta charge d’entraînement baisse', action: 'Ajoute une séance modérée cette semaine.', why: 'une charge plus basse que d’habitude laisse retomber la forme construite les semaines précédentes', question: 'Comment reprendre l’entraînement progressivement ?', followUp: 'Comment garder ma forme quand je m’entraîne moins ?' },
         { section: 'load', field: 'status', op: 'eq', value: 'balanced', kind: 'worked', text: 'ta charge d’entraînement suit ton rythme habituel', action: 'Garde le même volume d’entraînement la semaine prochaine.', why: 'une charge régulière permet de progresser sans accumuler de fatigue' },
         { section: 'sleep', field: 'belowTarget', op: 'eq', value: true, kind: 'stuck', text: 'ton sommeil reste sous la durée visée', action: 'Couche-toi 30 minutes plus tôt les soirs de semaine.', why: 'c’est pendant le sommeil que le corps récupère des séances et consolide les progrès' },
         { section: 'sleep', field: 'belowTarget', op: 'eq', value: false, kind: 'worked', text: 'ton sommeil atteint la durée visée', action: 'Garde tes horaires de coucher actuels.', why: 'un sommeil suffisant permet de récupérer des séances et de consolider les progrès' },
@@ -835,6 +842,11 @@ export const SETTINGS = {
       /** Lot 5b : sans échange aujourd'hui, les N derniers sont affichés (les autres : « Conversations précédentes »). */
       fallbackShown: 5,
       maxSuggestions: 3,
+      /**
+       * Décembre 2026 : question ouverte (« Comment… ? ») si elle commence par l'un de ces mots ; la réponse
+       * directe n'est alors pas « oui », « non » ou « en partie » (« Oui. » répondait à « Comment alléger… ? »).
+       */
+      openWords: ['comment', 'pourquoi', 'que', 'qu', 'quoi', 'quel', 'quelle', 'quels', 'quelles', 'quand', 'où', 'combien', 'd’où'] as readonly string[],
       bySection: {
         load: 'Ma charge d’entraînement est-elle trop élevée ?',
         sleep: 'Comment améliorer mon sommeil ?',
@@ -898,7 +910,8 @@ export const SETTINGS = {
         recovery: ['Comment mieux récupérer entre deux séances ?', 'Ma charge d’entraînement pèse-t-elle sur ma récupération ?'],
         hrv: ['Qu’est-ce qui fait baisser ma HRV ?', 'Comment faire remonter ma HRV ?'],
         restingHr: ['Que veut dire ma FC au repos cette semaine ?'],
-        load: ['Comment alléger ma semaine sans perdre en forme ?', 'Ma récupération suit-elle ma charge d’entraînement ?'],
+        // La relance qui dépend du verdict (alléger, reprendre) vient de la règle du bilan (`followUp`).
+        load: ['Ma récupération suit-elle ma charge d’entraînement ?'],
         zone2: ['Quelles activités comptent en zone 2 ?', 'Pourquoi la zone 2 est-elle utile pour moi ?'],
         nutrition: ['Comment répartir mes protéines dans la journée ?', 'Mes protéines suffisent-elles pour progresser en force ?'],
         strength: ['Comment relancer un exercice qui stagne ?', 'Mes protéines suffisent-elles pour progresser en force ?'],

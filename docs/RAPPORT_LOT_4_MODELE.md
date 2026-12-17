@@ -144,7 +144,12 @@ Le moteur déjà installé (llama.rn 0.12.9) prend en charge ces deux architectu
 
 **Méthode** : un modèle installé à la fois (« Changer de modèle »), quelques jours chacun, avec les mêmes usages (bilan, « Relancer le bilan », questions, « Pourquoi ? »). Mesure : carte **Essais du coach** de Contrôle des données, par modèle : rédactions acceptées du premier coup, après un nouvel essai, synthèse gardée avec les actions de l'app, remplacées par le texte de l'app, et durée moyenne (chargement compris). Jamais le texte ni une valeur de santé. Qualité d'écriture : jugement de l'utilisateur.
 
-**Résultat** : à compléter après l'essai (mesures par modèle, choix retenu).
+**Banc d'essai sur ordinateur (17 décembre 2026)** : mêmes consignes que l'app (extraites du code), résumé fictif des tests (`src/domain/__fixtures__/coach.ts`), même moteur que l'app (llama.cpp), processeur seul, température 0,3. Vitesses non comparables au téléphone.
+- **LFM2.5 1.2B** : fautes (« ton semaine »), contresens (« porter un peu plus de charge » alors qu'elle est trop haute), format du bilan mal suivi (numéros sans point, actions en double, phrase finale ajoutée).
+- **Gemma 4 E2B** : français propre, format respecté à chaque essai, actions à l'impératif ; mais synthèse courte et générique, et deux bilans sur trois disaient la charge en hausse « positive » (refusés par le contrôle de l'app).
+- **Consignes revues** (synthèse de 3 ou 4 phrases : ce qui a marché, ce qui coince, pourquoi c'est important pour la récupération ou la progression ; verdicts jamais présentés comme positifs ; actions concrètes) : avec Gemma, 4 bilans sur 4 acceptés par le contrôle, sans phrase retirée, synthèse qui relie les points (« Ces éléments nuisent à ta récupération et freinent ta progression ») ; LFM2.5 : 1 bilan sur 3 accepté.
+
+**Résultat** : à compléter après l'essai sur le téléphone (mesures par modèle, choix retenu).
 
 ## Sources
 

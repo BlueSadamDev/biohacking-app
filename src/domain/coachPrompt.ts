@@ -38,6 +38,7 @@ function request(task: CoachTask, settings: Settings): string {
   switch (task.kind) {
     case 'weekly': {
       const n = settings.coach.generation.weeklyMaxActions;
+      const sentences = settings.coach.generation.weeklySynthesisSentences;
       const stuck = task.stuck?.length ?? 0;
       const target =
         stuck >= n
@@ -49,9 +50,11 @@ function request(task: CoachTask, settings: Settings): string {
       // libres au futur, sans numéro (bilan refusé) : format montré ligne par ligne, verbe à l'impératif.
       const format = Array.from({ length: n }, (_, i) => `${i + 1}. …`).join('\n');
       return [
-        `Fais le bilan de ma semaine. Commence directement par une synthèse de ${settings.coach.generation.weeklySynthesisSentences} phrases bien rédigées qui s'adressent à moi en me tutoyant, au présent ou au passé composé, qui disent ce qui a marché et ce qui coince. Chaque phrase apporte une idée nouvelle.`,
+        // Décembre 2026 (banc d'essai avec Gemma 4 E2B et LFM2.5) : synthèse trop courte avec deux phrases ;
+        // demander pourquoi c'est important, en reliant les points, la rend plus utile sans la rendre fausse.
+        `Fais le bilan de ma semaine. Commence directement par une synthèse de ${sentences - 1} ou ${sentences} phrases bien rédigées, qui s'adressent à moi en me tutoyant, au présent ou au passé composé : d'abord ce qui a marché, puis ce qui coince, puis pourquoi c'est important pour ma récupération ou ma progression, en reliant ces points entre eux quand c'est possible. Respecte les verdicts : ce qui coince n'est jamais présenté comme positif. Chaque phrase apporte une idée nouvelle.`,
         `Puis écris exactement ${n} actions pour la semaine prochaine, une par ligne, numérotées comme ceci :\n${format}\n${target}`,
-        "Chaque action est une phrase complète qui commence par un verbe à l'impératif (« Couche-toi », « Ajoute », « Garde »), jamais au futur. N'écris aucun chiffre, même pour une durée ou une quantité : écris par exemple « Couche-toi un peu plus tôt », pas « Couche-toi 30 minutes plus tôt ».",
+        "Chaque action est concrète : elle dit quoi faire et à quel moment de la semaine. Elle commence par un verbe à l'impératif, jamais au futur. N'écris aucun chiffre, même pour une durée ou une quantité : écris par exemple « Couche-toi un peu plus tôt », pas « Couche-toi 30 minutes plus tôt ».",
       ].join(' ');
     }
     case 'why-alert':

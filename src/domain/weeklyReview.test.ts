@@ -1,6 +1,7 @@
 import { coachInputs } from './__fixtures__/coach';
 import { buildCoachContext } from './coachContext';
 import type { CoachModel } from './coachRun';
+import { SETTINGS } from './settings';
 import {
   fallbackWeekly,
   isReviewDue,
@@ -90,10 +91,11 @@ describe('bilan de la semaine', () => {
     expect(parseWeeklyAnswer('Voici ton bilan :\nSemaine dense.\nAction n°1 : dors.\nAction n°2 : marche.').actions).toEqual(['dors.', 'marche.']);
   });
 
-  it('garde au plus 2 phrases de synthèse, sans phrase d’annonce', () => {
+  it('garde au plus N phrases de synthèse (réglage), sans phrase d’annonce', () => {
     const answer =
-      'Ta semaine montre des progrès. Pour la semaine prochaine, fais ceci :\nLe sommeil reste à améliorer. Une troisième phrase.\n1. Couche-toi plus tôt.\n2. Marche après le dîner.';
-    expect(parseWeeklyAnswer(answer).synthesis).toBe('Ta semaine montre des progrès. Le sommeil reste à améliorer.');
+      'Ta semaine montre des progrès. Pour la semaine prochaine, fais ceci :\nLe sommeil reste à améliorer. Une troisième phrase. Une quatrième. Une cinquième.\n1. Couche-toi plus tôt.\n2. Marche après le dîner.';
+    expect(SETTINGS.coach.generation.weeklySynthesisSentences).toBe(4);
+    expect(parseWeeklyAnswer(answer).synthesis).toBe('Ta semaine montre des progrès. Le sommeil reste à améliorer. Une troisième phrase. Une quatrième.');
   });
 
   it("ne donne pas de verdict protéines sans assez de jours de repas", () => {
@@ -140,6 +142,8 @@ describe('bilan de la semaine', () => {
     expect(model.calls[0]).toContain("Ce qui coince (décidé par l'app) : ta charge d’entraînement augmente ; ton sommeil reste sous la durée visée");
     expect(model.calls[0]).toContain('Elles visent ce qui coince.');
     expect(model.calls[0]).not.toContain('Ta semaine…');
+    expect(model.calls[0]).toContain('synthèse de 3 ou 4 phrases');
+    expect(model.calls[0]).toContain("ce qui coince n'est jamais présenté comme positif");
   });
 
   it('garde le bilan du modèle réparé : phrase chiffrée retirée, deux premières actions', async () => {
@@ -178,7 +182,7 @@ describe('bilan de la semaine', () => {
     expect(review.source).toBe('model');
     // Points de suspension retirés : la phrase n'est plus coupée.
     expect(review.synthesis).toBe(
-      'Ta semaine a été marquée par une charge d’entraînement en hausse et un sommeil sous la durée visée. Ton squat progresse bien.',
+      'Ta semaine a été marquée par une charge d’entraînement en hausse et un sommeil sous la durée visée. Ton squat progresse bien. Pour la suite, tu te coucheras un peu plus tôt.',
     );
     expect(review.actions).toEqual(fallbackWeekly(weekStatus(ctx).worked, weekStatus(ctx).stuck).actions);
   });

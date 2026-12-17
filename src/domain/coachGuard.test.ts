@@ -40,6 +40,10 @@ describe('contrôle du conseil du coach', () => {
     expect(withAction.removed).toEqual([]);
   });
 
+  it('refuse une charge en hausse présentée comme positive (banc d’essai Gemma 4 E2B, décembre 2026)', () => {
+    expect(kinds('Ta charge d’entraînement augmente, ce qui est positif, mais ton sommeil reste insuffisant.')).toContain('contradiction');
+  });
+
   it('refuse un verdict contredit', () => {
     expect(kinds('Tu as une bonne base nutritionnelle, continue.')).toContain('contradiction');
     expect(kinds('Tu es proche de ta cible en protéines.')).toContain('contradiction');

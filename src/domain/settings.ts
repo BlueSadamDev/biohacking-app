@@ -761,7 +761,8 @@ export const SETTINGS = {
       weeklyMaxActions: 2,
       /** Bilan : essais du modèle avant le repli de l'app, et phrases gardées pour la synthèse. */
       weeklyMaxAttempts: 3,
-      weeklySynthesisSentences: 2,
+      /** Phrases de la synthèse : le modèle en écrit N−1 ou N, l'app en garde au plus N (décembre 2026 : 2 était trop court). */
+      weeklySynthesisSentences: 4,
     },
     /**
      * Sujets d'une question libre : mots-clés (expressions régulières, sans majuscules) → rubriques

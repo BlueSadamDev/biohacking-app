@@ -347,6 +347,14 @@ Mieux préparer mes nuits, mieux répartir mes protéines, suivre ma composition
 - **Rappel du coucher** (notification, nouvel identifiant propre, F10 point 3) : 30 minutes avant l'heure conseillée, désactivable dans Réglages > Notifications (actif par défaut). C'est la seule notification permise pendant les heures de silence (décision du 11 décembre 2026 : avec les heures de silence par défaut, 22 h à 7 h, elle ne partirait sinon presque jamais ; je l'active moi-même et elle précède le coucher). Pas de rappel pendant une période ni sans heure conseillée.
 - **Aucune nouvelle alerte.** L'alerte « sommeil court » et l'alerte « coucher irrégulier » restent inchangées.
 
+**2 bis. Cible d'effort atteinte** (notification, demandée et placée dans ce lot le 18 décembre 2026)
+
+- **Ce que c'est** : une notification « Cible d'effort du jour atteinte » quand la charge déjà faite aujourd'hui atteint le bas de la fourchette de la cible d'effort (F11, point 4). Une seule par jour au plus.
+- **Quand elle ne part pas** : pendant les heures de silence (reportée à leur fin, si la cible est toujours atteinte le même jour), pendant une période (F7), les jours sans cible (raison de F11), ni quand le bas de la fourchette est à 0 (« repos ou effort très léger »).
+- **Réglage** : désactivable dans Réglages > Notifications (active par défaut), avec son propre identifiant de notification (F10 point 3).
+- **Retard** : vérifiée à chaque synchro (horaire en arrière-plan, ou à l'ouverture). La séance arrive dans Health Connect avec 15 à 30 minutes de retard : compter jusqu'à environ 1 h 30 après la fin de l'effort, moins si l'app est ouverte.
+- Préalable : cible d'effort jugée cohérente avec le ressenti (condition de passage du lot 5e).
+
 **3. Temps d'écran du soir dans les liens** (fiche L9)
 
 - Nouvelle analyse du moteur statistique (septième de la liste fermée, section 5) : minutes d'écran après 21 h (journal, pré-rempli par le téléphone depuis le lot 5d) → heure du coucher de la nuit qui suit, en minutes par heure d'écran ; valeur de départ +13 min par heure (écart-type 10). Analyse complémentaire à heure de coucher égale : écran → durée du sommeil (valeur de départ 0).
@@ -381,7 +389,7 @@ Mieux préparer mes nuits, mieux répartir mes protéines, suivre ma composition
 **Découpage** (une PR par étape) :
 
 0. Documents : F12, fiches L18, L19, M4, compléments M3 et L13, maquettes, DESIGN.md.
-1. Nuit : sommeil visé, dette, heure conseillée (calcul et tests), carte de l'accueil, ligne du récap, rappel du coucher, carte de Contrôle des données.
+1. Nuit : sommeil visé, dette, heure conseillée (calcul et tests), carte de l'accueil, ligne du récap, rappel du coucher, carte de Contrôle des données ; notification « cible d'effort atteinte » (point 2 bis).
 2. Protéines : repas protéinés (calcul et tests ; le regroupement des repas existe déjà), détail Nutrition, carte de Contrôle des données.
 3. Corps : masse grasse, tri des pesées Zepp, tour de taille et son rappel, table `body_measure`, export et effacement, carte Composition.
 4. Lumière et liens : calcul du soleil (tests sur des heures publiées), ville, ligne de l'accueil ; analyses écran → coucher et durée du jour → sommeil.
@@ -589,7 +597,8 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     protéines, préparation de la nuit (dette de sommeil, heure de coucher
     conseillée), temps d'écran du soir dans les liens, composition
     corporelle (poids et masse grasse en tendance, protocole de pesée,
-    tour de taille mensuel), durée du jour et lever du soleil. Détaillé en
+    tour de taille mensuel), durée du jour et lever du soleil, notification
+    « cible d'effort atteinte » (ajoutée le 18 décembre 2026). Détaillé en
     F12 (section 4).
 15. **Lot 6b – Apprendre de mes données** : réorganisation de l'onglet
     Tendances (étape 0), prochaine expérience proposée, score de
@@ -612,7 +621,7 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
 
 **Corrections hors lot** (16 décembre 2026, avant la condition de passage du lot 5e) : ouverture pendant une synchro déjà en cours (section 4, F5), une seule lecture des séances et de leur FC dans l'onglet Sport, nombre de repas regroupés (F12, avancé du lot 6) ; coach (F6) : le texte n'apparaît qu'une fois validé (plus de brouillon affiché puis effacé), et le bilan garde la synthèse du modèle quand seules ses actions sont refusées (actions de l'app à la place).
 
-**Plus tard** (non planifié, à cadrer avant tout développement) : heure d'entraînement idéale ; notification « cible d'effort du jour atteinte » (demandée le 18 décembre 2026 : une seule par jour, quand le « déjà fait » entre dans la fourchette de F11 ; à fixer : bas ou milieu de la fourchette, réglage dans Réglages > Notifications, heures de silence ; elle arrivera avec le retard de la séance dans Health Connect et de la synchro horaire, soit jusqu'à environ 1 h 30 après la fin de l'effort).
+**Plus tard** (non planifié, à cadrer avant tout développement) : heure d'entraînement idéale.
 
 **Écartés** : voir la liste « Points écartés » de la section 8.
 

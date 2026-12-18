@@ -612,7 +612,7 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
 
 **Corrections hors lot** (16 décembre 2026, avant la condition de passage du lot 5e) : ouverture pendant une synchro déjà en cours (section 4, F5), une seule lecture des séances et de leur FC dans l'onglet Sport, nombre de repas regroupés (F12, avancé du lot 6) ; coach (F6) : le texte n'apparaît qu'une fois validé (plus de brouillon affiché puis effacé), et le bilan garde la synthèse du modèle quand seules ses actions sont refusées (actions de l'app à la place).
 
-**Plus tard** (non planifié, à cadrer avant tout développement) : heure d'entraînement idéale.
+**Plus tard** (non planifié, à cadrer avant tout développement) : heure d'entraînement idéale ; notification « cible d'effort du jour atteinte » (demandée le 18 décembre 2026 : une seule par jour, quand le « déjà fait » entre dans la fourchette de F11 ; à fixer : bas ou milieu de la fourchette, réglage dans Réglages > Notifications, heures de silence ; elle arrivera avec le retard de la séance dans Health Connect et de la synchro horaire, soit jusqu'à environ 1 h 30 après la fin de l'effort).
 
 **Écartés** : voir la liste « Points écartés » de la section 8.
 

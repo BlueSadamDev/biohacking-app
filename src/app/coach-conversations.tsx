@@ -10,7 +10,7 @@ import { CoachAnswer, QuestionBubble } from '@/components/CoachViews';
 import { dateFromKey, formatLongDate } from '@/components/format';
 import { BackHeader, Screen } from '@/components/Screen';
 import { loadAllExchanges } from '@/db/coachMessages';
-import { exchangesByDay, type CoachExchange } from '@/domain/coachQuestions';
+import { asksForValue, exchangesByDay, type CoachExchange } from '@/domain/coachQuestions';
 import { COACH } from '@/domain/texts/coach';
 
 export default function CoachConversationsScreen() {
@@ -37,7 +37,7 @@ export default function CoachConversationsScreen() {
           {group.exchanges.map((e) => (
             <View key={e.id} style={styles.exchange}>
               <QuestionBubble text={e.question} />
-              {e.answer ? <CoachAnswer text={e.answer} facts={e.facts} /> : <AppText variant="small">{COACH.stoppedAnswer}</AppText>}
+              {e.answer ? <CoachAnswer text={e.answer} facts={e.facts} factsOpen={asksForValue(e.question)} /> : <AppText variant="small">{COACH.stoppedAnswer}</AppText>}
             </View>
           ))}
         </View>

@@ -70,3 +70,9 @@ export function exchangesByDay(all: readonly CoachExchange[]): { day: string; ex
   }
   return [...days.entries()].sort(([a], [b]) => b.localeCompare(a)).map(([day, exchanges]) => ({ day, exchanges }));
 }
+
+/** Question qui demande une valeur (« combien », « quelle est ») : ses chiffres utilisés s'affichent ouverts. */
+export function asksForValue(question: string, settings: Settings = SETTINGS): boolean {
+  const lower = question.toLowerCase();
+  return settings.coach.questions.valuePatterns.some((p) => new RegExp(p).test(lower));
+}

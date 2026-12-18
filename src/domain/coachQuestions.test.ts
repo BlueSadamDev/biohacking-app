@@ -1,7 +1,7 @@
 import { COACH_EFFORT_TARGET, COACH_EXPERIMENTS, coachInputs } from './__fixtures__/coach';
 import { buildCoachContext } from './coachContext';
 import { appAnswer, focusSections } from './coachPrompt';
-import { exchangesByDay, normalizeQuestion, suggestedQuestions, visibleExchanges, type CoachExchange } from './coachQuestions';
+import { asksForValue, exchangesByDay, normalizeQuestion, suggestedQuestions, visibleExchanges, type CoachExchange } from './coachQuestions';
 import { SETTINGS } from './settings';
 
 describe('questions libres du coach', () => {
@@ -115,5 +115,12 @@ describe('questions libres du coach', () => {
       ['2026-12-02', ['b']],
       ['2026-12-01', ['a', 'c']],
     ]);
+  });
+
+  it('reconnaît une question qui demande une valeur (chiffres affichés ouverts)', () => {
+    expect(asksForValue('À combien est ma dette de sommeil ?')).toBe(true);
+    expect(asksForValue('Quelle est ma FC au repos ?')).toBe(true);
+    expect(asksForValue('Est-ce que je dors assez ?')).toBe(false);
+    expect(asksForValue('Comment améliorer mon sommeil ?')).toBe(false);
   });
 });

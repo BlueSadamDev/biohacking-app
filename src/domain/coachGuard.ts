@@ -6,7 +6,9 @@
 //   personne, commentaire du résumé, « je ne sais pas » dans le bilan, résultat présenté comme une
 //   preuve ou mention de blessure) ;
 // - accepté (vouvoiement, sujet voisin de la question).
-// Une réponse réparée reste refusée si elle a perdu toute son explication ou son action.
+// Une réponse réparée reste refusée si elle a perdu toute son explication ou son action ; une réponse
+// à une question ou à un « Pourquoi ? » sans ligne « Action : » est refusée (correction du 18 décembre 2026).
+// Question ouverte (« combien », « quelle est ») : le « Oui, » ou « Non, » de tête est retiré.
 // Les emoji sont retirés ; le bilan garde ses premières actions s'il en a trop.
 
 import type { CoachContext } from './coachContext';
@@ -27,7 +29,8 @@ export type GuardProblem =
   | { kind: 'unsure' }
   | { kind: 'meta'; text: string }
   | { kind: 'unmeasured'; text: string }
-  | { kind: 'overclaim'; text: string };
+  | { kind: 'overclaim'; text: string }
+  | { kind: 'no-action' };
 
 /** Phrase retirée de la réponse, avec sa raison. */
 export type GuardRemoval = { problem: GuardProblem; sentence: string };
@@ -166,6 +169,19 @@ export function dropMetaSentences(text: string, settings: Settings = SETTINGS): 
   return { text: lines.filter((l) => l !== '').join('\n'), removed };
 }
 
+/**
+ * Question ouverte (qui n'attend ni oui ni non, `coach.questions.openPatterns`) : retire le « Oui, »,
+ * « Non, » ou « En partie, » en tête de la réponse (la consigne demande une réponse directe).
+ */
+function dropYesNo(text: string, task: CoachTask | null, settings: Settings): string {
+  if (task?.kind !== 'question') return text;
+  const question = task.text.toLowerCase();
+  if (!settings.coach.questions.openPatterns.some((p) => new RegExp(p).test(question))) return text;
+  const rest = text.replace(/^\s*(oui|non|en partie)\s*[,.!:]\s*/i, '');
+  if (rest === text || rest === '') return text;
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
 /** Contrôle le conseil du modèle par rapport au résumé qui l'a produit, et le répare si possible. */
 export function checkAnswer(
   answer: string,
@@ -173,7 +189,7 @@ export function checkAnswer(
   task: CoachTask | null = null,
   settings: Settings = SETTINGS,
 ): GuardResult {
-  const original = sanitize(answer);
+  const original = dropYesNo(sanitize(answer), task, settings);
   const removed: GuardRemoval[] = [];
   const rejected: GuardProblem[] = [];
 
@@ -240,6 +256,11 @@ export function checkAnswer(
     else if (text.length === 0) rejected.push({ kind: 'empty' });
   }
 
+  // 5. Question ou « Pourquoi ? » : la consigne demande une ligne « Action : » ; sans elle, refus.
+  if (task && task.kind !== 'weekly' && text.length > 0 && !lines.some((l) => ACTION.test(l))) {
+    rejected.push({ kind: 'no-action' });
+  }
+
   // Une seule fois chaque type de problème, dans l'ordre d'apparition.
   const problems = rejected.filter((p, i) => rejected.findIndex((q) => q.kind === p.kind) === i);
   return { ok: problems.length === 0, text, problems, removed };
@@ -275,5 +296,7 @@ export function describeProblem(p: GuardProblem): string {
       return `présente un résultat comme une preuve ou parle de blessure (« ${p.text} ») : un résultat vaut pour l'utilisateur, sans effet démontré`;
     case 'unsure':
       return '« je ne sais pas » dans le bilan : ce qui a marché et ce qui coince sont déjà donnés';
+    case 'no-action':
+      return 'pas de ligne « Action : » : termine par une action qui commence par un verbe à l’impératif';
   }
 }

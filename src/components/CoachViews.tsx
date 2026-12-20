@@ -32,8 +32,11 @@ export function WhyLink({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** Bulle de réponse du coach : explication (14), lignes « Action : » (14/600), chiffres utilisés (11). */
-export function CoachAnswer({ text, facts }: { text: string; facts: string[] }) {
+/**
+ * Bulle de réponse du coach : explication (14), lignes « Action : » (14/600), chiffres utilisés (11).
+ * `factsOpen` : chiffres affichés d'emblée (question qui demande une valeur, « combien »).
+ */
+export function CoachAnswer({ text, facts, factsOpen = false }: { text: string; facts: string[]; factsOpen?: boolean }) {
   const lines = text.split('\n').filter((l) => l.trim());
   return (
     <View style={styles.bubble}>
@@ -42,14 +45,14 @@ export function CoachAnswer({ text, facts }: { text: string; facts: string[] }) 
           {l}
         </AppText>
       ))}
-      {facts.length > 0 && <FactsToggle text={facts.join(' ')} />}
+      {facts.length > 0 && <FactsToggle text={facts.join(' ')} initiallyShown={factsOpen} />}
     </View>
   );
 }
 
-/** « Chiffres utilisés » repliés par défaut : un appui les affiche, un autre les masque. */
-function FactsToggle({ text }: { text: string }) {
-  const [shown, setShown] = useState(false);
+/** « Chiffres utilisés » repliés par défaut (ouverts si demandé) : un appui les affiche, un autre les masque. */
+function FactsToggle({ text, initiallyShown = false }: { text: string; initiallyShown?: boolean }) {
+  const [shown, setShown] = useState(initiallyShown);
   return (
     <>
       <Pressable

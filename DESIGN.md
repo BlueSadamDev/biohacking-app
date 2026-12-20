@@ -288,6 +288,8 @@ champ de question en bas → navigation. Si le modèle n'est pas installé :
 une carte unique qui explique le coach et renvoie vers l'écran Modèle.
 Si le coach est désactivé : une carte unique « Le coach est désactivé »
 avec un bouton secondaire « Ouvrir les Réglages ».
+Chiffres utilisés d'une réponse : repliés (« Voir les chiffres utilisés »), sauf quand la question
+demande une valeur (« combien », « quelle est ») : ouverts d'emblée (correction du 18 décembre 2026).
 
 ### Modèle du coach
 Retour + titre « Modèle du coach ». Carte « Tout reste sur ton téléphone »

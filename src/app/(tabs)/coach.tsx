@@ -31,7 +31,7 @@ import { getUserSettings } from '@/db/appSettings';
 import { loadExchanges } from '@/db/coachMessages';
 import { latestDataEnds, loadLatestWeeklyReview } from '@/db/coachWeekly';
 import type { CoachContext } from '@/domain/coachContext';
-import { normalizeQuestion, suggestedQuestions, visibleExchanges, type CoachExchange } from '@/domain/coachQuestions';
+import { asksForValue, normalizeQuestion, suggestedQuestions, visibleExchanges, type CoachExchange } from '@/domain/coachQuestions';
 import { dayKey } from '@/domain/dates';
 import { hasNewDataSince } from '@/domain/reviewHistory';
 import { SETTINGS } from '@/domain/settings';
@@ -275,7 +275,7 @@ export default function CoachScreen() {
               <View key={e.id} style={styles.exchange}>
                 <QuestionBubble text={e.question} />
                 {e.answer ? (
-                  <CoachAnswer text={e.answer} facts={e.facts} />
+                  <CoachAnswer text={e.answer} facts={e.facts} factsOpen={asksForValue(e.question)} />
                 ) : (
                   <AppText variant="small">{COACH.stoppedAnswer}</AppText>
                 )}

@@ -40,7 +40,8 @@ export type GuardRule =
   | 'unsure'
   | 'meta'
   | 'unmeasured'
-  | 'overclaim';
+  | 'overclaim'
+  | 'no-action';
 
 export const SETTINGS = {
   /** Règle « une valeur par nuit » (cahier des charges, section 3). */
@@ -747,7 +748,7 @@ export const SETTINGS = {
       { pattern: 'expérience|experience|tirage|tiré au sort|tire au sort|consigne', sections: ['experiments'] },
       { pattern: 'cible d.effort|effort du jour|repère|repere|fourchette|combien.{0,20}(entra[iî]n|effort)', sections: ['effortTarget', 'load'] },
       { pattern: 'prot[ée]ine|manger|mange|nutrition|calorie|repas|alimentation', sections: ['nutrition', 'weight'] },
-      { pattern: 'sommeil|dormi|dormir|\\bdor[st]\\b|nuit|coucher|sieste|réveil|reveil', sections: ['sleep', 'recovery'] },
+      { pattern: 'sommeil|dormi|dormir|\\bdor[st]\\b|nuit|coucher|sieste|réveil|reveil|\\bdette', sections: ['sleep', 'recovery'] },
       { pattern: 'hrv|variabilit', sections: ['hrv', 'recovery'] },
       { pattern: 'fc au repos|fréquence cardiaque|pouls|bpm', sections: ['restingHr', 'recovery'] },
       { pattern: 'charge|entra[iî]nement|séance|seance|surcharge', sections: ['load', 'zone2'] },
@@ -836,6 +837,25 @@ export const SETTINGS = {
         'santé',
         'sport',
       ] as readonly string[],
+      /**
+       * Correction du 18 décembre 2026 : notions que l'app ne calcule pas encore. Une question qui en parle
+       * reçoit cette réponse de l'app, sans le modèle (il inventerait un verdict), avec les chiffres des
+       * rubriques `sections`. À retirer quand la notion entre dans le résumé (dette : lot 6, étape 1).
+       */
+      notComputed: [
+        {
+          pattern: '\\bdette',
+          text: 'Je ne calcule pas encore ta dette de sommeil : elle arrivera avec la préparation de la nuit. Ta durée de sommeil récente est juste en dessous.',
+          sections: ['sleep'],
+        },
+      ] as readonly { pattern: string; text: string; sections: readonly string[] }[],
+      /** Question qui demande une valeur (« combien », « quelle est ») : chiffres utilisés affichés ouverts. */
+      valuePatterns: ['combien', "\\bquel(le)?s? (est|sont|était)", '\\b(à|a) quel'] as readonly string[],
+      /**
+       * Question ouverte (qui n'attend ni oui ni non) : un « Oui, » ou « Non, » en tête de la réponse du
+       * modèle est retiré.
+       */
+      openPatterns: ['combien', '\\bquel', '\\bcomment\\b', '\\bpourquoi\\b', '\\bquand\\b', '\\boù\\b', 'qu.est-ce'] as readonly string[],
       outOfScope:
         'Je ne peux pas répondre à cette question : je ne connais que les chiffres suivis par l’app (sommeil, récupération, HRV, fréquence cardiaque au repos, entraînement, nutrition, force, poids, expériences, cible d’effort).',
       /** Rubrique sans chiffres : ce qui manque, dit par l'app (« Je ne peux pas encore te répondre : … »). */
@@ -918,7 +938,7 @@ export const SETTINGS = {
        * Notions que l'app ne mesure pas (« la qualité reste bonne »), sauf si le mot
        * figure déjà dans le résumé.
        */
-      unmeasured: ['qualit', 'hydrat', '\\bstress'] as readonly string[],
+      unmeasured: ['qualit', 'hydrat', '\\bstress', '\\bdette'] as readonly string[],
       /**
        * Lot 5e (F11, fiche L17) : résultat présenté comme une preuve (« c'est prouvé », sauf s'il est nié :
        * « ce n'est pas prouvé ») et mention de blessure (même niée : la cible d'effort ne promet rien), sauf
@@ -970,6 +990,10 @@ export const SETTINGS = {
             'sommeil (est |a été |reste )?(bon|suffisant|correct|excellent)',
             'bonne gestion du sommeil',
             'bon sommeil',
+            // Correction du 18 décembre 2026 (réponses vues sur le téléphone).
+            'sommeil (est |reste )?(stable|régulier|regulier)',
+            "dette[^.!?]{0,30}(n'est pas|n’est pas|pas|peu) (élevée|elevee|importante|grande)",
+            "(n'as |n’as )?(pas|aucune) (de )?dette",
           ],
         },
         {
@@ -1016,6 +1040,8 @@ export const SETTINGS = {
         unsure: 'drop',
         meta: 'drop',
         overclaim: 'drop',
+        // Réponse (question, « Pourquoi ? ») sans ligne « Action : » : refusée (correction du 18 décembre 2026).
+        'no-action': 'reject',
         formal: 'accept',
         'off-topic': 'accept',
       } as Readonly<Record<GuardRule, GuardPolicy>>,

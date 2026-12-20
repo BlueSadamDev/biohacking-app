@@ -174,4 +174,36 @@ describe('contrôle du conseil du coach', () => {
     expect(describeProblem({ kind: 'contradiction', section: 'Nutrition', text: 'bonne base' })).toContain('Nutrition');
     expect(describeProblem({ kind: 'action-count', count: 3, max: 2 })).toBe('3 actions au lieu de 2');
   });
+
+  // Correction du 18 décembre 2026 (réponses vues sur le téléphone, sommeil sous la durée visée).
+  it('refuse « sommeil stable » et « dette pas élevée » quand le sommeil est sous la durée visée', () => {
+    expect(kinds('Ton sommeil est stable.')).toContain('contradiction');
+    expect(kinds("Non, ta dette de sommeil n'est pas élevée.")).toContain('contradiction');
+    expect(kinds("Tu n'as pas de dette de sommeil.")).toContain('contradiction');
+  });
+
+  it('retire une phrase sur la dette de sommeil tant que l’app ne la calcule pas', () => {
+    const r = checkAnswer('Ta dette de sommeil se creuse. Tu dors moins que visé.\nAction : couche-toi plus tôt ce soir.', ctx, {
+      kind: 'question',
+      text: 'Est-ce que je dors assez ?',
+    });
+    expect(r.removed.map((x) => x.problem.kind)).toEqual(['unmeasured']);
+    expect(r.text).toBe('Tu dors moins que visé.\nAction : couche-toi plus tôt ce soir.');
+  });
+
+  it('refuse une réponse à une question ou à un « Pourquoi ? » sans ligne « Action : »', () => {
+    const question = { kind: 'question', text: 'À combien est ma dette de sommeil ?' } as const;
+    expect(kinds('Tu es sous la cible de sommeil. Cela aide à la récupération et à la progression.', question)).toEqual(['no-action']);
+    expect(kinds('Ta HRV baisse après les grosses séances.', { kind: 'why-alert', title: 'HRV basse', theme: 'recovery' })).toContain('no-action');
+    expect(kinds('Tu dors moins que visé.\nAction : couche-toi plus tôt.', question)).toEqual([]);
+    expect(describeProblem({ kind: 'no-action' })).toContain('Action');
+  });
+
+  it('retire « Oui, » ou « Non, » en tête de la réponse à une question ouverte seulement', () => {
+    const answer = 'Non, ta récupération baisse.\nAction : allège ta prochaine séance.';
+    expect(checkAnswer(answer, ctx, { kind: 'question', text: 'Quelle est ma récupération ?' }).text).toBe(
+      'Ta récupération baisse.\nAction : allège ta prochaine séance.',
+    );
+    expect(checkAnswer(answer, ctx, { kind: 'question', text: 'Est-ce que je récupère bien ?' }).text).toBe(answer);
+  });
 });

@@ -163,4 +163,24 @@ describe('demande au coach avec garde-fous', () => {
     const calibrating = buildCoachContext(coachInputs({ nights, recap: buildRecap(nights, '2026-11-08') }));
     expect(buildUserMessage(calibrating, question)).toContain('Calibration en cours');
   });
+
+  // Correction du 18 décembre 2026 : questions sur la dette de sommeil, pas encore calculée.
+  it('répond lui-même sur la dette de sommeil, sans charger le modèle, avec les chiffres du sommeil', async () => {
+    for (const text of ['Quelle est ma dette de sommeil ?', "Non mais a combien d'heures est ma dette ?"]) {
+      const model = fakeModel([GOOD]);
+      const out = await runCoach(model, ctx, { kind: 'question', text });
+      expect(model.calls).toHaveLength(0);
+      expect(out.kind).toBe('fallback');
+      expect(out.text).toContain('Je ne calcule pas encore ta dette de sommeil');
+      expect(out.facts).toEqual([ctx.sections.find((s) => s.key === 'sleep')!.line]);
+    }
+  });
+
+  it('redemande puis remplace une réponse sans action', async () => {
+    const model = fakeModel(['Tu es sous la cible de sommeil. Cela aide à la récupération.', 'Tu es sous la cible de sommeil.']);
+    const out = await runCoach(model, ctx, { kind: 'question', text: 'Est-ce que je dors assez ?' });
+    expect(model.calls).toHaveLength(2);
+    expect(out.kind).toBe('fallback');
+    expect(out.rejections.flat().map((p) => p.kind)).toEqual(['no-action', 'no-action']);
+  });
 });

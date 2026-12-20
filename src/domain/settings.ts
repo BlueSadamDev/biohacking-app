@@ -127,6 +127,39 @@ export const SETTINGS = {
     contributionMargin: 5,
   },
 
+  /**
+   * Préparation de la nuit (lot 6, étape 1 ; F12 point 2, fiches L6, L7, L8, L19). Dette de sommeil, heure
+   * de réveil prévue et heure de coucher conseillée. Un repère, jamais un verdict : aucune alerte.
+   */
+  sleepPrep: {
+    /** Sommeil visé : 7 h 30 par défaut, de 6 h à 10 h, par quarts d'heure (Réglages > Mes cibles). */
+    needDefaultMinutes: 7.5 * 60,
+    needMinMinutes: 6 * 60,
+    needMaxMinutes: 10 * 60,
+    needStepMinutes: 15,
+    /** Dette : nuits comptées (dernière nuit comprise) et nuits mesurées au minimum. */
+    debtNights: 7,
+    debtMinNights: 5,
+    /** Heure de réveil et coucher habituels : médiane des N dernières nuits du même type de jour. */
+    typicalNights: 14,
+    typicalMinNights: 5,
+    /** Recherche des nuits du même type : au plus N jours en arrière (le week-end n'a que 4 nuits sur 14 jours). */
+    lookbackDays: 120,
+    /** Jours libres (0 = dimanche) ; les autres jours sont des jours travaillés. */
+    freeWeekdays: [0, 6] as readonly number[],
+    /** Temps pour s'endormir, retiré de l'heure conseillée. */
+    fallAsleepMinutes: 15,
+    /** Rattrapage : part de la dette rattrapée chaque soir, au plus N minutes (fiche L19). */
+    catchUpShare: 0.25,
+    catchUpMaxMinutes: 30,
+    /** L'heure conseillée n'est jamais plus de N minutes avant le coucher habituel (fiche L7). */
+    maxEarlierThanUsualMinutes: 60,
+    /** Arrondi de l'heure conseillée. */
+    roundMinutes: 5,
+    /** Rappel du coucher : N minutes avant l'heure conseillée. */
+    reminderLeadMinutes: 30,
+  },
+
   /** Couleurs d'état (DESIGN.md) : vert ≥ goodMin, corail ≤ lowMax, ambre entre les deux. */
   zones: { goodMin: 67, lowMax: 33 },
 

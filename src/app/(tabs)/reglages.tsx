@@ -29,7 +29,7 @@ import { applyRestore, prepareRestore, restoreRowCount, type PreparedRestore } f
 import { clearConversation } from '@/db/coachMessages';
 import { eraseAllData, exportAllToCsv } from '@/db/dataAdmin';
 import { loadExperiments } from '@/db/experiments';
-import { loadWeights } from '@/db/healthData';
+import { loadNights, loadWeights } from '@/db/healthData';
 import { loadPeriods } from '@/db/periods';
 import {
   adjustedAlerts,
@@ -58,6 +58,9 @@ import {
   type UserSettings,
 } from '@/domain/profile';
 import { SETTINGS } from '@/domain/settings';
+import { bedtimeReminderAt, buildSleepPrep, reminderMinuteOfDay } from '@/domain/sleepPrep';
+import { hoursMinutes } from '@/domain/texts/common';
+import { BEDTIME_REMINDER_SETTING, SLEEP_NEED_SETTING } from '@/domain/texts/sleepPrep';
 import { clock, EXPERIMENT_SETTINGS } from '@/domain/texts/experiments';
 import { ALERT_TUNING, REGLAGES, RESTORE } from '@/domain/texts/reglages';
 
@@ -106,6 +109,14 @@ async function loadExperimentReminder(user: UserSettings): Promise<{ running: bo
   return { running: true, todayAt: date ? clock(date.getHours() * 60 + date.getMinutes()) : null };
 }
 
+/** Heure du rappel du coucher de ce soir (minutes depuis minuit) ; null sans heure conseillée ou en période. */
+async function loadBedtimeReminder(user: UserSettings): Promise<number | null> {
+  const [nights, periods] = await Promise.all([loadNights(), loadPeriods()]);
+  const prep = buildSleepPrep(nights, dayKey(new Date()), periods, user.sleepNeedMinutes);
+  const at = bedtimeReminderAt(prep, Date.now());
+  return at === null ? null : reminderMinuteOfDay(at);
+}
+
 const asInt = (v: number) => String(v);
 const asDecimal = (v: number) => formatDecimal(v, 1);
 
@@ -120,6 +131,7 @@ export default function SettingsScreen() {
   const [tuningBusy, setTuningBusy] = useState(false);
   const [tuningMessage, setTuningMessage] = useState<string | null>(null);
   const [experimentReminder, setExperimentReminder] = useState<{ running: boolean; todayAt: string | null } | null>(null);
+  const [bedtimeAt, setBedtimeAt] = useState<number | null>(null);
 
   const refreshTuning = useCallback(() => {
     loadTuningView()
@@ -131,6 +143,9 @@ export default function SettingsScreen() {
     getUserSettings()
       .then((u) => {
         setUser(u);
+        loadBedtimeReminder(u)
+          .then(setBedtimeAt)
+          .catch(() => setBedtimeAt(null));
         loadExperimentReminder(u)
           .then(setExperimentReminder)
           .catch(() => setExperimentReminder(null));
@@ -210,6 +225,14 @@ export default function SettingsScreen() {
     setUser((u) => (u ? { ...u, [key]: value } : u));
     await setUserSetting(key, value);
     if (key === 'notificationTime') await scheduleMorningNotifications().catch(() => undefined);
+    // Lot 6 : sommeil visé et rappel du coucher changent l'heure conseillée ; le rappel est reprogrammé.
+    if (key === 'sleepNeedMinutes' || key === 'bedtimeReminderEnabled') {
+      await scheduleMorningNotifications().catch(() => undefined);
+      loadBedtimeReminder({ ...user!, [key]: value } as UserSettings)
+        .then(setBedtimeAt)
+        .catch(() => undefined);
+      reloadFromDb().catch(() => undefined);
+    }
     // Lot 5e : le rappel d'expérience suit l'interrupteur et les heures de silence.
     if (key === 'experimentReminderEnabled' || key === 'quietStart' || key === 'quietEnd') {
       await runExperimentEngine().catch(() => undefined);
@@ -224,6 +247,14 @@ export default function SettingsScreen() {
     if (!user) return;
     const step = key === 'notificationTime' ? SETTINGS.notification.stepMinutes : SETTINGS.quietHours.stepMinutes;
     save(key, shiftTime(user[key] as TimeOfDay, delta * step));
+  }
+
+  /** Sommeil visé : par quarts d'heure, de 6 h à 10 h. */
+  function shiftSleepNeed(delta: number) {
+    if (!user) return;
+    const p = SETTINGS.sleepPrep;
+    const next = Math.min(p.needMaxMinutes, Math.max(p.needMinMinutes, user.sleepNeedMinutes + delta * p.needStepMinutes));
+    if (next !== user.sleepNeedMinutes) save('sleepNeedMinutes', next);
   }
 
   async function exportCsv() {
@@ -409,6 +440,14 @@ export default function SettingsScreen() {
             onCommit={(v) => save('sessionsPerWeek', v ?? t.sessionsPerWeekDefault)}
           />
         </SettingRow>
+        <SettingRow label={SLEEP_NEED_SETTING.label} hint={SLEEP_NEED_SETTING.hint}>
+          <TimeStepper
+            label={SLEEP_NEED_SETTING.a11y}
+            text={hoursMinutes(user.sleepNeedMinutes)}
+            onMinus={() => shiftSleepNeed(-1)}
+            onPlus={() => shiftSleepNeed(1)}
+          />
+        </SettingRow>
         <SettingRow label="Zone 2 par semaine">
           <NumberField
             label="Minutes de zone 2 par semaine"
@@ -496,6 +535,15 @@ export default function SettingsScreen() {
             label={EXPERIMENT_SETTINGS.a11y}
             value={user.experimentReminderEnabled}
             onChange={(v) => save('experimentReminderEnabled', v)}
+          />
+        </SettingRow>
+        <SettingRow
+          label={BEDTIME_REMINDER_SETTING.label}
+          hint={bedtimeAt === null ? BEDTIME_REMINDER_SETTING.none : BEDTIME_REMINDER_SETTING.help(bedtimeAt)}>
+          <Switch
+            label={BEDTIME_REMINDER_SETTING.a11y}
+            value={user.bedtimeReminderEnabled}
+            onChange={(v) => save('bedtimeReminderEnabled', v)}
           />
         </SettingRow>
       </SettingsGroup>

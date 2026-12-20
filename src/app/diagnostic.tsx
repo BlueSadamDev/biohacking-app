@@ -58,6 +58,7 @@ import { experimentProgress, experimentResult, type Experiment, type ExperimentR
 import { runningExperiment } from '@/domain/experimentView';
 import { EXPERIMENT_CHECK, EXPERIMENTS } from '@/domain/texts/experiments';
 import { EFFORT_TARGET_CHECK, effortTargetCheckLines } from '@/domain/texts/effortTarget';
+import { SLEEP_PREP_CHECK, sleepPrepCheckLines } from '@/domain/texts/sleepPrep';
 import type { AnalysisResult } from '@/domain/analyses';
 import {
   askReadPermissions,
@@ -272,6 +273,7 @@ export default function InventoryScreen() {
           <AnalysesSection run={analyses} />
           <ExperimentsSection />
           <EffortTargetSection />
+          <SleepPrepSection />
           <Text style={styles.section}>Inventaire</Text>
           <Text style={styles.meta}>Lu le {formatDate(state.readAt)}</Text>
           <Button title="Actualiser" onPress={load} />
@@ -564,6 +566,21 @@ function EffortTargetSection() {
       <Text style={styles.cardTitle}>{EFFORT_TARGET_CHECK.title}</Text>
       {effortTargetCheckLines(effortTarget).map((line) => (
         <Text key={line} style={styles.block}>
+          {line}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+/** Nuit (lot 6, étape 1) : dette nuit par nuit, heure de réveil prévue, coucher habituel, rattrapage, heure conseillée. */
+function SleepPrepSection() {
+  const { sleepPrep } = useHealthData();
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{SLEEP_PREP_CHECK.title}</Text>
+      {sleepPrepCheckLines(sleepPrep).map((line, i) => (
+        <Text key={i} style={styles.block}>
           {line}
         </Text>
       ))}

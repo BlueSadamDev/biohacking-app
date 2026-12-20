@@ -46,6 +46,8 @@ export type RecapExtras = {
   experimentLine?: string | null;
   /** Lot 5e : cible d'effort du jour (texte nu), seulement quand il y en a une. */
   effortTargetLine?: string | null;
+  /** Lot 6 : « Ce soir : couche-toi vers… » (texte nu), seulement quand il y a une heure conseillée. */
+  bedtimeLine?: string | null;
 };
 
 /** Texte de la notification pour le récap d'un jour (null = nuit pas encore connue). */
@@ -70,6 +72,7 @@ export function notificationText(
   }
   if (extras.experimentLine) body += ` ${extras.experimentLine}`;
   if (extras.effortTargetLine) body += ` ${extras.effortTargetLine}`;
+  if (extras.bedtimeLine) body += ` ${extras.bedtimeLine}`;
   if (extras.watchAlerts?.length) body += ` ${NOTIFICATION.watch(extras.watchAlerts)}`;
   if (extras.nutritionReminder) body += ` ${extras.nutritionReminder}`;
   if (extras.journalMissing) body += ` ${settings.journal.reminder}`;

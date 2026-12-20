@@ -25,6 +25,8 @@ const KEYS: Record<keyof UserSettings, string> = {
   alertsEnabled: 'alerts_enabled',
   coachEnabled: 'coach_enabled',
   experimentReminderEnabled: 'experiment_reminder_enabled',
+  sleepNeedMinutes: 'sleep_need_minutes',
+  bedtimeReminderEnabled: 'bedtime_reminder_enabled',
 };
 
 function parseTime(value: string | undefined): TimeOfDay | null {
@@ -69,6 +71,10 @@ export async function getUserSettings(): Promise<UserSettings> {
     experimentReminderEnabled: raw.has(KEYS.experimentReminderEnabled)
       ? raw.get(KEYS.experimentReminderEnabled) === '1'
       : d.experimentReminderEnabled,
+    sleepNeedMinutes: num('sleepNeedMinutes', d.sleepNeedMinutes) ?? d.sleepNeedMinutes,
+    bedtimeReminderEnabled: raw.has(KEYS.bedtimeReminderEnabled)
+      ? raw.get(KEYS.bedtimeReminderEnabled) === '1'
+      : d.bedtimeReminderEnabled,
   };
 }
 

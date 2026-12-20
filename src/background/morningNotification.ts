@@ -10,7 +10,7 @@ import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notificat
 
 import { loadAlerts } from '@/db/alerts';
 import { loadExperiments } from '@/db/experiments';
-import { getNotificationTime } from '@/db/appSettings';
+import { getNotificationTime, getUserSettings } from '@/db/appSettings';
 import { loadNights } from '@/db/healthData';
 import { loadLoadInputs } from '@/db/loadData';
 import { loadNutritionView } from '@/db/nutritionData';
@@ -24,9 +24,13 @@ import { nextOccurrences, notificationText } from '@/domain/notification';
 import { idsToCancel, notificationId } from '@/domain/notificationIds';
 import { nutritionReminder } from '@/domain/nutrition';
 import { buildRecap } from '@/domain/recap';
+import { buildSleepPrep } from '@/domain/sleepPrep';
 import { SETTINGS } from '@/domain/settings';
 import { effortTargetRecapLine } from '@/domain/texts/effortTarget';
 import { EXPERIMENT_NOTIFICATION } from '@/domain/texts/experiments';
+import { bedtimeRecapLine } from '@/domain/texts/sleepPrep';
+
+import { runBedtimeReminder } from './bedtimeReminder';
 
 const CHANNEL_ID = 'recap-matin';
 
@@ -80,8 +84,9 @@ async function schedule(now: Date): Promise<void> {
   if ((await getNotificationPermission()) !== 'granted') return;
   await ensureChannel();
   const today = dayKey(now);
-  const [time, nights, alerts, periods, experiments] = await Promise.all([
+  const [time, user, nights, alerts, periods, experiments] = await Promise.all([
     getNotificationTime(),
+    getUserSettings(),
     loadNights(),
     loadAlerts().catch(() => []),
     loadPeriods().catch(() => []),
@@ -119,10 +124,14 @@ async function schedule(now: Date): Promise<void> {
         journalMissing: !filled.has(key),
         experimentLine: experimentLine(experiment, periods, key),
         effortTargetLine: loadInputs ? effortTargetLine(loadInputs, recap, key) : null,
+        // Lot 6 : l'heure de coucher du soir, une fois la nuit de ce matin-là connue.
+        bedtimeLine: recap.night ? bedtimeRecapLine(buildSleepPrep(nights, key, periods, user.sleepNeedMinutes)) : null,
       }),
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL_ID },
     });
   }
+  // Lot 6 : le rappel du coucher suit les mêmes moments (synchro, période, réglages).
+  await runBedtimeReminder(now).catch(() => undefined);
 }
 
 /** Ligne « Expérience : … » du récap du matin `day` (null : pas de consigne ce jour-là). */

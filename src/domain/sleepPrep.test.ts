@@ -6,7 +6,16 @@ import { addDays } from './dates';
 import type { NightValue } from './nightly';
 import type { Period } from './periods';
 import { SETTINGS } from './settings';
-import { bedtimeAdvice, bedtimeReminderAt, buildSleepPrep, dayTypeOf, sleepDebt, typicalNights } from './sleepPrep';
+import {
+  bedtimeAdvice,
+  bedtimeReminderAt,
+  buildSleepPrep,
+  dayTypeOf,
+  sleepDebt,
+  typicalNights,
+  type SleepDebt,
+  type Typical,
+} from './sleepPrep';
 
 const TODAY = '2026-12-20';
 const NEED = 450;
@@ -127,8 +136,8 @@ describe('heure de réveil prévue et coucher habituel', () => {
 });
 
 describe('heure de coucher conseillée', () => {
-  const typical = (bed: number) => ({ state: 'ok', dayType: 'work', nights: 14, wakeMinutes: 7 * 60 + 5, bedMinutes: bed }) as const;
-  const debt = (minutes: number) => ({ state: 'ok', minutes, measured: 7, nights: [] }) as const;
+  const typical = (bed: number): Typical => ({ state: 'ok', dayType: 'work', nights: 14, wakeMinutes: 7 * 60 + 5, bedMinutes: bed });
+  const debt = (minutes: number): SleepDebt => ({ state: 'ok', minutes, measured: 7, nights: [] });
 
   it('réveil prévu moins besoin, 15 min et rattrapage (au plus 30 min)', () => {
     // Dette de 130 min : un quart = 32,5 → plafonné à 30. 7 h 05 − 7 h 30 − 15 − 30 = 22 h 50.
@@ -160,7 +169,7 @@ describe('heure de coucher conseillée', () => {
   });
 
   it('arrondit à 5 minutes', () => {
-    const a = bedtimeAdvice({ ...typical(23 * 60 + 30), wakeMinutes: 7 * 60 + 2 }, debt(0), NEED);
+    const a = bedtimeAdvice({ state: 'ok', dayType: 'work', nights: 14, wakeMinutes: 7 * 60 + 2, bedMinutes: 23 * 60 + 30 }, debt(0), NEED);
     if (a.state === 'ok') expect(a.bedMinutes % 5).toBe(0);
   });
 

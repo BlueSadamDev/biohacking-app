@@ -27,6 +27,8 @@ describe('valeurs par défaut des réglages', () => {
       alertsEnabled: true,
       coachEnabled: true,
       experimentReminderEnabled: true,
+      sleepNeedMinutes: 450,
+      bedtimeReminderEnabled: true,
     });
   });
 });

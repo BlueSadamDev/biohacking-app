@@ -23,6 +23,7 @@ import { RichText } from '@/components/RichText';
 import { formatHeaderDate } from '@/components/format';
 import { EffortTargetCard } from '@/components/EffortTargetCard';
 import { LoadCard } from '@/components/LoadCard';
+import { NightCard } from '@/components/NightCard';
 import { NutritionCard } from '@/components/NutritionCard';
 import { OpenZeppCard } from '@/components/OpenZeppCard';
 import { MetricTile } from '@/components/MetricTile';
@@ -71,7 +72,7 @@ async function loadExperimentCard(periods: readonly Period[], today: string): Pr
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { loading, syncing, access, recap, nights, periods, load, effortTarget, alerts, nutrition, journalFilled, error, sync, syncOnReturn, reload } =
+  const { loading, syncing, access, recap, nights, periods, load, effortTarget, sleepPrep, bedtimeReminderMinutes, alerts, nutrition, journalFilled, error, sync, syncOnReturn, reload } =
     useHealthData();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [experiment, setExperiment] = useState<ExperimentCardState>(null);
@@ -200,6 +201,9 @@ export default function HomeScreen() {
 
           {/* Cible d'effort du jour (lot 5e) : repère de prudence, recalculé à chaque relecture. */}
           <EffortTargetCard target={effortTarget} updating={syncing} />
+
+          {/* Ta nuit (lot 6) : heure de coucher conseillée et dette de sommeil, sans couleur d'état. */}
+          <NightCard prep={sleepPrep} reminderMinutes={bedtimeReminderMinutes} updating={syncing} />
 
           {/* Alerte du jour : seulement s'il y en a une, jamais pendant la calibration ni pendant une période. */}
           {!period && alerts?.today && recap?.calibration.done && (

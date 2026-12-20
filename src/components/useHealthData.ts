@@ -14,6 +14,7 @@ import { runPeriodReminder } from '@/background/periodReminder';
 import { captureEveningScreenTime } from '@/background/screenTimeCapture';
 import { runStrengthReminder } from '@/background/strengthReminder';
 import { loadAlertsOverview, type AlertsOverview } from '@/db/alerts';
+import { getUserSettings } from '@/db/appSettings';
 import { loadNights } from '@/db/healthData';
 import { loadLoadInputs } from '@/db/loadData';
 import { loadYesterdayNutrition } from '@/db/nutritionData';
@@ -28,6 +29,7 @@ import { buildEffortTarget, type EffortTarget } from '@/domain/effortTarget';
 import { buildLoadSummary, type LoadSummary } from '@/domain/load';
 import type { NightValue } from '@/domain/nightly';
 import { buildRecap, type MorningRecap } from '@/domain/recap';
+import { bedtimeReminderAt, buildSleepPrep, reminderMinuteOfDay, type SleepPrep } from '@/domain/sleepPrep';
 import {
   checkAccess,
   ESSENTIAL_SYNC_TYPES,
@@ -50,6 +52,10 @@ export type HealthData = {
   load: LoadSummary | null;
   /** Cible d'effort du jour (lot 5e) ; recalculée à chaque relecture, jamais enregistrée. */
   effortTarget: EffortTarget | null;
+  /** Préparation de la nuit (lot 6) ; recalculée à chaque relecture, jamais enregistrée. */
+  sleepPrep: SleepPrep | null;
+  /** Heure du rappel du coucher de ce soir (minutes depuis minuit) ; null : pas de rappel ce soir. */
+  bedtimeReminderMinutes: number | null;
   /** Alerte du jour et alertes non lues (bouton Alertes de l'accueil). */
   alerts: AlertsOverview | null;
   /** Nutrition d'hier par rapport aux cibles. */
@@ -70,6 +76,8 @@ let state: HealthData = {
   recap: null,
   load: null,
   effortTarget: null,
+  sleepPrep: null,
+  bedtimeReminderMinutes: null,
   alerts: null,
   nutrition: null,
   journalFilled: false,
@@ -100,21 +108,26 @@ export async function reloadFromDb(): Promise<void> {
     const [nights, periods] = await Promise.all([loadNights(), loadPeriods()]);
     const now = new Date();
     const today = dayKey(now);
-    const [loadInputs, alerts, nutrition, filled] = await Promise.all([
+    const [loadInputs, alerts, nutrition, filled, user] = await Promise.all([
       loadLoadInputs(nights, today, now).catch(() => null),
       loadAlertsOverview(today).catch(() => null),
       loadYesterdayNutrition(today, now).catch(() => null),
       filledJournalDates([today]).catch(() => new Set<string>()),
+      getUserSettings().catch(() => null),
     ]);
     const recap = buildRecap(nights, today, SETTINGS, periods);
     const load = loadInputs ? safely(() => buildLoadSummary(loadInputs)) : null;
     const effortTarget = loadInputs ? safely(() => buildEffortTarget(loadInputs, recap)) : null;
+    const sleepPrep = safely(() => buildSleepPrep(nights, today, periods, user?.sleepNeedMinutes));
+    const reminderAt = sleepPrep && (user?.bedtimeReminderEnabled ?? true) ? bedtimeReminderAt(sleepPrep, now.getTime()) : null;
     setState({
       nights,
       periods,
       recap,
       load,
       effortTarget,
+      sleepPrep,
+      bedtimeReminderMinutes: reminderAt === null ? null : reminderMinuteOfDay(reminderAt),
       alerts,
       nutrition,
       journalFilled: filled.has(today),

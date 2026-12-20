@@ -6,6 +6,7 @@ import type { CoachExperiments } from '../coachExperiments';
 import type { EffortTarget } from '../effortTarget';
 import { targetProgress } from '../nutrition';
 import { buildRecap } from '../recap';
+import { buildSleepPrep } from '../sleepPrep';
 import { series } from './nights';
 
 export const COACH_TODAY = '2026-11-08';
@@ -65,6 +66,8 @@ export function coachInputs(overrides: Partial<CoachInputs> = {}): CoachInputs {
         action: 'Place tes séances intenses avant 20 h quand c’est possible.',
       },
     ],
+    // Lot 6 : dette de sommeil et heure de coucher conseillée (sommeil visé de 7 h 30).
+    sleepPrep: buildSleepPrep(COACH_NIGHTS, COACH_TODAY, [], 450),
     ...overrides,
   };
 }

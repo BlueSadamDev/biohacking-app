@@ -5,7 +5,7 @@ import { addDays } from '../dates';
 import type { NightValue } from '../nightly';
 import { buildSleepPrep, type SleepPrep } from '../sleepPrep';
 import { plainText } from './markup';
-import { bedtimeNotificationBody, bedtimeRecapLine, nightCardText } from './sleepPrep';
+import { bedtimeNotificationBody, bedtimeRecapLine, nightCardText, sleepPrepCheckLines } from './sleepPrep';
 
 const TODAY = '2026-12-20';
 
@@ -78,5 +78,26 @@ describe('récap et notification', () => {
     if (withDebt.state !== 'ok' || noDebt.state !== 'ok') throw new Error('heure attendue');
     expect(bedtimeNotificationBody(withDebt)).toMatch(/pour rattraper ta dette de sommeil\.$/);
     expect(bedtimeNotificationBody(noDebt)).toMatch(/pour garder tes 7 h 30\.$/);
+  });
+});
+
+describe('carte « Nuit » de Contrôle des données', () => {
+  it('détaille la dette nuit par nuit, le réveil prévu, le rattrapage et l’heure conseillée', () => {
+    const lines = sleepPrepCheckLines(prepOf(withShortWeek(390)));
+    expect(lines[0]).toBe('Sommeil visé : 7 h 30.');
+    expect(lines[1]).toBe('Nuits mesurées : 7 sur 7.');
+    expect(lines[2]).toBe('2026-12-14 : 6 h 30 dormies, manque 1 h.');
+    expect(lines).toContain('Dette de sommeil : 7 h.');
+    expect(lines.some((l) => l.startsWith('Heure de réveil prévue demain : 7 h 05 (médiane de 14 nuits de semaine'))).toBe(true);
+    expect(lines.some((l) => l.startsWith('Rattrapage compris : 30 min.'))).toBe(true);
+    expect(lines[lines.length - 1]).toMatch(/^Heure conseillée : \d+ h( \d{2})?/);
+  });
+
+  it('dit pourquoi il n’y a ni dette ni heure', () => {
+    const lines = sleepPrepCheckLines(prepOf(nights(3, 450)));
+    expect(lines).toContain('Dette non calculable : 3 nuits mesurées, 5 requises.');
+    expect(lines.some((l) => l.startsWith('Pas d’heure de réveil : 1 nuits de semaine retenues, 5 requises.'))).toBe(true);
+    expect(lines[lines.length - 1]).toBe('Pas d’heure conseillée.');
+    expect(sleepPrepCheckLines(null)).toEqual(['Pas encore de calcul de la nuit.']);
   });
 });

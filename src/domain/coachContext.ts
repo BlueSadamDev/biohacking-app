@@ -12,6 +12,7 @@ import type { Journey } from './insights';
 import { experimentsLine, type CoachExperiments } from './coachExperiments';
 import { extractNumbers } from './coachNumbers';
 import type { EffortTarget } from './effortTarget';
+import type { SleepPrep } from './sleepPrep';
 import { addDays } from './dates';
 import type { LoadStatus, LoadSummary } from './load';
 import type { NightValue } from './nightly';
@@ -23,7 +24,8 @@ import { computeRecovery } from './recovery';
 import type { MorningRecap } from './recap';
 import { SETTINGS, type Settings } from './settings';
 import { EXERCISE_LABEL, type ExerciseProgress, type StrengthTrend } from './strength';
-import { countOf } from './texts/common';
+import { countOf, hoursMinutes } from './texts/common';
+import { clock } from './texts/experiments';
 import { DISCOVERIES, insightRange, insightSentence } from './texts/insights';
 import { plainText } from './texts/markup';
 import { loadComparison, loadPercent } from './texts/today';
@@ -58,6 +60,8 @@ export type CoachInputs = {
   experiments?: CoachExperiments | null;
   /** Lot 5e : cible d'effort du jour (recalculée, jamais enregistrée). */
   effortTarget?: EffortTarget | null;
+  /** Lot 6 : préparation de la nuit (dette de sommeil, heure de coucher conseillée), recalculée, jamais enregistrée. */
+  sleepPrep?: SleepPrep | null;
 };
 
 export type SectionKey =
@@ -77,7 +81,8 @@ export type SectionKey =
   | 'behaviors'
   | 'discoveries'
   | 'experiments'
-  | 'effortTarget';
+  | 'effortTarget'
+  | 'sleepPrep';
 
 export type CoachSection = {
   key: SectionKey;
@@ -550,6 +555,48 @@ function effortTargetSection(i: CoachInputs, s: Settings): CoachSection {
   });
 }
 
+/**
+ * Préparation de la nuit (lot 6, étape 1 ; fiches L7 et L19) : dette de sommeil et heure de coucher conseillée
+ * avec sa raison, écrites par l'app. Le coach ne calcule rien : il reformule ces faits, sans aucun chiffre.
+ */
+function sleepPrepSection(i: CoachInputs): CoachSection {
+  const title = 'Préparation de la nuit';
+  const p = i.sleepPrep;
+  if (!p) return section('sleepPrep', title, null, { hasDebt: null, hasAdvice: false });
+  const parts: string[] = [];
+  if (p.debt.state === 'ok') {
+    parts.push(
+      p.debt.minutes === 0
+        ? 'dette de sommeil nulle sur les 7 dernières nuits (aucune dette)'
+        : `dette de sommeil de ${hoursMinutes(p.debt.minutes)} sur les ${p.debt.nights.length} dernières nuits`,
+    );
+  } else {
+    parts.push('dette de sommeil non calculable : il manque des nuits mesurées cette semaine');
+  }
+  const a = p.advice;
+  if (a.state === 'ok') {
+    const why = [
+      `réveil prévu demain vers ${clock(a.wakeMinutes)}`,
+      `sommeil visé de ${hoursMinutes(a.needMinutes)}`,
+      `${SETTINGS.sleepPrep.fallAsleepMinutes} minutes pour s’endormir`,
+    ];
+    if (a.catchUpMinutes > 0) why.push(`${a.catchUpMinutes} minutes de rattrapage de la dette`);
+    parts.push(`heure de coucher conseillée ce soir : ${clock(a.bedMinutes)} (${why.join(', ')})`);
+    if (a.limited) parts.push('avancer davantage le coucher le rendrait irrégulier : le reste de la dette se rattrape les soirs suivants');
+  } else {
+    parts.push('pas d’heure de coucher conseillée ce soir : il manque des nuits pour connaître ton heure de lever');
+  }
+  const built = section('sleepPrep', title, parts.join(', '), {
+    hasDebt: p.debt.state === 'ok' ? p.debt.minutes > 0 : null,
+    debtMinutes: p.debt.state === 'ok' ? p.debt.minutes : null,
+    hasAdvice: a.state === 'ok',
+  });
+  // Ni dette calculable ni heure conseillée : l'app répond elle-même (rien d'utile à reformuler).
+  return p.debt.state !== 'ok' && a.state !== 'ok'
+    ? { ...built, missing: 'il manque des nuits mesurées pour calculer ta dette de sommeil et ton heure de coucher conseillée' }
+    : built;
+}
+
 /** Construit le résumé chiffré du coach à partir des résultats de l'app. */
 export function buildCoachContext(i: CoachInputs, settings: Settings = SETTINGS): CoachContext {
   const cal = i.recap.calibration;
@@ -578,6 +625,7 @@ export function buildCoachContext(i: CoachInputs, settings: Settings = SETTINGS)
     discoveriesSection(i),
     experimentsSection(i, settings),
     effortTargetSection(i, settings),
+    sleepPrepSection(i),
   ];
   const text = [`Résumé de mes données calculé par l’app Aube (au ${i.today}) :`, ...sections.map((s) => `- ${s.line}`)].join('\n');
   return { date: i.today, calibrating: !cal.done, sections, text, numbers: [...new Set(extractNumbers(text))] };

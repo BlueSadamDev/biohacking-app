@@ -126,7 +126,6 @@ export function buildUserMessage(context: CoachContext, task: CoachTask, setting
 
 /**
  * Réponse écrite par l'app, sans le modèle, quand elle sait déjà qu'il ne peut pas bien répondre :
- * - question sur une notion pas encore calculée (`coach.questions.notComputed`) ;
  * - question hors des sujets suivis par l'app (ni sujet reconnu, ni question générale sur la forme) ;
  * - rubrique principale de la question sans chiffres, ou sans verdict possible (cible non calculable).
  * Renvoie null quand le modèle doit répondre.
@@ -138,10 +137,6 @@ export function appAnswer(
 ): { text: string; facts: string[] } | null {
   if (task.kind !== 'question') return null;
   const q = settings.coach.questions;
-  // Notion que l'app ne calcule pas encore (dette de sommeil) : l'app le dit, avec les chiffres voisins.
-  const lowerQuestion = task.text.toLowerCase();
-  const notComputed = q.notComputed.find((n) => new RegExp(n.pattern).test(lowerQuestion));
-  if (notComputed) return { text: notComputed.text, facts: pick(context, notComputed.sections).map((s) => s.line) };
   const topics = focusSections(task, settings).filter((k) => k !== 'alerts' && k !== 'links');
   if (topics.length === 0) {
     const text = task.text.toLowerCase();

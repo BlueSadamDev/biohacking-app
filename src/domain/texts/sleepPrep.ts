@@ -109,3 +109,45 @@ export function nightCardText(prep: SleepPrep, minNights: number = SETTINGS.slee
     bars: true,
   };
 }
+
+/** Carte « Nuit » de Contrôle des données (texte nu, sans relief) : le calcul nuit par nuit. */
+export const SLEEP_PREP_CHECK = {
+  title: 'Nuit',
+  none: 'Pas encore de calcul de la nuit.',
+  need: (needMinutes: number) => `Sommeil visé : ${hoursMinutes(needMinutes)}.`,
+  measured: (measured: number, total: number) => `Nuits mesurées : ${measured} sur ${total}.`,
+  night: (date: string, asleep: number | null, delta: number | null, tagged: boolean) =>
+    asleep === null || delta === null
+      ? `${date} : pas de données.`
+      : `${date} : ${hoursMinutes(asleep)} dormies, ${delta > 0 ? `manque ${hoursMinutes(delta)}` : delta < 0 ? `rembourse ${hoursMinutes(-delta)}` : 'à la cible'}${tagged ? ' (jour étiqueté, compté)' : ''}.`,
+  debt: (minutes: number) => `Dette de sommeil : ${minutes === 0 ? 'aucune' : hoursMinutes(minutes)}.`,
+  debtMissing: (measured: number, required: number) => `Dette non calculable : ${measured} nuits mesurées, ${required} requises.`,
+  wake: (dayType: DayType, nights: number, wakeMinutes: number) =>
+    `Heure de réveil prévue demain : ${clock(wakeMinutes)} (médiane de ${nights} nuits de ${DAY_TYPE[dayType]}, hors jours étiquetés).`,
+  wakeMissing: (dayType: DayType, nights: number, required: number) =>
+    `Pas d’heure de réveil : ${nights} nuits de ${DAY_TYPE[dayType]} retenues, ${required} requises.`,
+  usualBed: (bedMinutes: number) => `Coucher habituel : ${clock(bedMinutes)}.`,
+  catchUp: (minutes: number) => `Rattrapage compris : ${minutes} min.`,
+  advice: (bedMinutes: number, limited: boolean) =>
+    `Heure conseillée : ${clock(bedMinutes)}${limited ? ' (limitée à 1 h avant le coucher habituel)' : ''}.`,
+  noAdvice: 'Pas d’heure conseillée.',
+} as const;
+
+/** Lignes de la carte « Nuit » de Contrôle des données. */
+export function sleepPrepCheckLines(prep: SleepPrep | null, settings: typeof SETTINGS = SETTINGS): string[] {
+  const c = SLEEP_PREP_CHECK;
+  if (!prep) return [c.none];
+  const p = settings.sleepPrep;
+  const lines = [c.need(prep.needMinutes), c.measured(prep.debt.measured, prep.debt.nights.length)];
+  for (const n of prep.debt.nights) lines.push(c.night(n.date, n.asleepMinutes, n.deltaMinutes, n.tagged));
+  lines.push(prep.debt.state === 'ok' ? c.debt(prep.debt.minutes) : c.debtMissing(prep.debt.measured, p.debtMinNights));
+  const t = prep.typical;
+  lines.push(
+    t.state === 'ok' ? c.wake(t.dayType, t.nights, t.wakeMinutes) : c.wakeMissing(t.dayType, t.nights, p.typicalMinNights),
+  );
+  if (t.state === 'ok') lines.push(c.usualBed(t.bedMinutes));
+  const a = prep.advice;
+  if (a.state === 'ok') lines.push(c.catchUp(a.catchUpMinutes), c.advice(a.bedMinutes, a.limited));
+  else lines.push(c.noAdvice);
+  return lines;
+}

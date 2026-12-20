@@ -1,7 +1,9 @@
 import { coachInputs } from './__fixtures__/coach';
+import { series } from './__fixtures__/nights';
 import { buildCoachContext } from './coachContext';
 import { checkAnswer, describeProblem, dropMetaSentences, sanitize } from './coachGuard';
 import { SETTINGS } from './settings';
+import { buildSleepPrep } from './sleepPrep';
 
 // Résumé fictif : protéines sous la cible, sommeil sous la durée visée, HRV sous la plage,
 // charge en hausse, zone 2 sous la cible, récupération en baisse, aucune alerte qui persiste.
@@ -182,13 +184,23 @@ describe('contrôle du conseil du coach', () => {
     expect(kinds("Tu n'as pas de dette de sommeil.")).toContain('contradiction');
   });
 
-  it('retire une phrase sur la dette de sommeil tant que l’app ne la calcule pas', () => {
+  // Lot 6, étape 1 : la dette est dans le résumé, le coach peut en parler ; il ne la contredit pas.
+  it('accepte une phrase sur la dette de sommeil, maintenant calculée par l’app', () => {
     const r = checkAnswer('Ta dette de sommeil se creuse. Tu dors moins que visé.\nAction : couche-toi plus tôt ce soir.', ctx, {
       kind: 'question',
       text: 'Est-ce que je dors assez ?',
     });
-    expect(r.removed.map((x) => x.problem.kind)).toEqual(['unmeasured']);
-    expect(r.text).toBe('Tu dors moins que visé.\nAction : couche-toi plus tôt ce soir.');
+    expect(r.removed).toEqual([]);
+    expect(r.ok).toBe(true);
+  });
+
+  it('refuse « plus de dette » quand l’app en calcule une, et « dette élevée » quand elle est nulle', () => {
+    expect(kinds('Ta dette de sommeil est rattrapée.')).toContain('contradiction');
+    expect(kinds('Tu as comblé ta dette de sommeil ? Ta dette est nulle.')).toContain('contradiction');
+    const rested = series('2026-11-08', 30, () => ({ asleepMinutes: 480 }));
+    const noDebt = buildCoachContext(coachInputs({ nights: rested, sleepPrep: buildSleepPrep(rested, '2026-11-08', [], 450) }));
+    const problems = checkAnswer('Ta dette de sommeil est élevée.', noDebt).problems.map((p) => p.kind);
+    expect(problems).toContain('contradiction');
   });
 
   it('refuse une réponse à une question ou à un « Pourquoi ? » sans ligne « Action : »', () => {

@@ -127,6 +127,39 @@ export const SETTINGS = {
     contributionMargin: 5,
   },
 
+  /**
+   * Préparation de la nuit (lot 6, étape 1 ; F12 point 2, fiches L6, L7, L8, L19). Dette de sommeil, heure
+   * de réveil prévue et heure de coucher conseillée. Un repère, jamais un verdict : aucune alerte.
+   */
+  sleepPrep: {
+    /** Sommeil visé : 7 h 30 par défaut, de 6 h à 10 h, par quarts d'heure (Réglages > Mes cibles). */
+    needDefaultMinutes: 7.5 * 60,
+    needMinMinutes: 6 * 60,
+    needMaxMinutes: 10 * 60,
+    needStepMinutes: 15,
+    /** Dette : nuits comptées (dernière nuit comprise) et nuits mesurées au minimum. */
+    debtNights: 7,
+    debtMinNights: 5,
+    /** Heure de réveil et coucher habituels : médiane des N dernières nuits du même type de jour. */
+    typicalNights: 14,
+    typicalMinNights: 5,
+    /** Recherche des nuits du même type : au plus N jours en arrière (le week-end n'a que 4 nuits sur 14 jours). */
+    lookbackDays: 120,
+    /** Jours libres (0 = dimanche) ; les autres jours sont des jours travaillés. */
+    freeWeekdays: [0, 6] as readonly number[],
+    /** Temps pour s'endormir, retiré de l'heure conseillée. */
+    fallAsleepMinutes: 15,
+    /** Rattrapage : part de la dette rattrapée chaque soir, au plus N minutes (fiche L19). */
+    catchUpShare: 0.25,
+    catchUpMaxMinutes: 30,
+    /** L'heure conseillée n'est jamais plus de N minutes avant le coucher habituel (fiche L7). */
+    maxEarlierThanUsualMinutes: 60,
+    /** Arrondi de l'heure conseillée. */
+    roundMinutes: 5,
+    /** Rappel du coucher : N minutes avant l'heure conseillée. */
+    reminderLeadMinutes: 30,
+  },
+
   /** Couleurs d'état (DESIGN.md) : vert ≥ goodMin, corail ≤ lowMax, ambre entre les deux. */
   zones: { goodMin: 67, lowMax: 33 },
 
@@ -748,7 +781,9 @@ export const SETTINGS = {
       { pattern: 'expérience|experience|tirage|tiré au sort|tire au sort|consigne', sections: ['experiments'] },
       { pattern: 'cible d.effort|effort du jour|repère|repere|fourchette|combien.{0,20}(entra[iî]n|effort)', sections: ['effortTarget', 'load'] },
       { pattern: 'prot[ée]ine|manger|mange|nutrition|calorie|repas|alimentation', sections: ['nutrition', 'weight'] },
-      { pattern: 'sommeil|dormi|dormir|\\bdor[st]\\b|nuit|coucher|sieste|réveil|reveil|\\bdette', sections: ['sleep', 'recovery'] },
+      // Lot 6 : dette de sommeil et heure de coucher conseillée (en tête : sujet principal).
+      { pattern: '\\bdette|heure.{0,15}(coucher|dormir)|(me|se|te) couch|quand.{0,20}(me )?couch|coucher conseill', sections: ['sleepPrep', 'sleep'] },
+      { pattern: 'sommeil|dormi|dormir|\\bdor[st]\\b|nuit|coucher|sieste|réveil|reveil', sections: ['sleep', 'recovery'] },
       { pattern: 'hrv|variabilit', sections: ['hrv', 'recovery'] },
       { pattern: 'fc au repos|fréquence cardiaque|pouls|bpm', sections: ['restingHr', 'recovery'] },
       { pattern: 'charge|entra[iî]nement|séance|seance|surcharge', sections: ['load', 'zone2'] },
@@ -837,18 +872,6 @@ export const SETTINGS = {
         'santé',
         'sport',
       ] as readonly string[],
-      /**
-       * Correction du 18 décembre 2026 : notions que l'app ne calcule pas encore. Une question qui en parle
-       * reçoit cette réponse de l'app, sans le modèle (il inventerait un verdict), avec les chiffres des
-       * rubriques `sections`. À retirer quand la notion entre dans le résumé (dette : lot 6, étape 1).
-       */
-      notComputed: [
-        {
-          pattern: '\\bdette',
-          text: 'Je ne calcule pas encore ta dette de sommeil : elle arrivera avec la préparation de la nuit. Ta durée de sommeil récente est juste en dessous.',
-          sections: ['sleep'],
-        },
-      ] as readonly { pattern: string; text: string; sections: readonly string[] }[],
       /** Question qui demande une valeur (« combien », « quelle est ») : chiffres utilisés affichés ouverts. */
       valuePatterns: ['combien', "\\bquel(le)?s? (est|sont|était)", '\\b(à|a) quel'] as readonly string[],
       /**
@@ -872,6 +895,7 @@ export const SETTINGS = {
         discoveries: 'aucune découverte assez sûre dans tes analyses pour l’instant',
         experiments: 'aucune expérience en cours ni terminée avec une conclusion, tu peux en lancer une depuis Tendances, Mes expériences',
         effortTarget: 'pas de cible d’effort calculée aujourd’hui',
+        sleepPrep: 'la préparation de la nuit n’est pas calculée pour l’instant',
       } as Readonly<Record<string, string>>,
       general: [
         'Est-ce que je récupère bien ?',
@@ -894,6 +918,7 @@ export const SETTINGS = {
         weight: ['Est-ce que je prends du muscle ou du gras ?', 'Mon poids va-t-il dans le bon sens ?'],
         experiments: ['Que veut dire le résultat de mon expérience ?', 'Pourquoi le résultat de mon expérience n’est-il pas affiché en cours de route ?'],
         effortTarget: ['D’où vient ma cible d’effort ?', 'Que faire si j’ai déjà dépassé ma cible d’effort ?'],
+        sleepPrep: ['Pourquoi cette heure de coucher ?', 'Comment rattraper ma dette de sommeil ?'],
       } as Readonly<Record<string, readonly string[]>>,
     },
     /** Rubriques liées au thème d'une alerte (« Pourquoi ? »). */
@@ -938,7 +963,7 @@ export const SETTINGS = {
        * Notions que l'app ne mesure pas (« la qualité reste bonne »), sauf si le mot
        * figure déjà dans le résumé.
        */
-      unmeasured: ['qualit', 'hydrat', '\\bstress', '\\bdette'] as readonly string[],
+      unmeasured: ['qualit', 'hydrat', '\\bstress'] as readonly string[],
       /**
        * Lot 5e (F11, fiche L17) : résultat présenté comme une preuve (« c'est prouvé », sauf s'il est nié :
        * « ce n'est pas prouvé ») et mention de blessure (même niée : la cible d'effort ne promet rien), sauf
@@ -995,6 +1020,23 @@ export const SETTINGS = {
             "dette[^.!?]{0,30}(n'est pas|n’est pas|pas|peu) (élevée|elevee|importante|grande)",
             "(n'as |n’as )?(pas|aucune) (de )?dette",
           ],
+        },
+        // Lot 6 : la dette de sommeil calculée par l'app ne se contredit pas.
+        {
+          section: 'sleepPrep',
+          field: 'hasDebt',
+          when: [true],
+          forbidden: [
+            "(n'as |n’as )?(pas|aucune|plus) (de )?dette",
+            'dette[^.!?]{0,30}(nulle|rattrapée|rattrapee|remboursée|remboursee|comblée|comblee|effacée|effacee)',
+            "dette[^.!?]{0,30}(n'est pas|n’est pas|pas|peu) (élevée|elevee|importante|grande)",
+          ],
+        },
+        {
+          section: 'sleepPrep',
+          field: 'hasDebt',
+          when: [false],
+          forbidden: ['dette[^.!?]{0,30}(élevée|elevee|importante|se creuse|s’accumule|s\'accumule)', "(as|a) (une )?dette"],
         },
         {
           section: 'hrv',

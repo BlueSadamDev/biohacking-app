@@ -4,6 +4,7 @@ import { buildCoachContext } from './coachContext';
 import { buildUserMessage, factsFor, fallbackAdvice, focusSections } from './coachPrompt';
 import { runCoach, type CoachModel } from './coachRun';
 import { buildRecap } from './recap';
+import { buildSleepPrep } from './sleepPrep';
 
 const ctx = buildCoachContext(coachInputs());
 
@@ -164,16 +165,29 @@ describe('demande au coach avec garde-fous', () => {
     expect(buildUserMessage(calibrating, question)).toContain('Calibration en cours');
   });
 
-  // Correction du 18 décembre 2026 : questions sur la dette de sommeil, pas encore calculée.
-  it('répond lui-même sur la dette de sommeil, sans charger le modèle, avec les chiffres du sommeil', async () => {
+  // Lot 6, étape 1 : la dette est calculée par l'app. Le modèle explique, l'app écrit le constat chiffré.
+  it('répond sur la dette de sommeil avec le modèle, et affiche le constat chiffré de l’app', async () => {
+    const advice = 'Tu dors moins que visé depuis quelques nuits.\nAction : couche-toi à l’heure conseillée ce soir.';
     for (const text of ['Quelle est ma dette de sommeil ?', "Non mais a combien d'heures est ma dette ?"]) {
-      const model = fakeModel([GOOD]);
+      const model = fakeModel([advice]);
       const out = await runCoach(model, ctx, { kind: 'question', text });
-      expect(model.calls).toHaveLength(0);
-      expect(out.kind).toBe('fallback');
-      expect(out.text).toContain('Je ne calcule pas encore ta dette de sommeil');
-      expect(out.facts).toEqual([ctx.sections.find((s) => s.key === 'sleep')!.line]);
+      expect(model.calls).toHaveLength(1);
+      expect(out.kind).toBe('answer');
+      expect(out.text).not.toContain('Je ne calcule pas encore');
+      expect(out.facts[0]).toContain('dette de sommeil de 7 h 35');
+      expect(out.facts[0]).toContain('heure de coucher conseillée ce soir : 22 h 45');
+      expect(model.calls[0]).toContain('Préparation de la nuit : dette de sommeil de 7 h 35');
     }
+  });
+
+  it('répond lui-même quand la nuit ne permet ni dette ni heure conseillée', async () => {
+    const few = series('2026-11-08', 3);
+    const bare = buildCoachContext(coachInputs({ nights: few, recap: buildRecap(few, '2026-11-08'), sleepPrep: buildSleepPrep(few, '2026-11-08', [], 450) }));
+    const model = fakeModel([GOOD]);
+    const out = await runCoach(model, bare, { kind: 'question', text: 'Quelle est ma dette de sommeil ?' });
+    expect(model.calls).toHaveLength(0);
+    expect(out.kind).toBe('fallback');
+    expect(out.text).toContain('il manque des nuits mesurées');
   });
 
   it('redemande puis remplace une réponse sans action', async () => {

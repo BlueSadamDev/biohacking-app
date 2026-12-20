@@ -2,6 +2,7 @@ import { COACH_NIGHTS, COACH_TODAY, coachInputs } from './__fixtures__/coach';
 import { series } from './__fixtures__/nights';
 import { buildCoachContext, fr, type SectionKey } from './coachContext';
 import { buildRecap } from './recap';
+import { buildSleepPrep } from './sleepPrep';
 import { targetProgress } from './nutrition';
 
 const lineOf = (key: SectionKey, ctx = buildCoachContext(coachInputs())) => ctx.sections.find((s) => s.key === key)!.line;
@@ -27,6 +28,7 @@ describe('résumé chiffré du coach', () => {
       'discoveries',
       'experiments',
       'effortTarget',
+      'sleepPrep',
     ]);
     expect(ctx.text.startsWith(`Résumé de mes données calculé par l’app Aube (au ${COACH_TODAY})`)).toBe(true);
   });
@@ -163,7 +165,38 @@ describe('résumé chiffré du coach', () => {
     const ctx = buildCoachContext(coachInputs());
     const nutrition = ctx.sections.find((s) => s.key === 'nutrition')!;
     expect(nutrition.values).toMatchObject({ proteinG: 118, proteinTargetG: 140, proteinReached: false, proteinDaysBelow7d: 4 });
-    expect(JSON.parse(JSON.stringify(ctx)).sections).toHaveLength(17);
+    expect(JSON.parse(JSON.stringify(ctx)).sections).toHaveLength(18);
     expect(COACH_NIGHTS).toHaveLength(60);
+  });
+
+  // Lot 6, étape 1 : dette de sommeil et heure de coucher conseillée écrites par l'app.
+  it('écrit la dette de sommeil et l’heure de coucher conseillée avec sa raison', () => {
+    const line = lineOf('sleepPrep');
+    expect(line).toContain('dette de sommeil de 7 h 35 sur les 7 dernières nuits');
+    expect(line).toContain('heure de coucher conseillée ce soir : 22 h 45');
+    expect(line).toContain('réveil prévu demain vers 7 h');
+    expect(line).toContain('sommeil visé de 7 h 30');
+    expect(line).toContain('30 minutes de rattrapage de la dette');
+    const section = buildCoachContext(coachInputs()).sections.find((s) => s.key === 'sleepPrep')!;
+    expect(section.values).toMatchObject({ hasDebt: true, debtMinutes: 455, hasAdvice: true });
+    expect(section.missing).toBeUndefined();
+  });
+
+  it('dit « aucune dette » quand elle est nulle et « non calculable » quand il manque des nuits', () => {
+    const rested = series(COACH_TODAY, 30, () => ({ asleepMinutes: 480 }));
+    const noDebt = buildCoachContext(coachInputs({ nights: rested, sleepPrep: buildSleepPrep(rested, COACH_TODAY, [], 450) }));
+    expect(noDebt.sections.find((s) => s.key === 'sleepPrep')!.line).toContain('dette de sommeil nulle');
+    expect(noDebt.sections.find((s) => s.key === 'sleepPrep')!.values.hasDebt).toBe(false);
+
+    const few = series(COACH_TODAY, 3);
+    const none = buildCoachContext(coachInputs({ nights: few, sleepPrep: buildSleepPrep(few, COACH_TODAY, [], 450) })).sections.find((s) => s.key === 'sleepPrep')!;
+    expect(none.line).toContain('dette de sommeil non calculable');
+    expect(none.line).toContain('pas d’heure de coucher conseillée ce soir');
+    expect(none.missing).toBeDefined();
+  });
+
+  it('est indisponible sans calcul de la nuit', () => {
+    const ctx = buildCoachContext(coachInputs({ sleepPrep: null }));
+    expect(ctx.sections.find((s) => s.key === 'sleepPrep')!.available).toBe(false);
   });
 });

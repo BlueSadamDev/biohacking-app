@@ -30,6 +30,10 @@ export type UserSettings = {
   coachEnabled: boolean;
   /** Rappel du jour de l'expérience en cours (lot 5e). */
   experimentReminderEnabled: boolean;
+  /** Sommeil visé en minutes (lot 6) : sert à la dette de sommeil et à l'heure de coucher conseillée. */
+  sleepNeedMinutes: number;
+  /** Rappel du coucher (lot 6) : 30 min avant l'heure conseillée, même pendant les heures de silence. */
+  bedtimeReminderEnabled: boolean;
 };
 
 export function defaultUserSettings(settings: Settings = SETTINGS): UserSettings {
@@ -48,6 +52,8 @@ export function defaultUserSettings(settings: Settings = SETTINGS): UserSettings
     alertsEnabled: true,
     coachEnabled: true,
     experimentReminderEnabled: true,
+    sleepNeedMinutes: settings.sleepPrep.needDefaultMinutes,
+    bedtimeReminderEnabled: true,
   };
 }
 

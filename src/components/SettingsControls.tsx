@@ -169,16 +169,30 @@ export function ChoiceChips<T extends string>({
 }
 
 /** Heure réglable par pas : boutons − et + (44 px) autour de la valeur. */
-export function TimeStepper({ text, onMinus, onPlus, label }: { text: string; onMinus: () => void; onPlus: () => void; label: string }) {
+export function TimeStepper({
+  text,
+  onMinus,
+  onPlus,
+  label,
+  minusLabel = 'plus tôt',
+  plusLabel = 'plus tard',
+}: {
+  text: string;
+  onMinus: () => void;
+  onPlus: () => void;
+  label: string;
+  minusLabel?: string;
+  plusLabel?: string;
+}) {
   return (
     <View style={styles.stepper}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label} : plus tôt`} onPress={onMinus} style={styles.stepButton}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label} : ${minusLabel}`} onPress={onMinus} style={styles.stepButton}>
         <AppText style={styles.stepText}>−</AppText>
       </Pressable>
       <AppText style={[styles.value, styles.stepValue]} accessibilityLiveRegion="polite">
         {text}
       </AppText>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label} : plus tard`} onPress={onPlus} style={styles.stepButton}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label} : ${plusLabel}`} onPress={onPlus} style={styles.stepButton}>
         <AppText style={styles.stepText}>+</AppText>
       </Pressable>
     </View>

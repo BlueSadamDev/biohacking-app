@@ -21,6 +21,7 @@ import { validatePeriod, type Period, type PeriodType } from '@/domain/periods';
 import { Card, Pill } from '@/components/Card';
 import { RichText } from '@/components/RichText';
 import { formatHeaderDate } from '@/components/format';
+import { DaylightLine } from '@/components/DaylightLine';
 import { EffortTargetCard } from '@/components/EffortTargetCard';
 import { LoadCard } from '@/components/LoadCard';
 import { NightCard } from '@/components/NightCard';
@@ -72,7 +73,7 @@ async function loadExperimentCard(periods: readonly Period[], today: string): Pr
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { loading, syncing, access, recap, nights, periods, load, effortTarget, sleepPrep, bedtimeReminderMinutes, alerts, nutrition, journalFilled, error, sync, syncOnReturn, reload } =
+  const { loading, syncing, access, recap, nights, periods, load, effortTarget, sleepPrep, daylight, bedtimeReminderMinutes, alerts, nutrition, journalFilled, error, sync, syncOnReturn, reload } =
     useHealthData();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [experiment, setExperiment] = useState<ExperimentCardState>(null);
@@ -204,6 +205,8 @@ export default function HomeScreen() {
 
           {/* Ta nuit (lot 6) : heure de coucher conseillée et dette de sommeil, sans couleur d'état. */}
           <NightCard prep={sleepPrep} reminderMinutes={bedtimeReminderMinutes} updating={syncing} />
+          {/* Lumière du jour (lot 6, étape 4) : heures du soleil et durée du jour, sans conseil. */}
+          <DaylightLine daylight={daylight} />
 
           {/* Alerte du jour : seulement s'il y en a une, jamais pendant la calibration ni pendant une période. */}
           {!period && alerts?.today && recap?.calibration.done && (

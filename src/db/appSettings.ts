@@ -1,9 +1,11 @@
 // Réglages modifiables dans l'app (table `app_setting`, une ligne par réglage).
 // Valeur absente de la table = valeur par défaut (src/domain/profile.ts).
 
+import { cityById } from '@/domain/daylight';
 import { DEFAULT_TIME, type TimeOfDay } from '@/domain/notification';
 import { defaultUserSettings, type Sex, type UserSettings } from '@/domain/profile';
 
+import { SETTINGS } from '@/domain/settings';
 import { getDb } from './database';
 import { upsertRows } from './healthData';
 
@@ -27,6 +29,7 @@ const KEYS: Record<keyof UserSettings, string> = {
   experimentReminderEnabled: 'experiment_reminder_enabled',
   sleepNeedMinutes: 'sleep_need_minutes',
   bedtimeReminderEnabled: 'bedtime_reminder_enabled',
+  cityId: 'city_id',
 };
 
 function parseTime(value: string | undefined): TimeOfDay | null {
@@ -75,6 +78,7 @@ export async function getUserSettings(): Promise<UserSettings> {
     bedtimeReminderEnabled: raw.has(KEYS.bedtimeReminderEnabled)
       ? raw.get(KEYS.bedtimeReminderEnabled) === '1'
       : d.bedtimeReminderEnabled,
+    cityId: cityById(raw.get(KEYS.cityId), SETTINGS).id,
   };
 }
 

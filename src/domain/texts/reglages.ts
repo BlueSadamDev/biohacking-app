@@ -188,6 +188,8 @@ export const ANALYSES = {
     'alcohol-caffeine': 'Alcool et caféine, à conditions égales',
     'late-meal': 'Repas tardif',
     'late-intense-session': 'Séance intense finie moins d’une heure avant le coucher',
+    'screen-bedtime': 'Écran du soir et coucher',
+    daylength: 'Durée du jour et sommeil',
   } as Record<string, string>,
   waiting: (days: number, required: number) => `En attente de données : ${days} sur ${required} jours.`,
   missing: (kind: 'weighings' | 'yes' | 'no', have: number, need: number) =>
@@ -196,6 +198,7 @@ export const ANALYSES = {
       : `En attente : ${countOf(have, kind === 'yes' ? 'jour « oui »' : 'jour « non »', kind === 'yes' ? 'jours « oui »' : 'jours « non »')} sur ${need} nécessaires.`,
   blockedProfile: 'En attente : indique ta fréquence cardiaque max et ton sexe dans Réglages.',
   blockedLoad: 'En attente : charge non fiable (trop d’activités sans fréquence cardiaque).',
+  blockedRange: 'En attente : il faut des jours plus courts et plus longs dans tes nuits (au moins 3 h d’écart de durée du jour).',
   computed: (days: number) => `Calculée sur ${countOf(days, 'jour')}.`,
   unexpected: 'Résultat inattendu (contraire à la recherche) : il faut deux fois plus de jours avant de le retenir.',
   certainty: (c: string) => `certitude ${c}`,
@@ -224,6 +227,9 @@ const ESTIMATES: Record<string, { label: string; format: (v: number) => string }
   lateMealHrv: { label: 'Repas tardif → HRV de la nuit', format: plain('ms') },
   lateSessionSleep: { label: 'Séance intense tardive → durée du sommeil', format: plain('min', 0) },
   lateSessionHrv: { label: 'Séance intense tardive → HRV de la nuit', format: plain('ms') },
+  screenBedtime: { label: 'Écran du soir → heure du coucher (par heure d’écran)', format: plain('min', 0) },
+  screenSleep: { label: 'Écran du soir → durée du sommeil, à coucher égal (par heure d’écran)', format: plain('min', 0) },
+  daylengthSleep: { label: 'Durée du jour → durée du sommeil (par heure de jour)', format: plain('min', 0) },
 };
 
 /** Noms des types d'alerte, pour Contrôle des données (lot 5c). */

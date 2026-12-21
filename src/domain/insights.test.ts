@@ -98,6 +98,23 @@ describe('textes des cartes', () => {
     expect(insightAction(fatigue, null)).toBe('Espace tes séances dures d’au moins *3 jours*.');
   });
 
+  // Lot 6, étape 4 : écran du soir → coucher (L9) et durée du jour → sommeil (L13).
+  it('écran du soir et durée du jour : constat, fourchette, action, aucun diagnostic', () => {
+    const screen = est('screenBedtime', 15, 6, 24, 'moyenne');
+    expect(insightSentence(screen)).toBe('Chaque heure d’écran après 21 h décale ton coucher de *15 min*.');
+    expect(insightRange(screen)).toBe('Entre 6 et 24 min.');
+    expect(insightAction(screen, null)).toBe('*Pose ton téléphone plus tôt* les soirs où tu veux te coucher tôt.');
+    expect(insightAction(est('screenBedtime', -4, -9, 1, 'moyenne'), null)).toBe('*Continue à le noter dans le journal pour confirmer.*');
+
+    const day = est('daylengthSleep', -6, -11, -1, 'moyenne');
+    expect(insightSentence(day)).toBe('Chaque heure de jour en plus raccourcit ta nuit de *6 min*.');
+    expect(insightAction(day, null)).toBe('*Rien à changer : c’est l’effet de la saison.*');
+    for (const e of [screen, day]) {
+      expect(textProblems(plainText(insightSentence(e)))).toEqual([]);
+      expect(textProblems(plainText(insightAction(e, null)))).toEqual([]);
+    }
+  });
+
   it('calories de maintien comparées au plafond des Réglages, sans le modifier', () => {
     const m = est('maintenanceKcal', 2403, 2251, 2549, 'moyenne');
     expect(plainText(insightSentence(m))).toBe('Tu maintiens ton poids autour de 2 400 kcal par jour.');

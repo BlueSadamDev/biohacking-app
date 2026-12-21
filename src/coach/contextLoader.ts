@@ -15,6 +15,7 @@ import { loadCorrelations } from '@/db/trendsData';
 import { buildCoachContext, type CoachContext } from '@/domain/coachContext';
 import { coachExperiments } from '@/domain/coachExperiments';
 import { buildEffortTarget } from '@/domain/effortTarget';
+import { cityById, daylightOn } from '@/domain/daylight';
 import { buildSleepPrep } from '@/domain/sleepPrep';
 import { experimentProgress } from '@/domain/experiments';
 import { runningExperiment } from '@/domain/experimentView';
@@ -43,7 +44,8 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
   // Moyennes et normes du coach sans les jours étiquetés (la nuit du jour reste, comme sur l'accueil).
   const nights = withoutTaggedNights(allNights, periods, today);
   const recap = buildRecap(allNights, today, SETTINGS, periods);
-  const sleepNeed = (await getUserSettings().catch(() => null))?.sleepNeedMinutes ?? SETTINGS.sleepPrep.needDefaultMinutes;
+  const userSettings = await getUserSettings().catch(() => null);
+  const sleepNeed = userSettings?.sleepNeedMinutes ?? SETTINGS.sleepPrep.needDefaultMinutes;
   const [loadInputs, nutrition, proteinMeals, week, entries, alerts, correlations, discoveries, experiments] = await Promise.all([
     orNull(loadLoadInputs(allNights, today, now)),
     orNull(loadYesterdayNutrition(today, now)),
@@ -99,6 +101,7 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
     effortTarget,
     // Lot 6 : dette de sommeil et heure de coucher conseillée (recalculées, jamais enregistrées).
     // Toutes les nuits : celles des jours étiquetés comptent dans la dette (la dette est réelle).
+    daylight: safely(() => daylightOn(today, cityById(userSettings?.cityId))),
     sleepPrep: safely(() => buildSleepPrep(allNights, today, periods, sleepNeed)),
   });
 }

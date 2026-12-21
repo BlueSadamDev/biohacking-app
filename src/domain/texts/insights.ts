@@ -30,6 +30,8 @@ const NAMES: Record<AnalysisId, string> = {
   'alcohol-caffeine': 'alcool et caféine',
   'late-meal': 'repas tardif',
   'late-intense-session': 'séance intense tardive',
+  'screen-bedtime': 'écran du soir et coucher',
+  daylength: 'durée du jour et sommeil',
 };
 
 /** Certitude en mots (F9) : une seule formulation par niveau. */
@@ -86,6 +88,9 @@ const LINK_NAMES: Record<string, string> = {
   lateMealHrv: 'Repas tardif et HRV de la nuit',
   lateSessionSleep: 'Séance tardive et durée du sommeil',
   lateSessionHrv: 'Séance tardive et HRV de la nuit',
+  screenBedtime: 'Écran du soir et heure du coucher',
+  screenSleep: 'Écran du soir et durée du sommeil',
+  daylengthSleep: 'Durée du jour et durée du sommeil',
 };
 
 const UNIT = { hrv: 'ms', hrv2: 'ms', hr: 'battements', sleep: 'min' } as const;
@@ -107,6 +112,14 @@ export function insightSentence(e: Estimate, settings: Settings = SETTINGS): str
       return `Ton score de récupération suit *${v >= settings.insights.scoreGoodR ? 'bien' : 'peu'}* ton énergie du matin.`;
     case 'scoreStrength':
       return `Ton score de récupération suit *${v >= settings.insights.scoreGoodR ? 'bien' : 'peu'}* ta force du jour.`;
+  }
+  switch (e.key) {
+    case 'screenBedtime':
+      return `Chaque heure d’écran après ${settings.evidence.screenTime.eveningStartHour} h ${v > 0 ? 'décale' : 'avance'} ton coucher de *${amount(v)} min*.`;
+    case 'screenSleep':
+      return `À heure de coucher égale, chaque heure d’écran après ${settings.evidence.screenTime.eveningStartHour} h ${v > 0 ? 'allonge' : 'raccourcit'} ta nuit de *${amount(v)} min*.`;
+    case 'daylengthSleep':
+      return `Chaque heure de jour en plus ${v > 0 ? 'allonge' : 'raccourcit'} ta nuit de *${amount(v)} min*.`;
   }
   const f = EFFECTS[e.key];
   if (!f) return '';
@@ -132,6 +145,7 @@ export function insightRange(e: Estimate): string {
     case 'scoreStrength':
       return `Lien de ${fr(e.low, 2)} à ${fr(e.high, 2)}, sur une échelle de −1 à 1.`;
   }
+  if (e.key === 'screenBedtime' || e.key === 'screenSleep' || e.key === 'daylengthSleep') return `Entre ${show(a)} et ${show(b)} min.`;
   const f = EFFECTS[e.key];
   return f ? `Entre ${show(a)} et ${show(b)} ${UNIT[f.what]}.` : '';
 }
@@ -156,6 +170,14 @@ export function insightAction(e: Estimate, caloriesKcal: number | null, settings
         ? '*Fie-toi à ton score pour placer tes séances de force.*'
         : '*Écoute aussi ton ressenti avant une séance de force.*';
   }
+  switch (e.key) {
+    case 'screenBedtime':
+      return v > 0 ? '*Pose ton téléphone plus tôt* les soirs où tu veux te coucher tôt.' : '*Continue à le noter dans le journal pour confirmer.*';
+    case 'screenSleep':
+      return v < 0 ? '*Pose ton téléphone plus tôt* les soirs où tu veux bien dormir.' : '*Continue à le noter dans le journal pour confirmer.*';
+    case 'daylengthSleep':
+      return '*Rien à changer : c’est l’effet de la saison.*';
+  }
   const f = EFFECTS[e.key];
   if (!f) return '';
   return unfavorable(f.what, v) ? f.action : '*Continue à le noter dans le journal pour confirmer.*';
@@ -179,6 +201,8 @@ function pendingText(p: PendingInsight): string {
       return `${name} : indique ta fréquence cardiaque max et ton sexe dans Réglages`;
     case 'load':
       return `${name} : charge pas encore fiable`;
+    case 'range':
+      return `${name} : il faut des jours plus courts et plus longs (au moins ${SETTINGS.evidence.daylength.minRangeHours} h d’écart)`;
     case 'uncertain':
       return `${name} : encore incertain`;
   }

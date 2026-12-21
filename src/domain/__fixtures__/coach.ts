@@ -7,6 +7,7 @@ import type { EffortTarget } from '../effortTarget';
 import { targetProgress } from '../nutrition';
 import { buildRecap } from '../recap';
 import { proteinMeals } from '../proteinMeals';
+import { cityById, daylightOn } from '../daylight';
 import { fatTrend, waistTrend, type BodyMeasure } from '../bodyMeasures';
 import { buildSleepPrep } from '../sleepPrep';
 import { series } from './nights';
@@ -83,6 +84,8 @@ export function coachInputs(overrides: Partial<CoachInputs> = {}): CoachInputs {
       '2026-11-07',
       78.4,
     ),
+    // Lot 6, étape 4 : durée du jour à Paris au 8 novembre (heure d'hiver).
+    daylight: daylightOn(COACH_TODAY, cityById('paris'), 60),
     // Lot 6, étape 3 : tour de taille en baisse de 2 cm en un mois, masse grasse sans assez de saisies.
     bodyMeasures: {
       fat: fatTrend([], COACH_TODAY),

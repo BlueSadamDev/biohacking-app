@@ -872,15 +872,19 @@ fictives). Règles de calcul : F12 du cahier des charges.
   téléphone plus tôt* les soirs où tu veux te coucher tôt. », « Pourquoi ? ».
 - « Durée du jour et sommeil » : dans la ligne « En préparation » tant que le minimum n'est pas
   atteint (« durée du jour et sommeil, 41 jours sur 120 ») ; ensuite même carte : « Chaque heure de
-  jour en plus change ta nuit de *N min*. » et l'action « Rien à changer : c’est l’effet de la
-  saison. » quand l'effet est faible.
+  jour en plus allonge (ou raccourcit) ta nuit de *N min*. » et l'action « Rien à changer : c’est
+  l’effet de la saison. ». Si les nuits ne couvrent pas au moins 3 h d'écart de durée du jour, la
+  ligne dit « il faut des jours plus courts et plus longs (au moins 3 h d’écart) ».
+- L'écart du coucher se lit « décale » ou « avance » ton coucher ; à heure de coucher égale, une
+  deuxième estimation « allonge » ou « raccourcit » ta nuit (sans effet attendu : valeur de départ 0).
 
 ### Réglages (étapes 1, 4)
 - Mes cibles : ligne « Sommeil visé » (7 h 30, sélecteur par quarts d'heure de 6 h à 10 h) et aide
   « Sert à calculer ta dette de sommeil et ton heure de coucher conseillée. ».
-- Nouveau groupe « Lumière du jour » : ligne « Ville » (liste courte, Paris par défaut, chevron),
-  aide « Sert seulement à calculer le lever et le coucher du soleil. Elle reste sur ton
-  téléphone. ».
+- Mes cibles : ligne « Ville » (liste courte de 14 villes, Paris par défaut) avec le sélecteur − / +
+  des autres lignes (ville précédente, ville suivante), aide « Sert à calculer les heures du soleil, sur
+  ton téléphone seulement. Aucune localisation n’est utilisée. » (décision d'écriture de l'étape 4 : une
+  ligne de « Mes cibles » plutôt qu'un groupe pour une seule ligne).
 - Notifications : interrupteur « Rappel du coucher » (actif par défaut), aide « 30 min avant ton
   heure de coucher conseillée (ce soir à 22 h 20), même pendant les heures de silence. » ; sans heure conseillée : « Pas d’heure
   conseillée ce soir. ».

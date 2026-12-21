@@ -29,6 +29,7 @@ import { buildEffortTarget, type EffortTarget } from '@/domain/effortTarget';
 import { buildLoadSummary, type LoadSummary } from '@/domain/load';
 import type { NightValue } from '@/domain/nightly';
 import { buildRecap, type MorningRecap } from '@/domain/recap';
+import { cityById, daylightOn, type Daylight } from '@/domain/daylight';
 import { bedtimeReminderAt, buildSleepPrep, reminderMinuteOfDay, type SleepPrep } from '@/domain/sleepPrep';
 import {
   checkAccess,
@@ -54,6 +55,8 @@ export type HealthData = {
   effortTarget: EffortTarget | null;
   /** Préparation de la nuit (lot 6) ; recalculée à chaque relecture, jamais enregistrée. */
   sleepPrep: SleepPrep | null;
+  /** Lever, coucher et durée du jour (lot 6, étape 4) ; recalculés à chaque relecture. */
+  daylight: Daylight | null;
   /** Heure du rappel du coucher de ce soir (minutes depuis minuit) ; null : pas de rappel ce soir. */
   bedtimeReminderMinutes: number | null;
   /** Alerte du jour et alertes non lues (bouton Alertes de l'accueil). */
@@ -77,6 +80,7 @@ let state: HealthData = {
   load: null,
   effortTarget: null,
   sleepPrep: null,
+  daylight: null,
   bedtimeReminderMinutes: null,
   alerts: null,
   nutrition: null,
@@ -127,6 +131,7 @@ export async function reloadFromDb(): Promise<void> {
       load,
       effortTarget,
       sleepPrep,
+      daylight: safely(() => daylightOn(today, cityById(user?.cityId))),
       bedtimeReminderMinutes: reminderAt === null ? null : reminderMinuteOfDay(reminderAt),
       alerts,
       nutrition,

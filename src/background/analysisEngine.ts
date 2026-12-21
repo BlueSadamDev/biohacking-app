@@ -3,12 +3,15 @@
 // en base. Jamais recalculées à l'affichage. Rien n'est affiché ailleurs que dans Contrôle des données.
 
 import { hasAnalysisRun, loadEnergyByDay, loadLatestDiscoveries, saveAnalysisRun } from '@/db/analyses';
+import { getUserSettings } from '@/db/appSettings';
+import { loadScreenEvenings } from '@/db/screenTime';
 import { loadBehaviorLogForLinks } from '@/db/behaviors';
 import { loadMeals, loadNights, loadWeights } from '@/db/healthData';
 import { loadLoadInputs } from '@/db/loadData';
 import { loadPeriods } from '@/db/periods';
 import { loadStrengthEntries } from '@/db/strength';
 import { runAnalyses, type AnalysisInputs } from '@/domain/analyses';
+import { cityById } from '@/domain/daylight';
 import { weightByDay } from '@/domain/daily';
 import { addDays, dayKey } from '@/domain/dates';
 import { discoveriesOfDay } from '@/domain/discoveries';
@@ -44,14 +47,23 @@ async function run(now: Date): Promise<boolean> {
     else dailyLoad = dailyLoads(loads);
   }
   const since = now.getTime() - window * DAY_MS;
-  const [meals, weights, behaviorLog, energy, strength, periods] = await Promise.all([
+  const days = Array.from({ length: SETTINGS.correlations.windowDays + 1 }, (_, i) => addDays(today, -i));
+  const [meals, weights, behaviorLog, energy, strength, periods, screens, user] = await Promise.all([
     loadMeals(since),
     loadWeights(since),
     loadBehaviorLogForLinks(today),
     loadEnergyByDay(addDays(today, -window)),
     loadStrengthEntries(addDays(today, -365)),
     loadPeriods(),
+    loadScreenEvenings(days).catch(() => new Map()),
+    getUserSettings().catch(() => null),
   ]);
+  // Lot 6, étape 4 : minutes d'écran du soir (réponse du journal, sinon mesure) et ville du calcul du soleil.
+  const screenMinutes = new Map<string, number>();
+  for (const [day, s] of screens) {
+    const minutes = s.manualMinutes ?? s.measuredMinutes;
+    if (minutes !== null) screenMinutes.set(day, minutes);
+  }
   const results = runAnalyses({
     nights,
     dailyLoad,
@@ -65,6 +77,8 @@ async function run(now: Date): Promise<boolean> {
     samples: loadInputs.samples,
     hrMax: loadInputs.hrMax,
     periods,
+    screenMinutes,
+    city: cityById(user?.cityId),
     today,
   });
   const discoveries = discoveriesOfDay(results, await loadLatestDiscoveries(), today);

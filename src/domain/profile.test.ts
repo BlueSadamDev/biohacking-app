@@ -28,6 +28,7 @@ describe('valeurs par défaut des réglages', () => {
       coachEnabled: true,
       experimentReminderEnabled: true,
       sleepNeedMinutes: 450,
+      cityId: 'paris',
       bedtimeReminderEnabled: true,
     });
   });

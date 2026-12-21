@@ -60,6 +60,8 @@ import {
 import { SETTINGS } from '@/domain/settings';
 import { bedtimeReminderAt, buildSleepPrep, reminderMinuteOfDay } from '@/domain/sleepPrep';
 import { hoursMinutes } from '@/domain/texts/common';
+import { cityById } from '@/domain/daylight';
+import { CITY_SETTING } from '@/domain/texts/daylight';
 import { BEDTIME_REMINDER_SETTING, SLEEP_NEED_SETTING } from '@/domain/texts/sleepPrep';
 import { clock, EXPERIMENT_SETTINGS } from '@/domain/texts/experiments';
 import { ALERT_TUNING, REGLAGES, RESTORE } from '@/domain/texts/reglages';
@@ -257,6 +259,16 @@ export default function SettingsScreen() {
     if (next !== user.sleepNeedMinutes) save('sleepNeedMinutes', next);
   }
 
+  /** Ville du soleil : on passe d'une ville à l'autre de la liste. */
+  function shiftCity(delta: number) {
+    if (!user) return;
+    const list = SETTINGS.daylight.cities;
+    const index = list.findIndex((c) => c.id === user.cityId);
+    const next = list[(index + delta + list.length) % list.length];
+    save('cityId', next.id);
+    reloadFromDb().catch(() => undefined);
+  }
+
   async function exportCsv() {
     setBusy('export');
     setMessage(null);
@@ -446,6 +458,16 @@ export default function SettingsScreen() {
             text={hoursMinutes(user.sleepNeedMinutes)}
             onMinus={() => shiftSleepNeed(-1)}
             onPlus={() => shiftSleepNeed(1)}
+          />
+        </SettingRow>
+        <SettingRow label={CITY_SETTING.label} hint={CITY_SETTING.hint}>
+          <TimeStepper
+            label={CITY_SETTING.a11y}
+            text={cityById(user.cityId).name}
+            minusLabel={CITY_SETTING.previous}
+            plusLabel={CITY_SETTING.next}
+            onMinus={() => shiftCity(-1)}
+            onPlus={() => shiftCity(1)}
           />
         </SettingRow>
         <SettingRow label="Zone 2 par semaine">

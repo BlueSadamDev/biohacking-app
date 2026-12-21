@@ -33,6 +33,7 @@ import {
   type SessionTypeCount,
 } from '@/domain/diagnostic';
 import { loadYesterdayProteinMeals } from '@/db/nutritionData';
+import { getUserSettings } from '@/db/appSettings';
 import { addDays, dayKey } from '@/domain/dates';
 import type { ProteinMeals } from '@/domain/proteinMeals';
 import type { SessionCheck, SessionMerge } from '@/domain/load';
@@ -60,6 +61,8 @@ import { experimentProgress, experimentResult, type Experiment, type ExperimentR
 import { runningExperiment } from '@/domain/experimentView';
 import { EXPERIMENT_CHECK, EXPERIMENTS } from '@/domain/texts/experiments';
 import { EFFORT_TARGET_CHECK, effortTargetCheckLines } from '@/domain/texts/effortTarget';
+import { cityById, daylightOn, utcOffsetMinutes } from '@/domain/daylight';
+import { DAYLIGHT_CHECK } from '@/domain/texts/daylight';
 import { weighingCheckLines } from '@/domain/texts/bodyMeasures';
 import { loadBodyExtras, type BodyExtras } from '@/db/sportData';
 import { PROTEIN_MEALS_CHECK, proteinMealsCheckLines } from '@/domain/texts/proteinMeals';
@@ -281,6 +284,7 @@ export default function InventoryScreen() {
           <SleepPrepSection />
           <ProteinMealsSection />
       <WeighingsSection />
+      <DaylightSection />
           <Text style={styles.section}>Inventaire</Text>
           <Text style={styles.meta}>Lu le {formatDate(state.readAt)}</Text>
           <Button title="Actualiser" onPress={load} />
@@ -544,6 +548,8 @@ function AnalysesSection({ run }: { run: { day: string; computedMs: number; resu
                   ? ANALYSES.blockedProfile
                   : r.blocked === 'load'
                     ? ANALYSES.blockedLoad
+                    : r.blocked === 'range'
+                      ? ANALYSES.blockedRange
                     : r.status === 'computed'
                       ? ANALYSES.computed(r.days)
                       : r.missing
@@ -608,6 +614,31 @@ function ProteinMealsSection() {
     <View style={styles.card}>
       <Text style={styles.cardTitle}>{PROTEIN_MEALS_CHECK.title}</Text>
       {proteinMealsCheckLines(meals).map((line, i) => (
+        <Text key={i} style={styles.block}>
+          {line}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+/** Soleil (lot 6, étape 4) : ville, heures calculées, durée du jour et décalage horaire du téléphone. */
+function DaylightSection() {
+  const [lines, setLines] = useState<string[] | null>(null);
+  useEffect(() => {
+    getUserSettings()
+      .then((user) => {
+        const city = cityById(user.cityId);
+        const today = dayKey(new Date());
+        const offset = utcOffsetMinutes(today);
+        setLines(DAYLIGHT_CHECK.lines(city, daylightOn(today, city, offset), offset));
+      })
+      .catch(() => setLines(null));
+  }, []);
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{DAYLIGHT_CHECK.title}</Text>
+      {(lines ?? ['Soleil non calculable.']).map((line, i) => (
         <Text key={i} style={styles.block}>
           {line}
         </Text>

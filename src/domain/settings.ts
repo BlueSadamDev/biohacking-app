@@ -999,10 +999,10 @@ export const SETTINGS = {
         zone2: ['Quelles activités comptent en zone 2 ?', 'Pourquoi la zone 2 est-elle utile pour moi ?'],
         nutrition: ['Comment répartir mes protéines dans la journée ?', 'Mes protéines suffisent-elles pour progresser en force ?'],
         strength: ['Comment relancer un exercice qui stagne ?', 'Mes protéines suffisent-elles pour progresser en force ?'],
-        weight: ['Est-ce que je prends du muscle ou du gras ?', 'Mon poids va-t-il dans le bon sens ?'],
+        weight: ['Est-ce que je prends du muscle ou du gras ?', 'Mon poids va-t-il dans le bon sens ?', 'Ma masse grasse change-t-elle vraiment ?'],
         experiments: ['Que veut dire le résultat de mon expérience ?', 'Pourquoi le résultat de mon expérience n’est-il pas affiché en cours de route ?'],
         effortTarget: ['D’où vient ma cible d’effort ?', 'Que faire si j’ai déjà dépassé ma cible d’effort ?'],
-        sleepPrep: ['Pourquoi cette heure de coucher ?', 'Comment rattraper ma dette de sommeil ?'],
+        sleepPrep: ['Pourquoi cette heure de coucher ?', 'Comment rattraper ma dette de sommeil ?', 'Mon téléphone le soir retarde-t-il mon coucher ?'],
       } as Readonly<Record<string, readonly string[]>>,
     },
     /** Rubriques liées au thème d'une alerte (« Pourquoi ? »). */

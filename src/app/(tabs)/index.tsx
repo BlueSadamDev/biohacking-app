@@ -238,7 +238,7 @@ export default function HomeScreen() {
 
           <LoadCard load={load} updating={syncing} />
 
-          <NutritionCard view={nutrition} updating={syncing} />
+          <NutritionCard view={nutrition} updating={syncing} onDetail={() => router.push('/detail/nutrition')} />
         </>
       )}
 

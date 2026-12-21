@@ -199,4 +199,19 @@ describe('résumé chiffré du coach', () => {
     const ctx = buildCoachContext(coachInputs({ sleepPrep: null }));
     expect(ctx.sections.find((s) => s.key === 'sleepPrep')!.available).toBe(false);
   });
+
+  // Lot 6, étape 2 : repas protéinés, un repère sans verdict.
+  it('donne les repas protéinés d’hier comme un repère, sans verdict ni promesse', () => {
+    const line = lineOf('nutrition');
+    expect(line).toContain('repas protéinés hier : 2 repas sur 4 apportent assez de protéines');
+    expect(line).toContain('un repas compte à partir de 31 g, repère de 3 par jour');
+    expect(line).toContain('c’est un repère et non un verdict : le total du jour compte plus que la répartition');
+    const section = buildCoachContext(coachInputs()).sections.find((s) => s.key === 'nutrition')!;
+    expect(section.values).toMatchObject({ proteinMealsCount: 2, proteinMealsTotal: 4 });
+  });
+
+  it('ne parle pas des repas protéinés sans poids ou sans repas', () => {
+    expect(lineOf('nutrition', buildCoachContext(coachInputs({ proteinMeals: { state: 'no-weight', date: '2026-11-07' } })))).not.toContain('repas protéinés');
+    expect(lineOf('nutrition', buildCoachContext(coachInputs({ proteinMeals: null })))).not.toContain('repas protéinés');
+  });
 });

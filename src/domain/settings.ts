@@ -161,6 +161,36 @@ export const SETTINGS = {
   },
 
   /**
+   * Durée du jour et lever du soleil (lot 6, étape 4 ; F12 point 5, fiche L13). Calcul local (formules du NOAA,
+   * d'après Meeus) à partir des coordonnées d'une ville de la liste, arrondies au dixième de degré. Ni réseau,
+   * ni localisation du téléphone.
+   */
+  daylight: {
+    defaultCity: 'paris',
+    /** Angle du soleil au lever et au coucher : réfraction de l'air et rayon du disque compris. */
+    zenithDeg: 90.833,
+    /** Villes proposées dans Réglages : latitude et longitude (degrés, est positif), au dixième. */
+    cities: [
+      { id: 'paris', name: 'Paris', lat: 48.9, lon: 2.4 },
+      { id: 'lille', name: 'Lille', lat: 50.6, lon: 3.1 },
+      { id: 'strasbourg', name: 'Strasbourg', lat: 48.6, lon: 7.8 },
+      { id: 'rennes', name: 'Rennes', lat: 48.1, lon: -1.7 },
+      { id: 'brest', name: 'Brest', lat: 48.4, lon: -4.5 },
+      { id: 'nantes', name: 'Nantes', lat: 47.2, lon: -1.6 },
+      { id: 'lyon', name: 'Lyon', lat: 45.8, lon: 4.8 },
+      { id: 'bordeaux', name: 'Bordeaux', lat: 44.8, lon: -0.6 },
+      { id: 'toulouse', name: 'Toulouse', lat: 43.6, lon: 1.4 },
+      { id: 'montpellier', name: 'Montpellier', lat: 43.6, lon: 3.9 },
+      { id: 'marseille', name: 'Marseille', lat: 43.3, lon: 5.4 },
+      { id: 'nice', name: 'Nice', lat: 43.7, lon: 7.3 },
+      { id: 'bruxelles', name: 'Bruxelles', lat: 50.8, lon: 4.4 },
+      { id: 'geneve', name: 'Genève', lat: 46.2, lon: 6.1 },
+    ] as readonly { id: string; name: string; lat: number; lon: number }[],
+    /** La variation de durée d'un jour à l'autre n'est dite « autant qu'hier » que sous cette valeur (minutes). */
+    sameMinutes: 0.5,
+  },
+
+  /**
    * Composition corporelle, suite du lot 3 (lot 6, étape 3 ; F12 point 4, fiches M3 et M4). Masse grasse saisie
    * à la main (une estimation : seule la tendance compte), tour de taille mensuel, tri des pesées Zepp.
    * Aucun lien observé sur ces mesures ; jamais de « muscle » ou « gras » conclu d'une seule mesure.
@@ -510,6 +540,8 @@ export const SETTINGS = {
     screen: {
       bedtimeMinPerHour: { mean: 13, sd: 10 },
       directSleepMin: { mean: 0, sd: 10 },
+      /** Soirs avec une réponse nécessaires avant un résultat (lot 6, étape 4). */
+      minDays: 20,
     },
     /** L10 : dernier repas moins de N heures avant le coucher. */
     lateMeal: {
@@ -528,7 +560,12 @@ export const SETTINGS = {
       kcalPerKgHigh: 9400,
     },
     /** L13 : durée du jour (minutes de sommeil par heure de jour en plus). */
-    daylength: { sleepMinPerHour: { mean: 0, sd: 10 } },
+    daylength: {
+      sleepMinPerHour: { mean: 0, sd: 10 },
+      /** Nuits nécessaires, et écart de durée du jour (heures) qu'elles doivent couvrir (lot 6, étape 4). */
+      minDays: 120,
+      minRangeHours: 3,
+    },
     /** L14 : signal de récupération (jamais un diagnostic). */
     illness: { consecutiveNights: 2, respRateRise: 3 },
     /** L15 : sur 12 semaines, +60 min par semaine en zone 2 (bpm de FC au repos). */

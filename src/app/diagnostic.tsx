@@ -32,7 +32,9 @@ import {
   type NightsSummary,
   type SessionTypeCount,
 } from '@/domain/diagnostic';
+import { loadYesterdayProteinMeals } from '@/db/nutritionData';
 import { addDays, dayKey } from '@/domain/dates';
+import type { ProteinMeals } from '@/domain/proteinMeals';
 import type { SessionCheck, SessionMerge } from '@/domain/load';
 import type { NightValue } from '@/domain/nightly';
 import { SETTINGS } from '@/domain/settings';
@@ -58,6 +60,7 @@ import { experimentProgress, experimentResult, type Experiment, type ExperimentR
 import { runningExperiment } from '@/domain/experimentView';
 import { EXPERIMENT_CHECK, EXPERIMENTS } from '@/domain/texts/experiments';
 import { EFFORT_TARGET_CHECK, effortTargetCheckLines } from '@/domain/texts/effortTarget';
+import { PROTEIN_MEALS_CHECK, proteinMealsCheckLines } from '@/domain/texts/proteinMeals';
 import { SLEEP_PREP_CHECK, sleepPrepCheckLines } from '@/domain/texts/sleepPrep';
 import type { AnalysisResult } from '@/domain/analyses';
 import {
@@ -274,6 +277,7 @@ export default function InventoryScreen() {
           <ExperimentsSection />
           <EffortTargetSection />
           <SleepPrepSection />
+          <ProteinMealsSection />
           <Text style={styles.section}>Inventaire</Text>
           <Text style={styles.meta}>Lu le {formatDate(state.readAt)}</Text>
           <Button title="Actualiser" onPress={load} />
@@ -580,6 +584,27 @@ function SleepPrepSection() {
     <View style={styles.card}>
       <Text style={styles.cardTitle}>{SLEEP_PREP_CHECK.title}</Text>
       {sleepPrepCheckLines(sleepPrep).map((line, i) => (
+        <Text key={i} style={styles.block}>
+          {line}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+/** Repas (lot 6, étape 2) : repas regroupés d'hier, poids moyen, seuil d'un repas protéiné, repas le plus pauvre. */
+function ProteinMealsSection() {
+  const [meals, setMeals] = useState<ProteinMeals | null>(null);
+  useEffect(() => {
+    const now = new Date();
+    loadYesterdayProteinMeals(dayKey(now), now)
+      .then(setMeals)
+      .catch(() => setMeals(null));
+  }, []);
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{PROTEIN_MEALS_CHECK.title}</Text>
+      {proteinMealsCheckLines(meals).map((line, i) => (
         <Text key={i} style={styles.block}>
           {line}
         </Text>

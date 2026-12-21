@@ -5,6 +5,7 @@ import { weightByDay } from '@/domain/daily';
 import { addDays } from '@/domain/dates';
 import { nutritionByDay, nutritionDayView, type NutritionDayView } from '@/domain/nutrition';
 import { averageWeight, proteinTargetGrams } from '@/domain/profile';
+import { proteinMeals, type ProteinMeals } from '@/domain/proteinMeals';
 import { SETTINGS } from '@/domain/settings';
 
 import { getUserSettings } from './appSettings';
@@ -32,4 +33,21 @@ export async function loadNutritionView(date: string, today: string, now: Date):
 /** Nutrition d'hier. */
 export function loadYesterdayNutrition(today: string, now: Date): Promise<NutritionDayView> {
   return loadNutritionView(addDays(today, -1), today, now);
+}
+
+/**
+ * Repas protéinés du jour `date` (lot 6, étape 2) : repas regroupés des 7 jours qui précèdent, seuil calculé sur
+ * le poids moyen 7 jours de `today`. Recalculé à chaque lecture, jamais enregistré.
+ */
+export async function loadProteinMeals(date: string, today: string, now: Date): Promise<ProteinMeals> {
+  const days = SETTINGS.nutrition.weekDays + 2;
+  const [meals, weights] = await Promise.all([
+    loadMeals(now.getTime() - (days + 1) * DAY_MS),
+    loadWeights(now.getTime() - (SETTINGS.targets.weightAverageDays + 1) * DAY_MS),
+  ]);
+  return proteinMeals(meals, date, averageWeight(weightByDay(weights), today));
+}
+
+export function loadYesterdayProteinMeals(today: string, now: Date): Promise<ProteinMeals> {
+  return loadProteinMeals(addDays(today, -1), today, now);
 }

@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { NutritionDayView, TargetProgress } from '@/domain/nutrition';
 import { SETTINGS } from '@/domain/settings';
+import { PROTEIN_MEALS } from '@/domain/texts/proteinMeals';
 import { NUTRITION } from '@/domain/texts/today';
 
 import { AppText } from './AppText';
@@ -64,7 +65,8 @@ function ProgressRow({
 }
 
 /** `updating` : synchro en cours, les repas peuvent encore changer. */
-export function NutritionCard({ view, updating }: { view: NutritionDayView | null; updating?: boolean }) {
+/** `onDetail` : ouvre le détail Nutrition (repas protéinés) ; absent sur le détail lui-même. */
+export function NutritionCard({ view, updating, onDetail }: { view: NutritionDayView | null; updating?: boolean; onDetail?: () => void }) {
   const router = useRouter();
   if (!view) return null;
   const day = view.day;
@@ -105,6 +107,11 @@ export function NutritionCard({ view, updating }: { view: NutritionDayView | nul
             {NUTRITION.others(fmt(day.carbsG), fmt(day.fatG), day.meals)}
           </AppText>
         </>
+      )}
+      {day !== null && onDetail && (
+        <AppText variant="small" style={styles.link} onPress={onDetail} accessibilityRole="link">
+          {PROTEIN_MEALS.detailLink}
+        </AppText>
       )}
       {day !== null && view.calories.target === null && (
         <AppText variant="small" style={styles.link} onPress={() => router.push('/reglages')} accessibilityRole="link">

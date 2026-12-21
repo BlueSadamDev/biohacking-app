@@ -1021,6 +1021,9 @@ export const SETTINGS = {
         'preuve que',
         // Lot 6, étape 2 (fiche L18) : aucune promesse de muscle grâce à la répartition des protéines.
         'r[ée]part\\w*[^.!?]{0,60}(muscle|musculaire|gain|gagner|prise de masse)',
+        // Lot 6, étape 3 (fiches M3 et M4) : jamais « muscle » ou « graisse » conclu d'une mesure de masse grasse ou de tour de taille.
+        '(masse grasse|tour de taille)[^.!?]{0,80}(muscle|musculaire|graisse)',
+        '(muscle|musculaire|graisse)[^.!?]{0,80}(masse grasse|tour de taille)',
       ] as readonly string[],
       injury: ['bless\\w*'] as readonly string[],
       /**

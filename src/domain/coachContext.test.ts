@@ -86,6 +86,7 @@ describe('résumé chiffré du coach', () => {
         week: null,
         strength: [],
         body: null,
+        bodyMeasures: null,
         alerts: [],
         links: [],
       }),
@@ -213,5 +214,15 @@ describe('résumé chiffré du coach', () => {
   it('ne parle pas des repas protéinés sans poids ou sans repas', () => {
     expect(lineOf('nutrition', buildCoachContext(coachInputs({ proteinMeals: { state: 'no-weight', date: '2026-11-07' } })))).not.toContain('repas protéinés');
     expect(lineOf('nutrition', buildCoachContext(coachInputs({ proteinMeals: null })))).not.toContain('repas protéinés');
+  });
+
+  // Lot 6, étape 3 : le tour de taille et la masse grasse arrivent en faits écrits par l'app.
+  it('la rubrique poids reçoit le tour de taille et jamais de conclusion muscle ou graisse', () => {
+    const line = lineOf('weight', buildCoachContext(coachInputs()));
+    expect(line).toContain('Tour de taille : 84 cm');
+    expect(line).toContain('Ton tour de taille a baissé de 2 cm en un mois');
+    // Les faits du corps (écrits par l'app) ne concluent rien : ni muscle ni graisse.
+    expect(line.slice(line.indexOf('Tour de taille'))).not.toMatch(/muscle|graisse/i);
+    expect(lineOf('weight', buildCoachContext(coachInputs({ bodyMeasures: null })))).not.toContain('Tour de taille');
   });
 });

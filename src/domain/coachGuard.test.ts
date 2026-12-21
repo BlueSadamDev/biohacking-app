@@ -214,6 +214,17 @@ describe('contrôle du conseil du coach', () => {
     expect(r.text).toBe('Ton premier repas est le plus pauvre.\nAction : ajoute des protéines à ton premier repas.');
   });
 
+  // Lot 6, étape 3 (fiches M3 et M4) : jamais « muscle » ou « graisse » conclu d'une mesure du corps.
+  it('retire une phrase qui conclut du muscle ou de la graisse d’après le tour de taille ou la masse grasse', () => {
+    const r = checkAnswer(
+      'Ton tour de taille baisse parce que tu perds de la graisse. Ta masse grasse reste une estimation.\nAction : continue à te mesurer une fois par mois.',
+      ctx,
+      { kind: 'question', text: 'Mon tour de taille baisse, que dire ?' },
+    );
+    expect(r.removed.map((x) => x.problem.kind)).toEqual(['overclaim']);
+    expect(r.text).toBe('Ta masse grasse reste une estimation.\nAction : continue à te mesurer une fois par mois.');
+  });
+
   it('refuse une réponse à une question ou à un « Pourquoi ? » sans ligne « Action : »', () => {
     const question = { kind: 'question', text: 'À combien est ma dette de sommeil ?' } as const;
     expect(kinds('Tu es sous la cible de sommeil. Cela aide à la récupération et à la progression.', question)).toEqual(['no-action']);

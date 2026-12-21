@@ -13,6 +13,7 @@ import { experimentsLine, type CoachExperiments } from './coachExperiments';
 import { extractNumbers } from './coachNumbers';
 import type { EffortTarget } from './effortTarget';
 import type { ProteinMeals } from './proteinMeals';
+import type { FatTrend, WaistTrend } from './bodyMeasures';
 import type { SleepPrep } from './sleepPrep';
 import { addDays } from './dates';
 import type { LoadStatus, LoadSummary } from './load';
@@ -28,6 +29,7 @@ import { EXERCISE_LABEL, type ExerciseProgress, type StrengthTrend } from './str
 import { countOf, hoursMinutes } from './texts/common';
 import { clock } from './texts/experiments';
 import { DISCOVERIES, insightRange, insightSentence } from './texts/insights';
+import { bodyCoachFacts } from './texts/bodyMeasures';
 import { plainText } from './texts/markup';
 import { loadComparison, loadPercent } from './texts/today';
 import type { WeekActivity } from './zones';
@@ -65,6 +67,8 @@ export type CoachInputs = {
   sleepPrep?: SleepPrep | null;
   /** Lot 6, étape 2 : repas protéinés d'hier (recalculés, jamais enregistrés). */
   proteinMeals?: ProteinMeals | null;
+  /** Lot 6, étape 3 : masse grasse et tour de taille (tendances calculées par l'app, jamais enregistrées). */
+  bodyMeasures?: { fat: FatTrend; waist: WaistTrend } | null;
 };
 
 export type SectionKey =
@@ -403,11 +407,18 @@ function strengthSection(i: CoachInputs, s: Settings): CoachSection {
 
 function weightSection(i: CoachInputs): CoachSection {
   const b = i.body;
-  if (!b || b.average7d === null) return section('weight', 'Poids', null);
+  // Lot 6, étape 3 : masse grasse (estimation) et tour de taille, faits écrits par l'app, jamais interprétés.
+  const measures = i.bodyMeasures ? bodyCoachFacts(i.bodyMeasures.fat, i.bodyMeasures.waist).map((f) => f.replace(/\.$/, '')) : [];
+  if (!b || b.average7d === null) {
+    return measures.length > 0
+      ? section('weight', 'Poids', measures.join(', '), { kg7d: null, trendKgPerWeek: null, targetKg: null })
+      : section('weight', 'Poids', null);
+  }
   const parts = [`${fr(b.average7d, 1)} kg en moyenne sur 7 jours`];
   if (b.trendKgPerWeek !== null && b.trend) parts.push(`${WEIGHT_TREND[b.trend]} (${fr(b.trendKgPerWeek, 2)} kg par semaine)`);
   if (b.targetKg !== null && b.gapToTarget !== null) parts.push(`poids visé ${fr(b.targetKg, 1)} kg`);
   if (b.sentence) parts.push(`lecture de l’app : ${b.sentence.replace(/\.$/, '')}`);
+  parts.push(...measures);
   return section('weight', 'Poids', parts.join(', '), {
     kg7d: Number(b.average7d.toFixed(1)),
     trendKgPerWeek: b.trendKgPerWeek === null ? null : Number(b.trendKgPerWeek.toFixed(2)),

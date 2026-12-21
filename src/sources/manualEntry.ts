@@ -6,6 +6,7 @@
 // « oui / non / inconnu » sont dans src/domain/journal.ts.
 
 import { loadComputedLateMeal } from '@/db/behaviors';
+import { loadMeasureOn, saveMeasure } from '@/db/bodyMeasures';
 import { getDb, writeSql, writeTransaction } from '@/db/database';
 import { upsertRows } from '@/db/healthData';
 import { loadScreenEvenings, saveManualScreen } from '@/db/screenTime';
@@ -17,6 +18,8 @@ import { SETTINGS } from '@/domain/settings';
 export type MorningEntry = {
   date: string;
   weightKg: number | null;
+  /** Masse grasse (%), facultative (lot 6, étape 3) ; null = non renseignée. */
+  bodyFatPct: number | null;
   /** Ressentis de 1 à 5 ; null = non renseigné. */
   energy: number | null;
   soreness: number | null;
@@ -67,6 +70,7 @@ export async function loadJournal(date: string = dayKey(new Date())): Promise<Jo
   return {
     date,
     weightKg: weight?.kg ?? null,
+    bodyFatPct: await loadMeasureOn('body_fat', date).catch(() => null),
     energy: row?.energy ?? null,
     soreness: row?.soreness ?? null,
     mood: row?.mood ?? null,
@@ -133,6 +137,8 @@ export async function saveJournal(
       [[weightId(entry.date), weightTime(entry.date, now), entry.weightKg, 'manual', MANUAL_ORIGIN]],
     );
   }
+  // Lot 6 : masse grasse facultative ; champ vidé = mesure du jour retirée.
+  await saveMeasure('body_fat', entry.date, entry.bodyFatPct, now);
 }
 
 /** Heure de la pesée : maintenant pour aujourd'hui ; 8 h du matin pour un jour passé corrigé. */

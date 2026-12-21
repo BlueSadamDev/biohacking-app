@@ -23,6 +23,8 @@ import { loadSessionEfforts } from '@/db/sessionEffort';
 import {
   inputsSince,
   loadBodyComposition,
+  loadBodyExtras,
+  type BodyExtras,
   loadSportInputs,
   loadSportWeek,
   loadSuggestions,
@@ -45,6 +47,7 @@ type SportView = {
   week: SportWeek;
   strength: ExerciseProgress[];
   body: BodyComposition;
+  extras: BodyExtras | null;
   suggest: WeeklySuggestions;
   toRate: ExerciseSession[];
 };
@@ -62,9 +65,9 @@ async function loadSportView(now: Date): Promise<SportView> {
   const [week, suggest] = await Promise.all([loadSportWeek(now, inputs), loadSuggestions(now, inputs)]);
   const { sessions } = inputsSince(inputs, since);
   const strength = strengthProgress(entries, dayKey(now));
-  const body = await loadBodyComposition(strength, now);
+  const [body, extras] = await Promise.all([loadBodyComposition(strength, now), loadBodyExtras(now).catch(() => null)]);
   const rated = new Set([...efforts.values()].filter((e) => e.rpe !== null).map((e) => e.sessionId));
-  return { week, strength, body, suggest, toRate: sessionsToRate(sessions, rated, now.getTime()) };
+  return { week, strength, body, extras, suggest, toRate: sessionsToRate(sessions, rated, now.getTime()) };
 }
 
 /**
@@ -141,7 +144,7 @@ export default function SportScreen() {
           <EffortToRateCard sessions={view.toRate} onOpen={(id) => router.push({ pathname: '/effort', params: { id } })} />
           <SportWeekCard week={view.week} load={load} />
           <StrengthCard progress={view.strength} />
-          <BodyCompositionCard data={view.body} />
+          <BodyCompositionCard data={view.body} extras={view.extras} onWaistSaved={() => refresh(true)} />
           {view.suggest && <SuggestionCard primary={view.suggest.primary} secondary={view.suggest.secondary} />}
         </>
       )}

@@ -7,6 +7,7 @@ import type { EffortTarget } from '../effortTarget';
 import { targetProgress } from '../nutrition';
 import { buildRecap } from '../recap';
 import { proteinMeals } from '../proteinMeals';
+import { fatTrend, waistTrend, type BodyMeasure } from '../bodyMeasures';
 import { buildSleepPrep } from '../sleepPrep';
 import { series } from './nights';
 
@@ -82,6 +83,17 @@ export function coachInputs(overrides: Partial<CoachInputs> = {}): CoachInputs {
       '2026-11-07',
       78.4,
     ),
+    // Lot 6, étape 3 : tour de taille en baisse de 2 cm en un mois, masse grasse sans assez de saisies.
+    bodyMeasures: {
+      fat: fatTrend([], COACH_TODAY),
+      waist: waistTrend(
+        [
+          { kind: 'waist', date: '2026-10-08', value: 86 },
+          { kind: 'waist', date: '2026-11-05', value: 84 },
+        ] satisfies BodyMeasure[],
+        COACH_TODAY,
+      ),
+    },
     ...overrides,
   };
 }

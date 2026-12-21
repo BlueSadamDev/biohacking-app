@@ -160,6 +160,43 @@ export const SETTINGS = {
     reminderLeadMinutes: 30,
   },
 
+  /**
+   * Composition corporelle, suite du lot 3 (lot 6, étape 3 ; F12 point 4, fiches M3 et M4). Masse grasse saisie
+   * à la main (une estimation : seule la tendance compte), tour de taille mensuel, tri des pesées Zepp.
+   * Aucun lien observé sur ces mesures ; jamais de « muscle » ou « gras » conclu d'une seule mesure.
+   */
+  bodyMeasures: {
+    /** Masse grasse acceptée (%), une décimale. */
+    fatMinPct: 3,
+    fatMaxPct: 60,
+    /** Tendance : moyenne sur N jours, au moins N saisies sur ces jours. */
+    fatSmoothDays: 14,
+    fatMinEntries: 4,
+    /** Courbe : moyenne glissante calculée avec au moins N saisies, sur N jours d'historique. */
+    fatCurveMinEntries: 2,
+    fatChartDays: 56,
+    /** Une variation de moins de N points n'est jamais présentée comme un changement. */
+    fatChangePoints: 1,
+    /** Variation sur N jours : moyenne des N derniers jours moins celle des N jours d'avant. */
+    fatChangeDays: 28,
+    /** Tour de taille accepté (cm), une décimale. */
+    waistMin: 40,
+    waistMax: 200,
+    /** Un changement de moins de N cm n'est jamais présenté comme un changement (erreur de mesure du même ordre). */
+    waistChangeCm: 1,
+    /** Variation : mesure la plus proche de N jours avant la dernière, à N jours près. */
+    waistChangeDays: 28,
+    waistChangeToleranceDays: 10,
+    /** Rappel dans le récap du matin quand la dernière mesure date de plus de N jours. */
+    waistReminderDays: 30,
+    /** Un point par mois, sur N mois. */
+    waistChartMonths: 6,
+    /** Pesée Zepp gardée dans la tendance : prise au plus N minutes après le réveil et avant le premier repas. */
+    weighWakeWindowMinutes: 120,
+    /** Légende « N pesées sur 14 jours, M écartées ». */
+    weighSummaryDays: 14,
+  },
+
   /** Couleurs d'état (DESIGN.md) : vert ≥ goodMin, corail ≤ lowMax, ambre entre les deux. */
   zones: { goodMin: 67, lowMax: 33 },
 
@@ -984,6 +1021,9 @@ export const SETTINGS = {
         'preuve que',
         // Lot 6, étape 2 (fiche L18) : aucune promesse de muscle grâce à la répartition des protéines.
         'r[ée]part\\w*[^.!?]{0,60}(muscle|musculaire|gain|gagner|prise de masse)',
+        // Lot 6, étape 3 (fiches M3 et M4) : jamais « muscle » ou « graisse » conclu d'une mesure de masse grasse ou de tour de taille.
+        '(masse grasse|tour de taille)[^.!?]{0,80}(muscle|musculaire|graisse)',
+        '(muscle|musculaire|graisse)[^.!?]{0,80}(masse grasse|tour de taille)',
       ] as readonly string[],
       injury: ['bless\\w*'] as readonly string[],
       /**

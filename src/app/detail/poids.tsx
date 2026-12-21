@@ -14,16 +14,14 @@ import { PeriodTabs } from '@/components/Controls';
 import { formatDecimal } from '@/components/format';
 import { BackHeader, Screen } from '@/components/Screen';
 import { TrendChart } from '@/components/TrendChart';
-import { loadWeights } from '@/db/healthData';
-import { loadBodyComposition } from '@/db/sportData';
+import { loadBodyComposition, loadWeightReview } from '@/db/sportData';
 import { loadStrengthHistory } from '@/db/strength';
 import { weightChartData, type BodyComposition, type WeightTrend } from '@/domain/bodyComposition';
-import { weightByDay, type DailyWeight } from '@/domain/daily';
+import type { DailyWeight } from '@/domain/daily';
 import { dayKey } from '@/domain/dates';
 import { strengthProgress } from '@/domain/strength';
 
 const PERIODS = [7, 30, 90] as const;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const TREND_LABEL: Record<WeightTrend, string> = {
   loss: 'En baisse',
@@ -45,9 +43,9 @@ export default function WeightDetailScreen() {
       const entries = await loadStrengthHistory(now);
       const [body, raw] = await Promise.all([
         loadBodyComposition(strengthProgress(entries, dayKey(now)), now),
-        loadWeights(now.getTime() - (PERIODS[PERIODS.length - 1] + 1) * DAY_MS),
+        loadWeightReview(PERIODS[PERIODS.length - 1] + 1, now),
       ]);
-      setData({ body, weights: weightByDay(raw) });
+      setData({ body, weights: raw.weights });
       setError(false);
     })().catch(() => setError(true));
   }, []);

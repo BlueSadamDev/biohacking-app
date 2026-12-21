@@ -9,7 +9,7 @@ import { loadExperiments } from '@/db/experiments';
 import { loadNights } from '@/db/healthData';
 import { loadLoadInputs } from '@/db/loadData';
 import { loadYesterdayNutrition, loadYesterdayProteinMeals } from '@/db/nutritionData';
-import { loadBodyComposition, loadSportWeek } from '@/db/sportData';
+import { loadBodyComposition, loadBodyExtras, loadSportWeek } from '@/db/sportData';
 import { loadStrengthHistory } from '@/db/strength';
 import { loadCorrelations } from '@/db/trendsData';
 import { buildCoachContext, type CoachContext } from '@/domain/coachContext';
@@ -78,6 +78,7 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
   const effortTarget = loadInputs ? safely(() => buildEffortTarget(loadInputs, recap)) : null;
   const strength = entries ? strengthProgress(entries, today) : [];
   const body = await orNull(loadBodyComposition(strength, now));
+  const extras = await orNull(loadBodyExtras(now));
   return buildCoachContext({
     today,
     nights,
@@ -88,6 +89,7 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
     week,
     strength,
     body,
+    bodyMeasures: extras ? { fat: extras.fat, waist: extras.waist } : null,
     alerts: alerts ?? [],
     links: correlations?.links ?? [],
     periods,

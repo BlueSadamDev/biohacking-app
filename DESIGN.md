@@ -846,7 +846,7 @@ fictives). Règles de calcul : F12 du cahier des charges.
   `textSoft`) et « La masse grasse d’une balance est une estimation : seule sa tendance sur 2
   semaines compte. » (12, `textMuted`). Masse grasse acceptée de 3 à 60 %.
 
-### Tendances : composition corporelle (étape 3)
+### Sport : composition corporelle (étape 3)
 - La carte Composition du lot 3 garde sa phrase de règle et ajoute trois lignes séparées par un
   filet `border` :
   - « Poids » : valeur lissée sur 7 jours et variation sur 4 semaines, courbe `info` ; légende

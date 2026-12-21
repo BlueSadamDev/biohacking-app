@@ -17,10 +17,18 @@ export const JOURNAL = {
   screenChoices: ['Rien', 'Moins d’1 h', '1 à 2 h', 'Plus de 2 h'] as readonly string[],
   screenMeasured: 'Rempli d’après ton téléphone : corrige-le si besoin.',
   screenHelp: 'Téléphone, tablette ou ordinateur, entre 21 h et le coucher.',
+  /** Lot 6, étape 3 : la carte du poids devient « Pesée » (poids et masse grasse côte à côte). */
+  weighingTitle: 'Pesée',
   weightLabel: 'Poids (kg)',
   weightA11y: 'Poids en kg',
   weightPlaceholder: 'ex. 78,4',
-  weightHelp: 'Le matin à jeun. Ta saisie remplace la pesée Zepp du jour.',
+  fatLabel: 'Masse grasse (%)',
+  fatA11y: 'Masse grasse en pourcentage',
+  fatPlaceholder: 'facultatif',
+  weightHelp: 'Pèse-toi *au réveil, à jeun*, avant de boire et de t’entraîner. Ta saisie remplace la pesée Zepp du jour.',
+  fatHelp: 'La masse grasse d’une balance est une estimation : seule sa tendance sur 2 semaines compte.',
+  fatInvalid: (min: number, max: number) =>
+    `Cette masse grasse n’est pas reconnue. *Tape un nombre entre ${min} et ${max} %*, par exemple 17,5.`,
   weightInvalid: (min: number, max: number) =>
     `Ce poids n’est pas reconnu. *Tape un nombre entre ${min} et ${max} kg*, par exemple 78,4.`,
   noteLabel: 'Autre chose à noter ?',

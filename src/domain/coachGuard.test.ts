@@ -225,6 +225,16 @@ describe('contrôle du conseil du coach', () => {
     expect(r.text).toBe('Ta masse grasse reste une estimation.\nAction : continue à te mesurer une fois par mois.');
   });
 
+  // Lot 6, étape 5 : écran, durée du jour et masse grasse, sans chiffre ni preuve.
+  it('retire un chiffre, une preuve ou un muscle conclu dans une réponse sur le corps ou la lumière', () => {
+    const question = { kind: 'question', text: 'Ma masse grasse change-t-elle vraiment ?' } as const;
+    expect(kinds('Ta masse grasse a baissé de 2 points.\nAction : continue.', question)).toContain('number');
+    expect(kinds('Ton tour de taille prouve que tu perds du gras.\nAction : continue.', question)).toContain('overclaim');
+    expect(kinds('Ta masse grasse reste une estimation : suis surtout sa tendance.\nAction : mesure-toi une fois par mois.', question)).toEqual([]);
+    const night = { kind: 'question', text: 'Mon téléphone le soir retarde-t-il mon coucher ?' } as const;
+    expect(kinds('Les jours courts prouvent que tu dors beaucoup.\nAction : rien à changer.', night)).toContain('overclaim');
+  });
+
   it('refuse une réponse à une question ou à un « Pourquoi ? » sans ligne « Action : »', () => {
     const question = { kind: 'question', text: 'À combien est ma dette de sommeil ?' } as const;
     expect(kinds('Tu es sous la cible de sommeil. Cela aide à la récupération et à la progression.', question)).toEqual(['no-action']);

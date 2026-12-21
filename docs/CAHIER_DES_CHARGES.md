@@ -385,7 +385,7 @@ Mieux préparer mes nuits, mieux répartir mes protéines, suivre ma composition
 2. Protéines : repas protéinés (calcul et tests ; le regroupement des repas existe déjà), détail Nutrition, carte de Contrôle des données.
 3. Corps : masse grasse, tri des pesées Zepp, tour de taille et son rappel, table `body_measure`, export et effacement, carte Composition.
 4. Lumière et liens : calcul du soleil (tests sur des heures publiées), ville, ligne de l'accueil ; analyses écran → coucher et durée du jour → sommeil.
-5. Coach.
+5. Coach : consignes et garde-fous (masse grasse, tour de taille, écran, durée du jour), questions de relance, fiche de vérification [COACH_LOT_6_VERIFICATION.md](COACH_LOT_6_VERIFICATION.md) à passer sur le téléphone avec les deux modèles.
 
 *Condition de passage : heure de coucher conseillée affichée 2 semaines et jugée réaliste ; dette cohérente avec Contrôle des données ; regroupement des repas conforme à Suivi macro sur une semaine ; 2 semaines de pesées selon le protocole et un tour de taille saisi ; lever du soleil à 2 minutes près d'une table de référence ; aucun texte formulé comme une preuve ou un diagnostic.*
 

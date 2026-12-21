@@ -85,6 +85,18 @@ describe('rubrique « Découvertes » du résumé du coach', () => {
     expect(ctx.numbers).toContain(5);
   });
 
+  // Lot 6, étape 5 : les deux nouvelles analyses (L9, L13) rejoignent les découvertes, texte écrit par l'app.
+  it('les liens écran → coucher et durée du jour → sommeil arrivent en faits écrits par l’app', () => {
+    const ctx = buildCoachContext(
+      coachInputs({ discoveries: [discovery('screenBedtime', 'probable', 15), discovery('daylengthSleep', 'confirmed', -6)] }),
+    );
+    const s = ctx.sections.find((x) => x.key === 'discoveries')!;
+    expect(s.values).toEqual({ count: 2 });
+    expect(s.line).toContain('écran du soir et heure du coucher (probable) : Chaque heure d’écran après 21 h décale ton coucher de 15 min');
+    expect(s.line).toContain('durée du jour et durée du sommeil (confirmé) : Chaque heure de jour en plus raccourcit ta nuit de 6 min');
+    expect(ctx.numbers).toEqual(expect.arrayContaining([15, 6]));
+  });
+
   it('sans découverte assez sûre : non disponible', () => {
     const s = buildCoachContext(coachInputs({ discoveries: [discovery('lateMealHrv', 'observed', -2)] })).sections.find((x) => x.key === 'discoveries')!;
     expect(s.available).toBe(false);

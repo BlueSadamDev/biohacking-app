@@ -605,7 +605,8 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     une décision par écran, le détail à un toucher ; aucune donnée retirée.
     Étape 1 : conseil unique (nuit et semaine), couleurs des tuiles
     accordées à leur texte. Étape 2 : accueil sur un écran (plan du jour ;
-    dès 18 h, l'heure de coucher d'abord) et écran « Ta nuit ». Étape 3 :
+    dès 18 h, l'heure de coucher d'abord) et écrans « Ta nuit » et
+    « Ton effort » (cible et charge). Étape 3 :
     Tendances et Sport. Étape 4 : Coach et Réglages (ouverts depuis
     l'accueil, 4 onglets en bas). Aucune nouvelle dépendance ni permission.
 15. **Lot 6b – Apprendre de mes données** : prochaine expérience proposée, score de

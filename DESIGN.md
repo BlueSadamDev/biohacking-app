@@ -11,7 +11,7 @@ Référence visuelle : les maquettes du lot 1 et la rangée « Aube · identité
   - En petit (≤ 48 px) : retirer le soleil, épaissir le trait à 14 et l'horizon à 8 (rectangle 52 × 8 en (34, 70)).
 - **Icône Android** : logo centré sur fond `bg` (`#0B0F14`), icône adaptative (avant-plan = logo, arrière-plan = `bg`), le logo occupant environ 60 % de la zone sûre. Générer les fichiers à partir d'un SVG unique rangé dans `assets/brand/`.
 - **Écran de démarrage** : fond `bg`, logo 132 px centré, « aube » en 44 px dessous, puis « Ton récap du matin » (15 px, `textMuted`). En bas : barre de progression fine (160 × 4 px) et « Synchronisation de ta nuit… » pendant la synchro Health Connect du lancement.
-- **En-tête de l'accueil** : petit logo (18 px, version simplifiée) + « aube » (15 px) + « · date du jour » courte (« Dim. 14 déc. », pour ne jamais être coupée) en `textMuted`, au-dessus du titre « Ton récap du matin » (« Ton récap du jour » à partir de midi, réglage `display.morningTitleUntilHour`).
+- **En-tête de l'accueil** : petit logo (18 px, version simplifiée) + « aube » (15 px) + « · date du jour » courte (« Dim. 14 déc. », pour ne jamais être coupée) en `textMuted`, sans titre dessous depuis la refonte de décembre 2026 : l'information principale vient tout de suite.
 - L'ambre du logo est le seul usage non sémantique de `mid` : on ne l'utilise pas ailleurs comme couleur décorative.
 
 ## Principes
@@ -65,8 +65,8 @@ Contraste : tout texte doit atteindre 4,5:1 sur son fond (les valeurs ci-dessus 
 - **Cibles tactiles ≥ 44 px** (boutons, notes 1–5, onglets).
 
 ## Composants
-- **Anneau de récupération** : diamètre 196 px, épaisseur 14 px, piste `surfaceAlt`, arc dans la couleur d'état proportionnel au score. Au centre : score + « Récupération ». Dessous : pastille d'état (fond teinté, texte coloré, 14/600).
-- **Carte « Recommandation du jour »** : fond teinté de la couleur d'état, bordure 1 px de la couleur d'état, libellé de section dans la couleur d'état, phrase d'action en 16/600, justification courte en `textSoft`.
+- **Anneau de récupération** : trois tailles, 196 px (trait 14), 132 px (trait 11, accueil du jour) et 72 px (trait 7, accueil du soir, sans libellé ni unité), piste `surfaceAlt`, arc dans la couleur d'état proportionnel au score. Au centre : score + « Récupération ». Dessous : pastille d'état (fond teinté, texte coloré, 14/600).
+- **Carte « Recommandation du jour »** (remplacée par le bloc du jour, voir « Refonte des écrans ») : fond teinté de la couleur d'état, bordure 1 px de la couleur d'état, libellé de section dans la couleur d'état, phrase d'action en 16/600, justification courte en `textSoft`.
 - **Tuile d'indicateur** : carte `surface`, libellé / valeur / écart à la norme (couleur `good` si favorable, `textMuted` si neutre, `mid` si défavorable). La couleur suit le texte affiché, avec la règle des graphiques, et non l'effet sur le score (décembre 2026, voir « Refonte des écrans »). Une tuile cliquable ouvre l'écran détail.
 - **Jauge** (charge, calibration) : hauteur 8 px, piste `track`, remplissage `info`, bornes en 11 px `textMuted`.
 - **Bouton principal** : fond `text`, texte `bg`, 52 px de haut, 15/600. Après validation : fond `good` + « Enregistré ✓ ».
@@ -123,6 +123,8 @@ Contraste : tout texte doit atteindre 4,5:1 sur son fond (les valeurs ci-dessus 
   role="switch" et aria-checked.
 
 ### Accueil (lot 2)
+*Remplacé sur l'accueil par la refonte de décembre 2026, étape 2 (voir « Refonte des écrans »).*
+
 L'écran défile. Ordre : en-tête (aube + date, bouton Alertes) → anneau et
 pastille → Recommandation du jour → carte alerte du jour (seulement s'il
 y en a une, et jamais pendant la calibration) → 3 tuiles de la nuit →
@@ -337,6 +339,8 @@ Zepp ». Il ouvre Zepp ; au retour dans Aube, la synchro se relance.
   `textSoft`.
 
 ### Accueil (lot 5a)
+*Remplacé sur l'accueil par la refonte de décembre 2026, étape 2 (voir « Refonte des écrans »).*
+
 En-tête : boutons Période et Alertes. Sous l'anneau, le bandeau de période
 s'il y en a une ouverte (la carte alerte du jour est alors masquée). Le
 bouton « Saisir poids et ressenti » devient « Journal du matin » ; une
@@ -640,6 +644,8 @@ fictives). Elle remplace les pistes « Expériences personnelles » et « cible 
 « Lot 5 · Habitudes et pilotage » (calendrier du plan visible, magnésium : écartés par F11).
 
 ### Accueil : carte « Expérience du jour » (étape 2)
+*Remplacé sur l'accueil par la refonte de décembre 2026, étape 2 (voir « Refonte des écrans ») : une ligne du plan.*
+
 - Sous l'anneau (et sous le bandeau de période s'il y en a un), seulement quand une expérience est
   en cours. Style de la carte « Recommandation du jour » en `info` : fond à 14 %, bordure 1 px.
 - Libellé « Expérience du jour » (12/500, MAJUSCULES, `#7DB8FF`) et « jour n sur 20 » à droite
@@ -655,6 +661,9 @@ fictives). Elle remplace les pistes « Expériences personnelles » et « cible 
   un lien « Ton expérience est terminée : *voir le résultat*. » (pas de notification en plus).
 
 ### Accueil : carte « Cible d’effort du jour » (étape 3)
+*Remplacé sur l'accueil par la refonte de décembre 2026, étape 2 (voir « Refonte des écrans ») : une ligne du plan ; la carte,
+inchangée, est dans l'écran « Ton effort ».*
+
 - Carte `surface` sous la carte d'expérience (ou sous l'anneau). Libellé « Cible d’effort du jour ».
 - Constat : « Vise entre *60 et 90* de charge aujourd’hui. » (chiffres en Space Grotesk 600).
   Puis, en `textSoft` 13 : l'équivalent en minutes et la raison en mots (« Environ 40 à 60 min
@@ -780,6 +789,8 @@ Maquettes : rangée « Lot 6 · Nutrition, nuit, corps et lumière » du canevas
 fictives). Règles de calcul : F12 du cahier des charges.
 
 ### Accueil : carte « Ta nuit » (étape 1)
+*Remplacé sur l'accueil par la refonte de décembre 2026, étape 2 (voir « Refonte des écrans ») : une ligne du plan et l'écran « Ta nuit ».*
+
 - Carte `surface` sous la carte « Cible d’effort du jour » (ou sous l'anneau). Libellé « Ta nuit »
   (12/500, MAJUSCULES, `textMuted`) et « 7 dernières nuits » à droite (12, `textSoft`).
 - Constat : « Couche-toi vers *22 h 50* ce soir. » (heure en Space Grotesk 600). Puis, en `textSoft`
@@ -806,6 +817,8 @@ fictives). Règles de calcul : F12 du cahier des charges.
   et minutes.
 
 ### Accueil : lumière du jour (étape 4)
+*Même ligne, déplacée en bas de l'écran « Ta nuit » (refonte, étape 2).*
+
 - Ligne sans carte sous la carte « Ta nuit » : icône d'horizon (trait, `textSoft`) et « Le soleil se
   lève à 8 h 42 et se couche à 16 h 55 : *8 h 13* de jour, 1 min de moins qu’hier. » (13,
   `textSoft`, durée en Space Grotesk 600, `text`). Variation à 0 : « autant qu’hier ». Aucun conseil.
@@ -920,8 +933,35 @@ Maquettes : canevas « Aube – Refonte des écrans » (valeurs fictives). Princ
   6 h, neutre entre les deux (« Sous ton objectif »). Les signes + / − de « Ce qui fait ton score »
   continuent de suivre le score.
 
+### Étape 2 : accueil, « Ta nuit » et « Ton effort »
+- **Lignes groupées** : titre de section (12/500, MAJUSCULES), carte `surface` rayon 16, une ligne par
+  information (52 px au moins) : icône en trait 20 px, libellé 15/500 et détail 12 `textMuted` à gauche,
+  valeur 15/600 à droite, chevron si la ligne ouvre un écran ; traits `surfaceAlt`. Coche `good` =
+  fait ou atteint. Point de couleur = niveau d'une alerte, toujours écrit aussi en mots.
+- **Accueil du jour**, dans l'ordre :
+  1. anneau de 132 px à gauche ; à droite, la pastille de la nuit et le conseil (style « constat ») ;
+     dessous, la raison (13, `textSoft`) et la mention « Nuit décalée » s'il y a lieu ;
+  2. « Ton plan du jour » : Effort (ouvre « Ton effort »), Expérience s'il y en a une (consigne du jour,
+     « Expérience · jour 5 sur 20 · rappel à 13 h 30 », rappel omis une fois passé), Coucher (ouvre
+     « Ta nuit ») ;
+  3. « Ta nuit » : les 3 tuiles ;
+  4. « À savoir » : alerte du jour (l'avis « Utile / Pas utile » se donne dans Alertes), protéines
+     d'hier, journal une fois rempli ;
+  5. bouton « Journal du matin », seulement tant qu'il n'est pas rempli.
+- **Ligne Effort** : « Effort modéré · 25 à 40 min », « 30 min au plus » ; « Repos » (semaine déjà
+  chargée ou cible dépassée) ; « C’est fait » ; « Très léger » ; « Calibration 12 / 28 », « Après ta
+  nuit », « Pas assez mesuré », « À compléter », « En pause ».
+- **Accueil du soir** (dès 18 h, réglage `display.eveningFromHour`, si une heure est conseillée et hors
+  période) : « Ce soir » / « Couche-toi vers 22 h 45 » (Space Grotesk 600, 32) / « Tu te lèves vers
+  6 h 30 demain. », qui ouvre « Ta nuit » ; « Ton plan » sans la ligne Coucher ; « Ce matin » (anneau
+  de 72 px, état et raison, puis les tuiles) ; « À savoir ».
+- **Période** : anneau gris centré, puis le bandeau de période à la place du conseil.
+- **Écran « Ta nuit »** : heure conseillée (48), rappel de ce soir, barres des 7 nuits (96 px), « D’où
+  vient cette heure » (lever prévu, sommeil visé, temps pour t’endormir, rattrapage, dette), phrase
+  quand l'heure est limitée ou la dette non calculable, lumière du jour. Sans heure : la raison et l'action.
+- **Écran « Ton effort »** : cartes « Cible d’effort du jour » et « Charge de la semaine », inchangées.
+
 ### Étapes suivantes (validées, à faire)
-- Accueil sur un écran, plan du jour en 3 lignes ; dès 18 h, l'heure de coucher d'abord ; écran « Ta nuit ».
 - Tendances et Sport : résumé d'abord, une ligne par mesure.
 - Coach et Réglages : Réglages quitte la barre de navigation (4 onglets) et s'ouvre depuis l'accueil.
 

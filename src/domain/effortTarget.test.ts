@@ -44,11 +44,11 @@ function withToday(minutes: number): LoadInputs {
 }
 
 describe('tranches du score de récupération', () => {
-  it('70 ou plus : haute ; 40 à 69 : moyenne ; moins de 40 : basse', () => {
-    expect(scoreBand(70)).toBe('high');
-    expect(scoreBand(69)).toBe('mid');
-    expect(scoreBand(40)).toBe('mid');
-    expect(scoreBand(39)).toBe('low');
+  it('mêmes seuils que l’anneau : 67 ou plus haute, 34 à 66 moyenne, 33 ou moins basse', () => {
+    expect(scoreBand(67)).toBe('high');
+    expect(scoreBand(66)).toBe('mid');
+    expect(scoreBand(34)).toBe('mid');
+    expect(scoreBand(33)).toBe('low');
   });
 
   it('coefficients des réglages (docs/PREUVES.md §4)', () => {

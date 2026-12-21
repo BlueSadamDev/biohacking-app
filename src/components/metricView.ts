@@ -2,7 +2,7 @@
 // valeur, unité, écart à la norme, ton (favorable / neutre / défavorable), état.
 
 import type { MorningRecap, Metric } from '@/domain/recap';
-import { metricValue } from '@/domain/recap';
+import { metricStanding, metricValue } from '@/domain/recap';
 import { SETTINGS } from '@/domain/settings';
 import { TILE } from '@/domain/texts/today';
 
@@ -86,7 +86,9 @@ export function metricView(recap: MorningRecap | null, metric: Metric): MetricVi
   const gap = deviation(recap, metric, raw);
   // Période en cours (lot 5a) : écart à la norme affiché, mais sans jugement de couleur.
   if (recap.period) return { label, ...shown, ...gap, tone: 'neutral', status: 'En pause' };
-  if (component.effect === 'up') return { label, ...shown, ...gap, tone: 'good', status: 'Favorable', statusColor: colors.good };
-  if (component.effect === 'down') return { label, ...shown, ...gap, tone: 'bad', status: 'À surveiller', statusColor: colors.mid };
-  return { label, ...shown, ...gap, tone: 'neutral', status: 'Dans ta norme' };
+  // La couleur suit le texte affiché (norme ou objectif), pas l'effet sur le score.
+  const tone = metricStanding(recap, metric);
+  if (tone === 'good') return { label, ...shown, ...gap, tone, status: TILE.good, statusColor: colors.good };
+  if (tone === 'bad') return { label, ...shown, ...gap, tone, status: TILE.bad, statusColor: colors.mid };
+  return { label, ...shown, ...gap, tone, status: metric === 'sleep' ? TILE.sleepShort : TILE.withinNorm };
 }

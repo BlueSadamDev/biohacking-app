@@ -11,8 +11,9 @@ import { RichText } from './RichText';
 import { colors, radius, tint, zoneColor } from './theme';
 
 export function RecommendationCard({ recommendation }: { recommendation: Recommendation }) {
-  const neutral = recommendation.zone === 'neutral';
-  const color = zoneColor(recommendation.zone);
+  // Conseil adouci (semaine chargée, effort déjà fait) : pas de vert, qui voudrait dire « feu vert ».
+  const neutral = recommendation.zone === 'neutral' || recommendation.tempered === true;
+  const color = neutral ? colors.textMuted : zoneColor(recommendation.zone);
   return (
     <View
       style={[

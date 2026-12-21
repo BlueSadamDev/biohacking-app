@@ -86,7 +86,8 @@ describe('phrases de la carte et du récap', () => {
   it('plafond à 0 : repos ou effort très léger', () => {
     const t = target({ capped: true, low: 0, high: 0, minutesLow: 0, minutesHigh: 0 });
     expect(plainText(effortTargetConstat(t))).toBe('Ta semaine est déjà chargée : repos ou effort très léger aujourd’hui.');
-    expect(effortTargetRecapLine(t)).toBe('Cible d’effort : repos ou effort très léger.');
+    // Le conseil du jour dit déjà « repos » : pas de ligne en double dans la notification.
+    expect(effortTargetRecapLine(t)).toBeNull();
   });
 
   it('avancement : rien en dessous, une phrase dans la fourchette et au-dessus', () => {

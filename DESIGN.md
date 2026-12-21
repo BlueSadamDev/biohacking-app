@@ -67,7 +67,7 @@ Contraste : tout texte doit atteindre 4,5:1 sur son fond (les valeurs ci-dessus 
 ## Composants
 - **Anneau de récupération** : diamètre 196 px, épaisseur 14 px, piste `surfaceAlt`, arc dans la couleur d'état proportionnel au score. Au centre : score + « Récupération ». Dessous : pastille d'état (fond teinté, texte coloré, 14/600).
 - **Carte « Recommandation du jour »** : fond teinté de la couleur d'état, bordure 1 px de la couleur d'état, libellé de section dans la couleur d'état, phrase d'action en 16/600, justification courte en `textSoft`.
-- **Tuile d'indicateur** : carte `surface`, libellé / valeur / écart à la norme (couleur `good` si favorable, `textMuted` si neutre, `mid` si défavorable). Une tuile cliquable ouvre l'écran détail.
+- **Tuile d'indicateur** : carte `surface`, libellé / valeur / écart à la norme (couleur `good` si favorable, `textMuted` si neutre, `mid` si défavorable). La couleur suit le texte affiché, avec la règle des graphiques, et non l'effet sur le score (décembre 2026, voir « Refonte des écrans »). Une tuile cliquable ouvre l'écran détail.
 - **Jauge** (charge, calibration) : hauteur 8 px, piste `track`, remplissage `info`, bornes en 11 px `textMuted`.
 - **Bouton principal** : fond `text`, texte `bg`, 52 px de haut, 15/600. Après validation : fond `good` + « Enregistré ✓ ».
 - **Bouton secondaire** : contour `border`, fond transparent, texte `text`.
@@ -671,7 +671,7 @@ fictives). Elle remplace les pistes « Expériences personnelles » et « cible 
 - *Décisions de l'étape 3 (10 décembre 2026)* :
   - nuit pas encore synchronisée (pas de score) : « Pas de cible tant que ta nuit n’est pas
     synchronisée. » ;
-  - score de moins de 40 : « Vise *25 au plus* de charge aujourd’hui. » (fourchette de 0 à base × 0,5) ;
+  - tranche basse du score (33 ou moins) : « Vise *25 au plus* de charge aujourd’hui. » (fourchette de 0 à base × 0,5) ;
   - semaine déjà très chargée (plafond à 0) : « Ta semaine est déjà chargée : *repos ou effort très
     léger* aujourd’hui. » ; plafond qui coupe la fourchette : la raison devient « Ta semaine est déjà
     plus chargée que d’habitude : la cible évite une hausse brutale. » ;
@@ -901,6 +901,29 @@ fictives). Règles de calcul : F12 du cahier des charges.
   - « Pesées (14 jours) » : saisies du journal, pesées Zepp gardées et écartées avec le motif,
     saisies de masse grasse ;
   - « Soleil » : ville et coordonnées, lever, coucher et durée du jour calculés.
+
+## Refonte des écrans (décembre 2026)
+Maquettes : canevas « Aube – Refonte des écrans » (valeurs fictives). Principe : **une décision par
+écran, le détail à un toucher**. Quand une étape est faite, ses règles remplacent celles des lots.
+
+### Étape 1 : un seul conseil, des couleurs accordées au texte
+- **Conseil unique** : la carte « Recommandation du jour » réunit la nuit, la semaine et l'effort déjà
+  fait (cible d'effort). La prudence l'emporte. L'anneau et sa pastille gardent l'état de la nuit.
+  - semaine chargée : « Tu es en forme, mais ta semaine est déjà chargée. » puis, selon la place qui
+    reste, « Garde une séance *modérée ou technique* aujourd'hui. », « Garde une *séance légère*
+    aujourd'hui. » ou « Choisis le *repos ou un effort très léger* aujourd'hui. » ;
+  - effort du jour dans la cible : « C'est *suffisant* pour aujourd'hui. » ; dépassé : « Passe au
+    *repos* pour le reste de la journée. » ;
+  - conseil adouci : carte `surface`, bordure `border`, sans vert (il voudrait dire « feu vert »).
+- **Couleur des tuiles et pastille du détail** : HRV `mid` sous la norme, `good` au-dessus, neutre
+  dedans ; FC au repos neutre à 3 bpm près de la moyenne ; sommeil `good` à l'objectif, `mid` sous
+  6 h, neutre entre les deux (« Sous ton objectif »). Les signes + / − de « Ce qui fait ton score »
+  continuent de suivre le score.
+
+### Étapes suivantes (validées, à faire)
+- Accueil sur un écran, plan du jour en 3 lignes ; dès 18 h, l'heure de coucher d'abord ; écran « Ta nuit ».
+- Tendances et Sport : résumé d'abord, une ligne par mesure.
+- Coach et Réglages : Réglages quitte la barre de navigation (4 onglets) et s'ouvre depuis l'accueil.
 
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.

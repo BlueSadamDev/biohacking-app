@@ -75,6 +75,32 @@ export function shortMean(nights: NightValue[], metric: Metric, date: string, se
   return mean(values);
 }
 
+/**
+ * Position d'une valeur par rapport à la norme affichée (sommeil : à l'objectif). « bad » suit la même règle
+ * que les barres en ambre des graphiques. Sert à la couleur des tuiles : elle dit ainsi la même chose que leur
+ * texte (avant, elle suivait le score, et « Dans ta norme » pouvait s'afficher en ambre).
+ */
+export type Standing = 'good' | 'neutral' | 'bad';
+
+export function metricStanding(recap: MorningRecap, metric: Metric, settings: Settings = SETTINGS): Standing {
+  const value = metricValue(recap.night, metric);
+  if (value === null) return 'neutral';
+  if (metric === 'hrv') {
+    const b = recap.hrv.baseline;
+    if (!b) return 'neutral';
+    const ln = Math.log(value);
+    return ln < b.low ? 'bad' : ln > b.high ? 'good' : 'neutral';
+  }
+  if (metric === 'restingHr') {
+    const d = recap.restingHr.delta;
+    const margin = settings.display.restingHrHighBpm;
+    if (d === null) return 'neutral';
+    return d > margin ? 'bad' : d < -margin ? 'good' : 'neutral';
+  }
+  if (value < settings.display.sleepShortMinutes) return 'bad';
+  return value >= settings.recovery.sleepTargetMinutes ? 'good' : 'neutral';
+}
+
 export type ChartPoint = { date: string; value: number | null; unfavorable: boolean };
 
 export type ChartData = {

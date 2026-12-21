@@ -18,8 +18,9 @@ import { loadNutritionView } from '@/db/nutritionData';
 import { loadPeriods } from '@/db/periods';
 import { filledJournalDates } from '@/sources/manualEntry';
 import { addDays, dayKey } from '@/domain/dates';
+import { withDayAdvice } from '@/domain/dayAdvice';
 import { waistTrend } from '@/domain/bodyMeasures';
-import { buildEffortTarget } from '@/domain/effortTarget';
+import { buildEffortTarget, type EffortTarget } from '@/domain/effortTarget';
 import { experimentSchedule } from '@/domain/experiments';
 import { runningExperiment } from '@/domain/experimentView';
 import { nextOccurrences, notificationText } from '@/domain/notification';
@@ -113,6 +114,7 @@ async function schedule(now: Date): Promise<void> {
     const key = dayKey(date);
     // Une période en cours couvre aussi les matins à venir : texte « en pause » jusqu'à sa fin.
     const recap = buildRecap(nights, key, SETTINGS, periods);
+    const effortTarget = loadInputs ? effortTargetOf(loadInputs, recap, key) : null;
     // Alertes non urgentes de la veille et de la nuit, regroupées dans ce récap.
     const watchAlerts = alerts
       .filter((a) => a.delivery === 'recap' && (a.date === key || a.date === addDays(key, -1)))
@@ -123,12 +125,12 @@ async function schedule(now: Date): Promise<void> {
       yesterday <= today ? await loadNutritionView(yesterday, today, now).catch(() => null) : null;
     await Notifications.scheduleNotificationAsync({
       identifier: notificationId('recap', key),
-      content: notificationText(recap, {
+      content: notificationText(withDayAdvice(recap, effortTarget), {
         watchAlerts,
         nutritionReminder: nutrition ? nutritionReminder(nutrition) : null,
         journalMissing: !filled.has(key),
         experimentLine: experimentLine(experiment, periods, key),
-        effortTargetLine: loadInputs ? effortTargetLine(loadInputs, recap, key) : null,
+        effortTargetLine: effortTargetRecapLine(effortTarget),
         // Lot 6 : l'heure de coucher du soir, une fois la nuit de ce matin-là connue.
         waistLine: waistTrend(measures, key).reminderDue ? BODY_MEASURES.recapWaist : null,
         bedtimeLine: recap.night ? bedtimeRecapLine(buildSleepPrep(nights, key, periods, user.sleepNeedMinutes)) : null,
@@ -151,14 +153,14 @@ function experimentLine(
   return arm ? EXPERIMENT_NOTIFICATION.recap(experiment.kind, experiment.hour, arm) : null;
 }
 
-/** Ligne « Cible d'effort : … » du récap du matin `day` (null : pas de cible ce jour-là). */
-function effortTargetLine(
+/** Cible d'effort du matin `day` (null : calcul impossible) : sert au conseil du jour et à la ligne « Cible d'effort ». */
+function effortTargetOf(
   inputs: Awaited<ReturnType<typeof loadLoadInputs>>,
   recap: ReturnType<typeof buildRecap>,
   day: string,
-): string | null {
+): EffortTarget | null {
   try {
-    return effortTargetRecapLine(buildEffortTarget({ ...inputs, today: day }, recap));
+    return buildEffortTarget({ ...inputs, today: day }, recap);
   } catch {
     return null;
   }

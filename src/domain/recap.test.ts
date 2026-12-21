@@ -1,5 +1,5 @@
 import { night, series } from './__fixtures__/nights';
-import { buildRecap, chartData, shortMean } from './recap';
+import { buildRecap, chartData, metricStanding, shortMean } from './recap';
 
 const TODAY = '2026-03-01';
 const history = series('2026-02-28', 60, (i) => ({ hrvMs: i % 2 ? 60 : 40, restingHr: 50 }));
@@ -17,6 +17,26 @@ describe('récap du matin', () => {
     const recap = buildRecap(history, TODAY);
     expect(recap.night).toBeNull();
     expect(recap.recommendation.zone).toBe('neutral');
+  });
+});
+
+describe('couleur des tuiles : la même chose que leur texte', () => {
+  const standing = (over: Parameters<typeof night>[1], metric: 'hrv' | 'restingHr' | 'sleep') =>
+    metricStanding(buildRecap([...history, night(TODAY, over)], TODAY), metric);
+  it('HRV : neutre dans la norme (même basse), défavorable dessous, favorable au-dessus', () => {
+    expect(standing({ hrvMs: 42 }, 'hrv')).toBe('neutral');
+    expect(standing({ hrvMs: 20 }, 'hrv')).toBe('bad');
+    expect(standing({ hrvMs: 90 }, 'hrv')).toBe('good');
+  });
+  it('FC au repos : neutre à 3 bpm près', () => {
+    expect(standing({ restingHr: 51 }, 'restingHr')).toBe('neutral');
+    expect(standing({ restingHr: 54 }, 'restingHr')).toBe('bad');
+    expect(standing({ restingHr: 46 }, 'restingHr')).toBe('good');
+  });
+  it('sommeil : jamais favorable sous l’objectif, défavorable sous 6 h', () => {
+    expect(standing({ asleepMinutes: 385 }, 'sleep')).toBe('neutral');
+    expect(standing({ asleepMinutes: 350 }, 'sleep')).toBe('bad');
+    expect(standing({ asleepMinutes: 450 }, 'sleep')).toBe('good');
   });
 });
 

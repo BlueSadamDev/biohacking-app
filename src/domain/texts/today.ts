@@ -25,6 +25,22 @@ export const RECOMMENDATION = {
   allInNorm: 'Toutes tes valeurs sont dans ta norme.',
 } as const;
 
+/** Conseil unique du jour (refonte, étape 1) : la semaine ou l'effort déjà fait adoucit la recommandation. */
+export const DAY_ADVICE = {
+  fitButLoaded: 'Tu es en forme, mais ta semaine est déjà chargée.',
+  loaded: 'Ta semaine est déjà chargée.',
+  loadedAndDone: 'Ta semaine est déjà chargée, et tu as déjà bougé aujourd’hui.',
+  above: 'Tu as dépassé ta cible d’effort du jour.',
+  within: 'Tu es dans ta cible d’effort du jour.',
+  actions: {
+    moderate: RECOMMENDATION.mid.action,
+    light: 'Garde une *séance légère* aujourd’hui.',
+    rest: 'Choisis le *repos ou un effort très léger* aujourd’hui.',
+    stop: 'Passe au *repos* pour le reste de la journée.',
+    enough: 'C’est *suffisant* pour aujourd’hui.',
+  },
+} as const;
+
 // ---------------------------------------------------------------------------------------------
 // Raisons du score. `note` : court, pour les tuiles et l'écran détail ; `sentence` : phrase de la
 // carte « Recommandation du jour ».
@@ -82,6 +98,10 @@ export const TILE = {
   restingHrContext: 'vs moyenne 30 j',
   equalAverage: '= moyenne',
   sleepReached: 'Objectif atteint',
+  /** Pastille de l'écran détail. */
+  good: 'Favorable',
+  bad: 'À surveiller',
+  sleepShort: 'Sous ton objectif',
   notComputable: 'Non calculable',
   calibration: 'Calibration en cours',
   normUnavailable: 'Norme indisponible',

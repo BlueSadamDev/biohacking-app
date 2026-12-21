@@ -56,10 +56,9 @@ export function effortTargetProgress(t: OkTarget): string | null {
   return null;
 }
 
-/** Ligne du récap du matin (texte nu) ; null sans cible. */
+/** Ligne du récap du matin (texte nu) ; null sans cible, ou à 0 : le conseil du jour dit déjà « repos ». */
 export function effortTargetRecapLine(t: EffortTarget | null): string | null {
-  if (!t || t.state !== 'ok') return null;
-  if (t.high === 0) return 'Cible d’effort : repos ou effort très léger.';
+  if (!t || t.state !== 'ok' || t.high === 0) return null;
   const range = t.low === 0 ? `${t.high} au plus` : `${t.low} à ${t.high}`;
   const minutes =
     t.minutesLow === null || t.minutesHigh === null || t.minutesHigh === 0

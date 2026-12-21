@@ -3,7 +3,7 @@
 // (today.ts, alerts.ts, journal.ts, links.ts, sport.ts, coach.ts, reglages.ts).
 
 /** Nombre au format français : virgule décimale, pas de zéro inutile (1,5 ; 2). */
-function frenchNumber(n: number): string {
+export function frenchNumber(n: number): string {
   return String(n).replace('.', ',');
 }
 

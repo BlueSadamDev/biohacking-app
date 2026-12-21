@@ -1,6 +1,7 @@
 import { coachInputs } from './__fixtures__/coach';
 import { buildCoachContext } from './coachContext';
 import type { CoachModel } from './coachRun';
+import { SETTINGS } from './settings';
 import {
   fallbackWeekly,
   isReviewDue,
@@ -90,10 +91,11 @@ describe('bilan de la semaine', () => {
     expect(parseWeeklyAnswer('Voici ton bilan :\nSemaine dense.\nAction n°1 : dors.\nAction n°2 : marche.').actions).toEqual(['dors.', 'marche.']);
   });
 
-  it('garde au plus 2 phrases de synthèse, sans phrase d’annonce', () => {
+  it('garde au plus N phrases de synthèse (réglage), sans phrase d’annonce', () => {
     const answer =
-      'Ta semaine montre des progrès. Pour la semaine prochaine, fais ceci :\nLe sommeil reste à améliorer. Une troisième phrase.\n1. Couche-toi plus tôt.\n2. Marche après le dîner.';
-    expect(parseWeeklyAnswer(answer).synthesis).toBe('Ta semaine montre des progrès. Le sommeil reste à améliorer.');
+      'Ta semaine montre des progrès. Pour la semaine prochaine, fais ceci :\nLe sommeil reste à améliorer. Une troisième phrase. Une quatrième. Une cinquième.\n1. Couche-toi plus tôt.\n2. Marche après le dîner.';
+    expect(SETTINGS.coach.generation.weeklySynthesisSentences).toBe(4);
+    expect(parseWeeklyAnswer(answer).synthesis).toBe('Ta semaine montre des progrès. Le sommeil reste à améliorer. Une troisième phrase. Une quatrième.');
   });
 
   it("ne donne pas de verdict protéines sans assez de jours de repas", () => {
@@ -113,10 +115,10 @@ describe('bilan de la semaine', () => {
 
   it('complète avec une action pour garder ce qui a marché, et garde les sigles', () => {
     const worked = [
-      { section: 'hrv', text: 'HRV dans ta norme toute la semaine', action: 'Garde l’alternance.' },
-      { section: 'load', text: 'ta charge d’entraînement suit ton rythme habituel', action: 'Garde le même volume.' },
+      { section: 'hrv', text: 'HRV dans ta norme toute la semaine', action: 'Garde l’alternance.', why: '' },
+      { section: 'load', text: 'ta charge d’entraînement suit ton rythme habituel', action: 'Garde le même volume.', why: '' },
     ];
-    const stuck = [{ section: 'sleep', text: 'ton sommeil reste sous la durée visée', action: 'Couche-toi plus tôt.' }];
+    const stuck = [{ section: 'sleep', text: 'ton sommeil reste sous la durée visée', action: 'Couche-toi plus tôt.', why: '' }];
     expect(fallbackWeekly(worked, stuck)).toEqual({
       synthesis:
         'HRV dans ta norme toute la semaine et ta charge d’entraînement suit ton rythme habituel. En revanche, ton sommeil reste sous la durée visée.',
@@ -138,7 +140,14 @@ describe('bilan de la semaine', () => {
       createdMs: 1000,
     });
     expect(model.calls[0]).toContain("Ce qui coince (décidé par l'app) : ta charge d’entraînement augmente ; ton sommeil reste sous la durée visée");
-    expect(model.calls[0]).toContain('qui visent ce qui coince');
+    expect(model.calls[0]).toContain('Elles visent ce qui coince.');
+    expect(model.calls[0]).not.toContain('Ta semaine…');
+    expect(model.calls[0]).toContain('une phrase par point, qui dit le point et, dans la même phrase, pourquoi il compte');
+    expect(model.calls[0]).toContain(
+      "Pourquoi c'est important (écrit par l'app) : ton programme actuel porte ses fruits ; une hausse rapide de la charge",
+    );
+    expect(model.calls[0]).toContain('Commence par ce qui a marché');
+    expect(model.calls[0]).toContain("ce qui coince n'est jamais présenté comme positif");
   });
 
   it('garde le bilan du modèle réparé : phrase chiffrée retirée, deux premières actions', async () => {
@@ -164,12 +173,59 @@ describe('bilan de la semaine', () => {
     expect(review.synthesis).toContain('En revanche');
     expect(review.actions).toHaveLength(2);
   });
+
+  it('garde la synthèse du modèle avec les actions de l’app quand seules ses actions manquent', async () => {
+    // Conseils écrits en phrases libres, sans action numérotée (vidéo de décembre 2026).
+    const prose =
+      'Ta semaine… a été marquée par une charge d’entraînement en hausse et un sommeil sous la durée visée. Ton squat progresse bien.\n' +
+      'Pour la suite, tu te coucheras un peu plus tôt.';
+    const model = fakeModel([prose, prose, prose]);
+    const { review, outcome } = await runWeeklyReview(model, ctx, weekToReview('2026-11-08'));
+    expect(model.calls).toHaveLength(3);
+    expect(outcome.kind).toBe('fallback');
+    expect(review.source).toBe('model');
+    // Points de suspension retirés : la phrase n'est plus coupée.
+    expect(review.synthesis).toBe(
+      'Ta semaine a été marquée par une charge d’entraînement en hausse et un sommeil sous la durée visée. Ton squat progresse bien. Pour la suite, tu te coucheras un peu plus tôt.',
+    );
+    expect(review.actions).toEqual(fallbackWeekly(weekStatus(ctx).worked, weekStatus(ctx).stuck).actions);
+  });
+
+  it('ne garde pas une synthèse refusée pour une autre raison que les actions', async () => {
+    const model = fakeModel(['Ton sommeil est bon.', 'Ton sommeil est bon.', 'Ton sommeil est bon.']);
+    const { review } = await runWeeklyReview(model, ctx, weekToReview('2026-11-08'));
+    expect(review.source).toBe('app');
+  });
+
+  it('sans rien qui ait marché, demande de n’inventer aucune réussite (capture de décembre 2026)', async () => {
+    const base = coachInputs();
+    const ctx2 = buildCoachContext(
+      coachInputs({
+        load: { ...base.load!, ratio: 0.6, status: 'under', sessions7d: 1 } as typeof base.load,
+        nutrition: { ...base.nutrition!, proteinDaysBelow: 1, proteinDaysKnown: 2 },
+        week: { ...base.week!, sessions: 1, zone2Minutes: 0, zone2Reached: false },
+        strength: base.strength!.map((s) => ({ ...s, trend: 'steady' as const })),
+      }),
+    );
+    expect(weekStatus(ctx2).worked).toEqual([]);
+    const model = fakeModel(['']);
+    await runWeeklyReview(model, ctx2, weekToReview('2026-11-08'));
+    expect(model.calls[0]).toContain("Rien n'a été jugé réussi cette semaine : n'invente aucune réussite");
+    expect(model.calls[0]).not.toContain('Commence par ce qui a marché');
+  });
+
+  it('accepte des actions écrites avec un tiret ou « Action : »', async () => {
+    const model = fakeModel(['Ta charge d’entraînement augmente et ton sommeil reste court.\n- Allège ta prochaine séance.\nAction : couche-toi plus tôt.']);
+    const { review } = await runWeeklyReview(model, ctx, weekToReview('2026-11-08'));
+    expect(model.calls).toHaveLength(1);
+    expect(review.actions).toEqual(['Allège ta prochaine séance.', 'couche-toi plus tôt.']);
+  });
 });
 
 describe('itemsNotInSynthesis', () => {
   it('bilan écrit par l’app : les points déjà dits par la synthèse ne sont pas répétés', () => {
-    const worked = [{ section: 'nutrition', text: 'tes protéines atteignent le plus souvent ta cible', action: '' }];
-    const stuck = [{ section: 'sleep', text: 'ton sommeil reste sous la durée visée', action: 'Couche-toi plus tôt.' }];
+    const worked = [{ section: 'nutrition', text: 'tes protéines atteignent le plus souvent ta cible', action: '', why: '' }];
+    const stuck = [{ section: 'sleep', text: 'ton sommeil reste sous la durée visée', action: 'Couche-toi plus tôt.', why: '' }];
     const { synthesis } = fallbackWeekly(worked, stuck);
     expect(itemsNotInSynthesis(['tes protéines atteignent le plus souvent ta cible'], synthesis)).toEqual([]);
     expect(itemsNotInSynthesis(['ton sommeil reste sous la durée visée'], synthesis)).toEqual([]);

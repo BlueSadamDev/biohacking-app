@@ -2,7 +2,7 @@
 // (ce qui coince d'abord), nettoyage de la question saisie, échanges de la conversation.
 
 import type { CoachContext } from './coachContext';
-import { focusSections } from './coachPrompt';
+import { factsFor, focusSections, type CoachTask } from './coachPrompt';
 import { dayKey } from './dates';
 import { SETTINGS, type Settings } from './settings';
 import { weekStatus } from './weeklyReview';
@@ -28,11 +28,15 @@ export function suggestedQuestions(context: CoachContext, exchanges: CoachExchan
   const q = settings.coach.questions;
   const asked = new Set(exchanges.map((e) => key(e.question)));
   const last = exchanges.length ? exchanges.reduce((a, b) => (b.createdMs > a.createdMs ? b : a)) : null;
-  const followUps = last
-    ? focusSections({ kind: 'question', text: last.question }, settings).flatMap((s) => q.followUps[s] ?? [])
-    : [];
   const { stuck } = weekStatus(context, settings);
-  const fromStuck = stuck.map((s) => q.bySection[s.section]).filter((x): x is string => !!x);
+  // Relances : d'abord celle qui dépend du verdict (« Comment reprendre… » si la charge baisse), puis les fixes.
+  const followUps = last
+    ? focusSections({ kind: 'question', text: last.question }, settings).flatMap((s) => [
+        ...stuck.filter((i) => i.section === s && i.followUp).map((i) => i.followUp!),
+        ...(q.followUps[s] ?? []),
+      ])
+    : [];
+  const fromStuck = stuck.map((s) => s.question ?? q.bySection[s.section]).filter((x): x is string => !!x);
   const seen = new Set<string>();
   return [...followUps, ...fromStuck, ...q.general]
     .filter((x) => {
@@ -42,6 +46,25 @@ export function suggestedQuestions(context: CoachContext, exchanges: CoachExchan
       return true;
     })
     .slice(0, q.maxSuggestions);
+}
+
+/**
+ * Demande au coach pour une question (décembre 2026) : avec les verdicts de l'app (ce qui a marché, ce qui
+ * coince) et leurs raisons, limités aux rubriques du constat de la question, comme pour le bilan.
+ */
+export function questionTask(context: CoachContext, text: string, settings: Settings = SETTINGS): Extract<CoachTask, { kind: 'question' }> {
+  const base = { kind: 'question' as const, text };
+  const sections = new Set(factsFor(context, base, settings).map((s) => s.key as string));
+  const { worked, stuck } = weekStatus(context, settings);
+  const inScope = <T extends { section: string }>(items: T[]) => items.filter((i) => sections.has(i.section));
+  const w = inScope(worked);
+  const s = inScope(stuck);
+  return {
+    ...base,
+    worked: w.map((i) => i.text),
+    stuck: s.map((i) => i.text),
+    reasons: [...new Set([...w, ...s].map((i) => i.why))],
+  };
 }
 
 /** Question nettoyée (espaces, longueur maximale), ou null si elle est vide. */

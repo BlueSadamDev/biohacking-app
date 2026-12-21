@@ -93,6 +93,15 @@ Le choix de ce modèle est expliqué dans [docs/RAPPORT_LOT_4_MODELE.md](docs/RA
 | Téléchargement | [lien figé sur Hugging Face](https://huggingface.co/mradermacher/Luth-LFM2-1.2B-GGUF/resolve/5f91c560983cf8874def628fd4a3fb5ef7333a16/Luth-LFM2-1.2B.Q4_K_M.gguf) |
 | Empreinte SHA-256 | `9ca9c9a4f53ec05855434061a65f541e1336a47fa7fdc38a2215b6a6e4e7d18d` |
 
+**Essai de modèles plus gros (décembre 2026)** : avec le Pixel 11 (12 Go de mémoire vive), l'app accepte aussi deux modèles d'environ 2 milliards de paramètres, plus lourds mais qui devraient mieux suivre les consignes et mieux écrire. Même installation (le fichier choisi remplace l'autre). Pour comparer : **Contrôle des données > Essais du coach** (issue et durée moyenne de chaque rédaction, par modèle). Résultat de l'essai dans [docs/RAPPORT_LOT_4_MODELE.md](docs/RAPPORT_LOT_4_MODELE.md).
+
+| | Gemma 4 E2B | Qwen 3.5 2B |
+|---|---|---|
+| Origine et licence | Google, conversion Q4_0 de ggml-org (Apache 2.0) | Alibaba, quantification Q4_K_M d'Unsloth (Apache 2.0) |
+| Fichier | `gemma-4-E2B-it-Q4_0.gguf` (2,8 Go) | `Qwen3.5-2B-Q4_K_M.gguf` (1,3 Go) |
+| Téléchargement | [lien figé sur Hugging Face](https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/2a8538c2e2d4687953a86c422c7c623cfd022880/gemma-4-E2B-it-Q4_0.gguf) | [lien figé sur Hugging Face](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf) |
+| Empreinte SHA-256 | `8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52` | `aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223` |
+
 ## Construire les APK
 
 Par GitHub Actions, déclenchement manuel (onglet Actions > choisir le workflow > « Run workflow », ou en ligne de commande ci-dessous). Un build dure 20 à 30 minutes.

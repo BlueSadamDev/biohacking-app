@@ -100,6 +100,24 @@ export const FOLDED_LIST = {
   less: 'Replier',
 } as const;
 
+/** Essais du coach (décembre 2026) : comparaison des modèles, comptages et durées seulement. */
+export const COACH_RUNS = {
+  title: 'Essais du coach',
+  help: (kept: number) =>
+    `Pour comparer les modèles : issue et durée des ${countOf(kept, 'dernière rédaction', 'dernières rédactions')} (bilans, « Pourquoi ? », questions), jamais le texte.`,
+  none: 'Aucune rédaction relevée pour l’instant.',
+  count: (n: number) => countOf(n, 'rédaction', 'rédactions'),
+  detail: (firstTry: number, retried: number, salvaged: number, fallback: number, stopped: number) =>
+    [
+      `${firstTry} du premier coup`,
+      `${retried} après un nouvel essai`,
+      ...(salvaged ? [`${countOf(salvaged, 'synthèse gardée', 'synthèses gardées')} avec les actions de l’app`] : []),
+      `${fallback} remplacée${fallback > 1 ? 's' : ''} par le texte de l’app`,
+      ...(stopped ? [`${countOf(stopped, 'arrêtée', 'arrêtées')}`] : []),
+    ].join(' · '),
+  mean: (ms: number | null) => (ms === null ? 'durée moyenne inconnue' : `${seconds(ms)} en moyenne, chargement compris`),
+} as const;
+
 export const SYNC_RUNS = {
   title: 'Dernières synchros',
   help: (kept: number) =>

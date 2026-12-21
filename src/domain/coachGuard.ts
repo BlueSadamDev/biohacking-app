@@ -4,7 +4,7 @@
 // - refus de toute la réponse (verdict du résumé contredit) ;
 // - phrase retirée (chiffre, diagnostic, notion non mesurée, renvoi vers un professionnel, première
 //   personne, commentaire du résumé, « je ne sais pas » dans le bilan, résultat présenté comme une
-//   preuve ou mention de blessure) ;
+//   preuve ou mention de blessure, phrase qui redit presque la précédente) ;
 // - accepté (vouvoiement, sujet voisin de la question).
 // Une réponse réparée reste refusée si elle a perdu toute son explication ou son action ; une réponse
 // à une question ou à un « Pourquoi ? » sans ligne « Action : » est refusée (correction du 18 décembre 2026).
@@ -23,6 +23,7 @@ export type GuardProblem =
   | { kind: 'diagnosis'; text: string }
   | { kind: 'referral'; text: string }
   | { kind: 'action-count'; count: number; max: number }
+  | { kind: 'no-action' }
   | { kind: 'formal'; text: string }
   | { kind: 'first-person'; text: string }
   | { kind: 'off-topic' }
@@ -30,7 +31,8 @@ export type GuardProblem =
   | { kind: 'meta'; text: string }
   | { kind: 'unmeasured'; text: string }
   | { kind: 'overclaim'; text: string }
-  | { kind: 'no-action' };
+  | { kind: 'no-action' }
+  | { kind: 'repeat'; text: string };
 
 /** Phrase retirée de la réponse, avec sa raison. */
 export type GuardRemoval = { problem: GuardProblem; sentence: string };
@@ -54,6 +56,28 @@ const NUMBERED = /^\s*(\d+[.)]|action\s*n°?\s*\d+\s*:?)\s*/i;
 const ACTION = /^\s*action\s*:/i;
 /** Marque de liste (numéro, tiret, puce) : gardée à part pour ne pas être lue comme un chiffre. */
 const MARKER = /^\s*(\d+[.)]|action\s*n°?\s*\d+\s*:?|[-*•])\s*/i;
+/**
+ * Ligne d'action du bilan : numérotée (« 1. »), avec un tiret ou une puce, ou « Action : … »
+ * (décembre 2026 : le modèle n'écrit pas toujours les numéros demandés).
+ */
+export const WEEKLY_ACTION = /^\s*(\d+[.)]|action\s*n°?\s*\d+\s*:?|action\s*:|[-*•])\s*/i;
+
+/** Mots porteurs de sens d'une phrase, réduits à leur début (contrôle des répétitions). */
+function stems(sentence: string, settings: Settings): Set<string> {
+  const r = settings.coach.guard.repeat;
+  const words = sentence.toLowerCase().match(/\p{L}+/gu) ?? [];
+  return new Set(words.filter((w) => w.length >= r.minLength && !r.ignored.includes(w)).map((w) => w.slice(0, r.stem)));
+}
+
+/** La phrase redit presque une phrase déjà gardée (assez de mots communs, rapportés à la plus courte). */
+function repeats(words: Set<string>, kept: readonly Set<string>[], settings: Settings): boolean {
+  const r = settings.coach.guard.repeat;
+  return kept.some((k) => {
+    const shared = [...words].filter((w) => k.has(w)).length;
+    const shorter = Math.min(words.size, k.size);
+    return shared >= r.minShared && shorter > 0 && shared / shorter >= r.minOverlap;
+  });
+}
 
 /** Retire les emoji, les espaces en trop et les questions finales (« Qu'en penses-tu ? »). */
 export function sanitize(text: string): string {
@@ -93,7 +117,7 @@ function firstMatch(text: string, patterns: readonly string[]): string | null {
 }
 
 function policyOf(p: GuardProblem, settings: Settings): GuardPolicy {
-  if (p.kind === 'empty' || p.kind === 'action-count') return 'reject';
+  if (p.kind === 'empty' || p.kind === 'action-count' || p.kind === 'no-action') return 'reject';
   return settings.coach.guard.policy[p.kind];
 }
 
@@ -194,11 +218,18 @@ export function checkAnswer(
   const rejected: GuardProblem[] = [];
 
   // 1. Phrase par phrase : refus, phrase retirée ou accepté, selon la sévérité de chaque problème.
+  //    Les répétitions se comparent aux phrases déjà gardées de la même partie (explication ou actions).
+  const keptWords: { prose: Set<string>[]; action: Set<string>[] } = { prose: [], action: [] };
   const repairedLines = original.split('\n').map((line) => {
     const marker = MARKER.exec(line)?.[0] ?? '';
+    const linePart = marker || ACTION.test(line) ? keptWords.action : keptWords.prose;
     const sentences = line.slice(marker.length).match(/[^.!?]+[.!?]*/g) ?? [];
     const kept = sentences.filter((s) => {
+      // « Action : … » écrit à la suite de l'explication, sur la même ligne : comparé aux actions seulement.
+      const part = /^\s*action\s*:/i.test(s) ? keptWords.action : linePart;
+      const words = stems(s, settings);
       const problems = sentenceProblems(s, context, task, settings);
+      if (repeats(words, part, settings)) problems.push({ kind: 'repeat', text: s.trim() });
       const rejects = problems.filter((p) => policyOf(p, settings) === 'reject');
       if (rejects.length) {
         rejected.push(...rejects);
@@ -209,6 +240,7 @@ export function checkAnswer(
         removed.push({ problem: drop, sentence: s.trim() });
         return false;
       }
+      part.push(words);
       return true;
     });
     const body = kept.join('').trim();
@@ -216,14 +248,14 @@ export function checkAnswer(
   });
   let lines = repairedLines.filter((l) => l !== '');
 
-  // 2. Bilan : il demande exactement `max` actions numérotées ; les actions en trop sont retirées.
+  // 2. Bilan : il demande exactement `max` actions (numérotées, ou avec un tiret) ; les actions en trop sont retirées.
   if (task?.kind === 'weekly') {
     const max = settings.coach.generation.weeklyMaxActions;
-    const count = lines.filter((l) => NUMBERED.test(l)).length;
+    const count = lines.filter((l) => WEEKLY_ACTION.test(l)).length;
     if (count > max) {
       let seen = 0;
       lines = lines.filter((l) => {
-        if (!NUMBERED.test(l)) return true;
+        if (!WEEKLY_ACTION.test(l)) return true;
         seen++;
         if (seen <= max) return true;
         removed.push({ problem: { kind: 'action-count', count, max }, sentence: l.trim() });
@@ -245,7 +277,7 @@ export function checkAnswer(
 
   // 4. Une réparation ne doit pas vider la réponse : explication et action perdues = refus,
   //    avec les raisons des phrases retirées (pour la consigne du nouvel essai).
-  const isAction = (l: string) => ACTION.test(l) || NUMBERED.test(l);
+  const isAction = (l: string) => ACTION.test(l) || NUMBERED.test(l) || (task?.kind === 'weekly' && WEEKLY_ACTION.test(l));
   const hadProse = original.split('\n').some((l) => l.trim() !== '' && !isAction(l));
   const hadAction = original.split('\n').some((l) => ACTION.test(l));
   const lostProse = hadProse && !lines.some((l) => !isAction(l));
@@ -257,7 +289,8 @@ export function checkAnswer(
   }
 
   // 5. Question ou « Pourquoi ? » : la consigne demande une ligne « Action : » ; sans elle, refus.
-  if (task && task.kind !== 'weekly' && text.length > 0 && !lines.some((l) => ACTION.test(l))) {
+  //    « Action : … » écrit à la suite de l'explication, sur la même ligne, est gardé.
+  if (task && task.kind !== 'weekly' && text.length > 0 && !lines.some((l) => ACTION.test(l) || /\baction\s*:/i.test(l))) {
     rejected.push({ kind: 'no-action' });
   }
 
@@ -294,6 +327,8 @@ export function describeProblem(p: GuardProblem): string {
       return `parle d'une notion que l'app ne mesure pas (« ${p.text} »)`;
     case 'overclaim':
       return `présente un résultat comme une preuve ou parle de blessure (« ${p.text} ») : un résultat vaut pour l'utilisateur, sans effet démontré`;
+    case 'repeat':
+      return `redit presque une phrase précédente (« ${p.text} ») : chaque phrase apporte une idée nouvelle`;
     case 'unsure':
       return '« je ne sais pas » dans le bilan : ce qui a marché et ce qui coince sont déjà donnés';
     case 'no-action':

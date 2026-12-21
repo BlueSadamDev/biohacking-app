@@ -260,14 +260,39 @@ maybe('migration 19 (lot 5e, étape 2)', () => {
   });
 });
 
-maybe('migration 21 (lot 6, étape 3)', () => {
-  it('crée la table des mesures du corps, vide, sans toucher aux pesées', () => {
+maybe('migration 21 (essais du coach)', () => {
+  it('crée la table des essais, vide ; la requête de nettoyage garde les plus récents', () => {
+    const db = new DatabaseSync!(':memory:');
+    for (const sql of SCHEMA_MIGRATIONS.slice(0, 21)) db.exec(sql);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM coach_run').all()).toEqual([{ n: 0 }]);
+    const insert = db.prepare(
+      "INSERT INTO coach_run (started_ms, model, task, result, attempts, total_ms) VALUES (?, 'Modèle fictif', 'question', 'first-try', 1, 1000)",
+    );
+    for (let i = 1; i <= 5; i++) insert.run(i * 1000);
+    // Même requête que src/db/coachRuns.ts.
+    db.prepare('DELETE FROM coach_run WHERE id NOT IN (SELECT id FROM coach_run ORDER BY started_ms DESC, id DESC LIMIT ?)').run(3);
+    const rows = db.prepare('SELECT started_ms FROM coach_run ORDER BY started_ms').all() as { started_ms: number }[];
+    expect(rows.map((r) => r.started_ms)).toEqual([3000, 4000, 5000]);
+  });
+});
+
+// Deux versions de l'app ont porté le numéro 21 (essais du coach, ou mesures du corps) : la migration 22 doit
+// donner les deux tables quel que soit l'APK installé avant.
+const BODY_MEASURE_V21 = `CREATE TABLE body_measure (
+  kind TEXT NOT NULL, date TEXT NOT NULL, value REAL NOT NULL, origin TEXT NOT NULL, saved_ms INTEGER NOT NULL,
+  PRIMARY KEY (kind, date)
+);`;
+
+maybe('migration 22 (mesures du corps, fusion avec les essais du coach)', () => {
+  const tables = (db: Db) =>
+    (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('body_measure', 'coach_run') ORDER BY name").all() as { name: string }[]).map((r) => r.name);
+
+  it('base neuve : les deux tables, vides, sans toucher aux pesées', () => {
     const db = new DatabaseSync!(':memory:');
     for (const sql of SCHEMA_MIGRATIONS.slice(0, 20)) db.exec(sql);
     db.prepare('INSERT INTO weight (id, time_ms, kg, source, origin) VALUES (?, ?, ?, ?, ?)').run('manual-2026-12-01', 1, 78.4, 'manual', 'saisie manuelle');
-
-    db.exec(SCHEMA_MIGRATIONS[20]);
-
+    for (const sql of SCHEMA_MIGRATIONS.slice(20)) db.exec(sql);
+    expect(tables(db)).toEqual(['body_measure', 'coach_run']);
     expect(db.prepare('SELECT COUNT(*) AS n FROM body_measure').all()).toEqual([{ n: 0 }]);
     expect(db.prepare('SELECT kg FROM weight').all()).toEqual([{ kg: 78.4 }]);
     const insert = db.prepare('INSERT OR REPLACE INTO body_measure (kind, date, value, origin, saved_ms) VALUES (?, ?, ?, ?, ?)');
@@ -278,5 +303,24 @@ maybe('migration 21 (lot 6, étape 3)', () => {
       { kind: 'body_fat', value: 17.6 },
       { kind: 'waist', value: 86 },
     ]);
+  });
+
+  it('téléphone venu d’un APK avec les essais du coach (version 21) : les mesures du corps sont créées', () => {
+    const db = new DatabaseSync!(':memory:');
+    for (const sql of SCHEMA_MIGRATIONS.slice(0, 21)) db.exec(sql);
+    db.prepare("INSERT INTO coach_run (started_ms, model, task, result, attempts, total_ms) VALUES (1, 'Modèle fictif', 'weekly', 'fallback', 3, 9)").run();
+    db.exec(SCHEMA_MIGRATIONS[21]);
+    expect(tables(db)).toEqual(['body_measure', 'coach_run']);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM coach_run').all()).toEqual([{ n: 1 }]);
+  });
+
+  it('téléphone venu d’un APK avec les mesures du corps (version 21) : les essais du coach sont créés', () => {
+    const db = new DatabaseSync!(':memory:');
+    for (const sql of SCHEMA_MIGRATIONS.slice(0, 20)) db.exec(sql);
+    db.exec(BODY_MEASURE_V21);
+    db.prepare("INSERT INTO body_measure (kind, date, value, origin, saved_ms) VALUES ('waist', '2026-12-01', 86, 'saisie manuelle', 1)").run();
+    db.exec(SCHEMA_MIGRATIONS[21]);
+    expect(tables(db)).toEqual(['body_measure', 'coach_run']);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM body_measure').all()).toEqual([{ n: 1 }]);
   });
 });

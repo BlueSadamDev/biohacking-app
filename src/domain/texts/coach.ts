@@ -21,6 +21,11 @@ export const COACH = {
   previousConversations: 'Conversations précédentes',
   noConversation: 'Aucune conversation pour l’instant.',
   stoppedAnswer: 'Réponse arrêtée.',
+  /** Pendant la rédaction, seul l'état est montré (décembre 2026 : plus de brouillon affiché puis effacé). */
+  preparingAnswer: 'Le coach prépare sa réponse…',
+  preparingWhy: 'Le coach prépare son explication…',
+  /** Essai en cours, montré à partir du deuxième (le texte n'apparaît qu'une fois validé). */
+  attempt: (n: number) => (n >= 2 ? `${n}ᵉ essai, pour respecter les consignes` : null),
 } as const;
 
 export const COACH_MODEL = {

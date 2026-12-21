@@ -105,7 +105,7 @@ Cinq onglets (Aujourd'hui, Tendances, Sport, Coach, Réglages), des écrans seco
 
 Un coach qui explique mes chiffres en langage naturel, en français, sans que rien ne quitte le téléphone.
 
-- **100 % local** : aucune donnée ne quitte le téléphone et l'APK de production reste sans permission Internet. Le coach utilise un petit modèle ouvert, choisi au lot 4 sur le Samsung Galaxy S21 (sans Gemini Nano), téléphone utilisé jusqu'en décembre 2026 (environ 1 à 1,5 milliard de paramètres, quantifié, fichier d'environ 1 Go).
+- **100 % local** : aucune donnée ne quitte le téléphone et l'APK de production reste sans permission Internet. Le coach utilise un petit modèle ouvert, choisi au lot 4 sur le Samsung Galaxy S21 (sans Gemini Nano), téléphone utilisé jusqu'en décembre 2026 (environ 1 à 1,5 milliard de paramètres, quantifié, fichier d'environ 1 Go). *Essai de décembre 2026* : sur le Pixel 11 (12 Go de mémoire vive), deux modèles d'environ 2 milliards de paramètres sont acceptés aussi (Gemma 4 E2B, fichier de 2,8 Go, et Qwen 3.5 2B, 1,3 Go, licence Apache 2.0), comparés à l'usage grâce au relevé « Essais du coach » de Contrôle des données (issue et durée de chaque rédaction, jamais le texte) ; le modèle retenu est consigné dans `docs/RAPPORT_LOT_4_MODELE.md`.
 - **Installation** : une seule fois, par import manuel du fichier du modèle (téléchargé depuis l'ordinateur, copié sur le téléphone, choisi dans l'app). L'app ne télécharge rien. Le modèle peut être supprimé depuis l'app.
 - **Usages** :
   - **Bilan de la semaine** : synthèse, ce qui a marché, ce qui coince et 2 actions pour la semaine suivante, avec la liste des chiffres utilisés.
@@ -113,7 +113,7 @@ Un coach qui explique mes chiffres en langage naturel, en français, sans que ri
   - **Questions libres encadrées**, avec des questions suggérées.
   - Le plan d'entraînement de la semaine est reporté à plus tard.
 - **Règle de sécurité** : le coach ne calcule rien. Il reformule et explique uniquement les chiffres déjà calculés par l'app (sections 3 et 5), ne pose jamais de diagnostic médical, et dit « je ne sais pas » quand l'information manque. Partage des rôles : **l'app écrit le constat chiffré** (« Chiffres utilisés », repris du résumé calculé par l'app, donc toujours juste) et **le modèle n'écrit que l'explication et l'action, sans aucun chiffre**. Chaque conseil est contrôlé (chiffre, verdict contredit, vocabulaire médical, vouvoiement) : s'il est refusé, il est refait une fois, puis remplacé par un conseil de repli, le constat restant affiché.
-- **Bilan de la semaine** : l'app décide elle-même ce qui a marché et ce qui coince, d'après ses verdicts ; le modèle écrit la phrase de synthèse et 2 actions ciblées sur ce qui coince. Généré à la première ouverture de l'onglet Coach à partir du dimanche (le modèle n'est jamais chargé ailleurs), enregistré, historique consultable.
+- **Bilan de la semaine** : l'app décide elle-même ce qui a marché et ce qui coince, d'après ses verdicts ; le modèle écrit la phrase de synthèse et 2 actions ciblées sur ce qui coince (si seules ses actions sont refusées, sa synthèse est gardée avec les actions de l'app). Généré à la première ouverture de l'onglet Coach à partir du dimanche (le modèle n'est jamais chargé ailleurs), enregistré, historique consultable.
 - **Lot 5b** : la carte du bilan indique quand il a été rédigé et signale les nouvelles données arrivées depuis (une nuit ou une séance terminée après la rédaction). « Relancer le bilan » rédige un bilan à la demande sur les 7 derniers jours, marqué « provisoire » ; un seul est gardé par semaine, le bilan du dimanche reste la référence. « Bilans précédents » les range par semaine. La conversation affiche les échanges du jour (ou les 5 derniers) ; les autres sont dans « Conversations précédentes », en lecture seule.
 
 ### F7 – Étiquettes de période (lot 5a)
@@ -347,6 +347,14 @@ Mieux préparer mes nuits, mieux répartir mes protéines, suivre ma composition
 - **Rappel du coucher** (notification, nouvel identifiant propre, F10 point 3) : 30 minutes avant l'heure conseillée, désactivable dans Réglages > Notifications (actif par défaut). C'est la seule notification permise pendant les heures de silence (décision du 11 décembre 2026 : avec les heures de silence par défaut, 22 h à 7 h, elle ne partirait sinon presque jamais ; je l'active moi-même et elle précède le coucher). Pas de rappel pendant une période ni sans heure conseillée.
 - **Aucune nouvelle alerte.** L'alerte « sommeil court » et l'alerte « coucher irrégulier » restent inchangées.
 
+**2 bis. Cible d'effort atteinte** (notification, demandée et placée dans ce lot le 18 décembre 2026)
+
+- **Ce que c'est** : une notification « Cible d'effort du jour atteinte » quand la charge déjà faite aujourd'hui atteint le bas de la fourchette de la cible d'effort (F11, point 4). Une seule par jour au plus.
+- **Quand elle ne part pas** : pendant les heures de silence (reportée à leur fin, si la cible est toujours atteinte le même jour), pendant une période (F7), les jours sans cible (raison de F11), ni quand le bas de la fourchette est à 0 (« repos ou effort très léger »).
+- **Réglage** : désactivable dans Réglages > Notifications (active par défaut), avec son propre identifiant de notification (F10 point 3).
+- **Retard** : vérifiée à chaque synchro (horaire en arrière-plan, ou à l'ouverture). La séance arrive dans Health Connect avec 15 à 30 minutes de retard : compter jusqu'à environ 1 h 30 après la fin de l'effort, moins si l'app est ouverte.
+- Préalable : cible d'effort jugée cohérente avec le ressenti (condition de passage du lot 5e).
+
 **3. Temps d'écran du soir dans les liens** (fiche L9)
 
 - Nouvelle analyse du moteur statistique (septième de la liste fermée, section 5) : minutes d'écran après 21 h (journal, pré-rempli par le téléphone depuis le lot 5d) → heure du coucher de la nuit qui suit, en minutes par heure d'écran ; valeur de départ +13 min par heure (écart-type 10). Analyse complémentaire à heure de coucher égale : écran → durée du sommeil (valeur de départ 0).
@@ -381,7 +389,7 @@ Mieux préparer mes nuits, mieux répartir mes protéines, suivre ma composition
 **Découpage** (une PR par étape) :
 
 0. Documents : F12, fiches L18, L19, M4, compléments M3 et L13, maquettes, DESIGN.md.
-1. Nuit : sommeil visé, dette, heure conseillée (calcul et tests), carte de l'accueil, ligne du récap, rappel du coucher, carte de Contrôle des données.
+1. Nuit : sommeil visé, dette, heure conseillée (calcul et tests), carte de l'accueil, ligne du récap, rappel du coucher, carte de Contrôle des données ; notification « cible d'effort atteinte » (point 2 bis).
 2. Protéines : repas protéinés (calcul et tests ; le regroupement des repas existe déjà), détail Nutrition, carte de Contrôle des données.
 3. Corps : masse grasse, tri des pesées Zepp, tour de taille et son rappel, table `body_measure`, export et effacement, carte Composition.
 4. Lumière et liens : calcul du soleil (tests sur des heures publiées), ville, ligne de l'accueil ; analyses écran → coucher et durée du jour → sommeil.
@@ -589,7 +597,8 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     protéines, préparation de la nuit (dette de sommeil, heure de coucher
     conseillée), temps d'écran du soir dans les liens, composition
     corporelle (poids et masse grasse en tendance, protocole de pesée,
-    tour de taille mensuel), durée du jour et lever du soleil. Détaillé en
+    tour de taille mensuel), durée du jour et lever du soleil, notification
+    « cible d'effort atteinte » (ajoutée le 18 décembre 2026). Détaillé en
     F12 (section 4).
 15. **Lot 6b – Apprendre de mes données** : réorganisation de l'onglet
     Tendances (étape 0), prochaine expérience proposée, score de
@@ -602,9 +611,15 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     lot 6b), changements de fond (FC au repos, VFC et durée du sommeil :
     moyenne des 3 dernières semaines comparée aux 8 précédentes, signalée
     seulement si l'écart est net et régulier ; dans le rapport mensuel et
-    dans Tendances ; le poids reste au lot 6).
+    dans Tendances ; le poids reste au lot 6), suivi des actions du bilan
+    (ajouté le 16 décembre 2026 : le bilan suivant dit si les 2 actions de
+    la semaine passée ont été suivies et si la rubrique visée a bougé ;
+    l'app vérifie d'après la rubrique visée par chaque action, jamais
+    d'après le texte écrit par le modèle, et le coach ne fait que le dire ;
+    une semaine en période particulière n'est jamais comptée comme un
+    échec).
 
-**Corrections hors lot** (16 décembre 2026, avant la condition de passage du lot 5e) : ouverture pendant une synchro déjà en cours (section 4, F5), une seule lecture des séances et de leur FC dans l'onglet Sport, nombre de repas regroupés (F12, avancé du lot 6). Le 18 décembre 2026, coach (F6) : une question sur une notion que l'app ne calcule pas encore (dette de sommeil) reçoit une réponse de l'app, sans le modèle, avec les chiffres du sommeil ; une réponse à une question ou à un « Pourquoi ? » sans ligne « Action : » est refusée (nouvel essai, puis conseil de repli) ; « sommeil stable » ou « pas de dette » sont refusés quand le sommeil est sous la durée visée ; le « Oui » ou « Non » de tête est retiré quand la question n'attend ni oui ni non ; les chiffres utilisés s'affichent ouverts quand la question demande une valeur (« combien », « quelle est »).
+**Corrections hors lot** (16 décembre 2026, avant la condition de passage du lot 5e) : ouverture pendant une synchro déjà en cours (section 4, F5), une seule lecture des séances et de leur FC dans l'onglet Sport, nombre de repas regroupés (F12, avancé du lot 6). Le 18 décembre 2026, coach (F6) : une question sur une notion que l'app ne calcule pas encore (dette de sommeil) reçoit une réponse de l'app, sans le modèle, avec les chiffres du sommeil ; une réponse à une question ou à un « Pourquoi ? » sans ligne « Action : » est refusée (nouvel essai, puis conseil de repli) ; « sommeil stable » ou « pas de dette » sont refusés quand le sommeil est sous la durée visée ; le « Oui » ou « Non » de tête est retiré quand la question n'attend ni oui ni non ; les chiffres utilisés s'affichent ouverts quand la question demande une valeur (« combien », « quelle est »). Coach (F6), décembre 2026 : le texte n'apparaît qu'une fois validé (plus de brouillon affiché puis effacé), et le bilan garde la synthèse du modèle quand seules ses actions sont refusées (actions de l'app à la place).
 
 **Plus tard** (non planifié, à cadrer avant tout développement) : heure d'entraînement idéale.
 

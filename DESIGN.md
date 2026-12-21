@@ -497,8 +497,11 @@ En-tête en mots : « Effet marqué | net | léger », suivi de « qui t'aide »
   Un bilan à la demande en cours de semaine porte la mention « provisoire ».
 - Si des données sont arrivées depuis : une ligne info « De nouvelles
   données sont arrivées depuis ce bilan ».
-- Un bouton secondaire « Relancer le bilan ». Pendant la rédaction : le
-  texte apparaît au fil de l'eau, avec « Arrêter », comme aujourd'hui.
+- Un bouton secondaire « Relancer le bilan ». Pendant la rédaction : la
+  roue qui tourne, « Rédaction de ton bilan… » et « Arrêter » ; à partir du
+  deuxième essai du modèle, une ligne « 2ᵉ essai, pour respecter les
+  consignes ». Le texte n'apparaît qu'une fois validé, jamais en brouillon
+  (décembre 2026) ; même règle pour les questions et les « Pourquoi ? ».
 - Sous la carte : « Bilans précédents » avec un chevron.
 
 ### Bilans précédents

@@ -387,17 +387,42 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE sync_run ADD COLUMN steps_json TEXT;
   `,
-  // 21 – Lot 6 (étape 3) : mesures du corps saisies à la main. `kind` : 'body_fat' (masse grasse, %, saisie du
+  // 21 – Essais du coach (décembre 2026, comparaison des modèles) : modèle, demande, issue, essais et durée,
+  // jamais le texte. Ajout seulement. « IF NOT EXISTS » : voir la migration 22.
+  `
+  CREATE TABLE IF NOT EXISTS coach_run (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    started_ms INTEGER NOT NULL,
+    model TEXT NOT NULL,
+    task TEXT NOT NULL,
+    result TEXT NOT NULL,
+    attempts INTEGER NOT NULL,
+    total_ms INTEGER NOT NULL
+  );
+  `,
+  // 22 – Lot 6 (étape 3) : mesures du corps saisies à la main. `kind` : 'body_fat' (masse grasse, %, saisie du
   // journal du matin) ou 'waist' (tour de taille, cm, saisi depuis la carte Composition). Une mesure par jour
   // et par type (la dernière remplace). Ajout seulement.
+  // Fusion de décembre 2026 : deux versions de l'app ont porté le numéro 21 (essais du coach, ou mesures du
+  // corps). Selon l'APK déjà installé, le téléphone est à 20 ou à 21 avec l'une ou l'autre table : cette
+  // migration crée donc les deux tables seulement si elles manquent.
   `
-  CREATE TABLE body_measure (
+  CREATE TABLE IF NOT EXISTS body_measure (
     kind TEXT NOT NULL,
     date TEXT NOT NULL,
     value REAL NOT NULL,
     origin TEXT NOT NULL,
     saved_ms INTEGER NOT NULL,
     PRIMARY KEY (kind, date)
+  );
+  CREATE TABLE IF NOT EXISTS coach_run (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    started_ms INTEGER NOT NULL,
+    model TEXT NOT NULL,
+    task TEXT NOT NULL,
+    result TEXT NOT NULL,
+    attempts INTEGER NOT NULL,
+    total_ms INTEGER NOT NULL
   );
   `,
 ];

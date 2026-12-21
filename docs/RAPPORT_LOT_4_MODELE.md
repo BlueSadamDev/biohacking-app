@@ -129,6 +129,37 @@ Mesure sur le S21 avec l'APK de développement et le modèle Luth-LFM2 1.2B, rel
 
 Conclusion : le modèle n'est chargé que sur l'onglet Coach ou pour un « Pourquoi ? », un seul à la fois, et il est libéré dans les trois cas de sortie, y compris quand l'app passe en arrière-plan. Pendant l'usage, l'app occupe environ 1,9 Go sur les 8 Go du téléphone (le fichier de 0,7 Go, la mémoire de travail du modèle pour 4 096 jetons de contexte et l'app elle-même) ; l'app ne s'est pas fermée. La version de production, sans les outils de développement, utilise un peu moins.
 
+## 7. Essai de modèles plus gros (décembre 2026)
+
+**Pourquoi** : depuis le 15 décembre 2026, le téléphone est un Google Pixel 11 (12 Go de mémoire vive, puce Tensor G6) au lieu du S21 (8 Go). Gemma 4 E2B et Qwen 3.5 2B avaient été écartés au lot 4 seulement pour leur taille (section 3). À l'usage, les modèles de 1,2 milliard de paramètres respectent mal le format du bilan (actions non numérotées, écrites au futur), se répètent et inventent des notions (« récupération douce ») : des défauts qu'un modèle plus gros fait en général moins.
+
+**Fichiers acceptés** (liens figés et empreintes dans le README) :
+
+| Modèle | Fichier | Taille | Licence |
+| --- | --- | --- | --- |
+| Gemma 4 E2B (Google), conversion Q4_0 de ggml-org | `gemma-4-E2B-it-Q4_0.gguf` | 2,8 Go | Apache 2.0 |
+| Qwen 3.5 2B (Alibaba), quantification Q4_K_M d'Unsloth | `Qwen3.5-2B-Q4_K_M.gguf` | 1,3 Go | Apache 2.0 |
+
+Le moteur déjà installé (llama.rn 0.12.9) prend en charge ces deux architectures : aucune nouvelle dépendance ni permission. Ces modèles « réfléchissent » d'abord par défaut : la réflexion préalable est coupée (`enable_thinking: false`), pour que la réponse tienne dans la longueur limitée.
+
+**Méthode** : un modèle installé à la fois (« Changer de modèle »), quelques jours chacun, avec les mêmes usages (bilan, « Relancer le bilan », questions, « Pourquoi ? »). Mesure : carte **Essais du coach** de Contrôle des données, par modèle : rédactions acceptées du premier coup, après un nouvel essai, synthèse gardée avec les actions de l'app, remplacées par le texte de l'app, et durée moyenne (chargement compris). Jamais le texte ni une valeur de santé. Qualité d'écriture : jugement de l'utilisateur.
+
+**Banc d'essai sur ordinateur (17 décembre 2026)** : mêmes consignes que l'app (extraites du code), résumé fictif des tests (`src/domain/__fixtures__/coach.ts`), même moteur que l'app (llama.cpp), processeur seul, température 0,3. Vitesses non comparables au téléphone.
+- **LFM2.5 1.2B** : fautes (« ton semaine »), contresens (« porter un peu plus de charge » alors qu'elle est trop haute), format du bilan mal suivi (numéros sans point, actions en double, phrase finale ajoutée).
+- **Gemma 4 E2B** : français propre, format respecté à chaque essai, actions à l'impératif ; mais synthèse courte et générique, et deux bilans sur trois disaient la charge en hausse « positive » (refusés par le contrôle de l'app).
+- **Consignes revues** (synthèse de 3 ou 4 phrases : ce qui a marché, ce qui coince, pourquoi c'est important pour la récupération ou la progression ; verdicts jamais présentés comme positifs ; actions concrètes) : avec Gemma, 4 bilans sur 4 acceptés par le contrôle, sans phrase retirée, synthèse qui relie les points (« Ces éléments nuisent à ta récupération et freinent ta progression ») ; LFM2.5 : 1 bilan sur 3 accepté.
+
+**Premier essai sur le téléphone avec Gemma (17 décembre 2026)** : synthèse plus longue mais hachée, une réussite inventée (« Tu as fait une séance d'entraînement ») une semaine où rien n'avait marché, un point de « ce qui coince » oublié, et une explication creuse (« Cela impacte ta récupération »). Reproduit au banc d'essai sur une semaine fictive équivalente (charge en baisse, sommeil court, zone 2 manquante). Corrections :
+- une raison par point, écrite par l'app sans chiffre (`why` des règles `coach.weekly`, settings.ts), donnée au modèle ;
+- une phrase par point, avec sa raison dans la même phrase ; sans rien qui ait marché, consigne de n'inventer aucune réussite ;
+- contrôle : charge en baisse dite « équilibrée » ou « normale » refusée ; un objectif (« Priorise un sommeil suffisant ») n'est plus lu comme un verdict contredit ; bouts de consigne recopiés retirés (« Elles visent ce qui coince »).
+
+Résultat au banc d'essai : Gemma, 7 bilans sur 7 acceptés sur les deux semaines fictives, par exemple « Ta charge d'entraînement est en baisse, ce qui risque de faire retomber ta forme. Ton sommeil reste sous la durée visée, ce qui empêche ton corps de récupérer et de consolider tes progrès. L'endurance douce manque, ce qui nuit à ton fond et à ta récupération entre les séances intenses. » LFM2.5 : bilans acceptés après retrait des phrases fautives, mais toujours confus (consignes recopiées, contresens).
+
+**Réponses aux questions (17 décembre 2026)** : sur le téléphone, Gemma répondait « Oui. » à des questions en « Comment… », sans action, et présentait une baisse de charge comme une bonne nouvelle. Corrections : le modèle reçoit maintenant les verdicts de l'app (ce qui marche, ce qui coince) et leurs raisons pour les rubriques de la question ; une question ouverte (« Comment… », « Pourquoi… ») est demandée sans oui ni non, et un « Oui. » de tête y est retiré ; une réponse sans ligne « Action : » est refusée ; les relances proposées suivent le verdict (charge en baisse : « Comment reprendre l'entraînement progressivement ? »). Au banc d'essai, sur la semaine fictive à charge en baisse, Gemma répond par exemple « Cela laisse retomber la forme construite les semaines précédentes. Action : Augmente ta charge d'entraînement. »
+
+**Résultat** : à compléter après l'essai sur le téléphone (mesures par modèle, choix retenu).
+
 ## Sources
 
 - npm : `llama.rn`, `react-native-executorch`, `react-native-executorch-expo-resource-fetcher` (versions et dépendances déclarées, consultées le 14 novembre 2026)

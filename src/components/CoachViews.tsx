@@ -156,14 +156,15 @@ export function WhySheet({ request, onClose }: { request: WhyRequest | null; onC
 
 function WhyContent({ request, onClose }: { request: WhyRequest; onClose: () => void }) {
   const insets = useSafeAreaInsets();
-  const [partial, setPartial] = useState('');
+  /** Essai en cours du modèle ; le texte n'est montré qu'une fois validé (décembre 2026). */
+  const [attempt, setAttempt] = useState(0);
   const [outcome, setOutcome] = useState<CoachOutcome | null>(null);
   const [failed, setFailed] = useState(false);
   const job = useRef<ExplainJob | null>(null);
 
   useEffect(() => {
     let alive = true;
-    explain(request.task, request.date, (t) => alive && setPartial(t), (j) => (job.current = j))
+    explain(request.task, request.date, (t) => alive && t === '' && setAttempt((a) => a + 1), (j) => (job.current = j))
       .then((o) => alive && (o ? setOutcome(o) : setFailed(true)))
       .catch(() => alive && setFailed(true))
       .finally(() => {
@@ -187,14 +188,11 @@ function WhyContent({ request, onClose }: { request: WhyRequest; onClose: () => 
         <ScrollView style={styles.sheetBody} contentContainerStyle={styles.sheetContent}>
           {running && (
             <View style={styles.bubble}>
-              {partial ? (
-                <AppText style={styles.answer}>{partial}</AppText>
-              ) : (
-                <View style={styles.loading}>
-                  <ActivityIndicator color={colors.text} />
-                  <AppText variant="small">Le coach prépare son explication…</AppText>
-                </View>
-              )}
+              <View style={styles.loading}>
+                <ActivityIndicator color={colors.text} />
+                <AppText variant="small">{COACH.preparingWhy}</AppText>
+              </View>
+              {COACH.attempt(attempt) ? <AppText variant="small">{COACH.attempt(attempt)}</AppText> : null}
             </View>
           )}
           {outcome &&

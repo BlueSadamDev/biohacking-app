@@ -1,7 +1,8 @@
 // Coach IA (lot 4, étape C3) : une demande au coach, avec ses garde-fous.
 // Le constat chiffré est écrit par l'app (toujours juste) ; le modèle écrit le conseil.
 // 1re génération → contrôle (les phrases fautives sont retirées) ; si refusée, seconde chance avec la raison du refus ;
-// si encore refusée, conseil de repli (le constat reste affiché).
+// si encore refusée, conseil de repli (le constat reste affiché). Le bilan garde de côté le dernier essai refusé
+// seulement pour son nombre d'actions : sa synthèse, contrôlée, peut encore servir (décembre 2026).
 // Le modèle est passé en paramètre : llama.rn dans l'app, un modèle simulé dans les tests.
 
 import type { CoachContext } from './coachContext';
@@ -34,6 +35,11 @@ export type CoachOutcome = {
   rejectedTexts: string[];
   /** Phrases retirées de la réponse acceptée (affichées seulement dans la version de développement). */
   removed: GuardRemoval[];
+  /**
+   * Bilan en repli : dernier essai refusé seulement parce qu'il manquait des actions, déjà réparé par le
+   * contrôle (sa synthèse est utilisable avec les actions de l'app).
+   */
+  salvaged?: string;
 };
 
 export async function runCoach(
@@ -54,6 +60,7 @@ export async function runCoach(
   const rejections: GuardProblem[][] = [];
   const rejectedTexts: string[] = [];
   let user = base;
+  let salvaged: string | undefined;
 
   // Le bilan de la semaine (plus long, une fois par semaine) a droit à un essai de plus.
   const maxAttempts = task.kind === 'weekly' ? g.weeklyMaxAttempts : g.maxAttempts;
@@ -79,6 +86,7 @@ export async function runCoach(
     if (check.ok) {
       return { kind: 'answer', text: check.text, facts, attempts: attempt, rejections, rejectedTexts, removed: check.removed };
     }
+    if (task.kind === 'weekly' && check.problems.every((p) => p.kind === 'action-count')) salvaged = check.text;
     rejections.push(check.problems);
     rejectedTexts.push(sanitize(res.text));
     user = `${base}\n\nTa réponse précédente a été refusée : ${check.problems
@@ -86,5 +94,5 @@ export async function runCoach(
       .join(' ; ')}. Réécris-la en respectant strictement les consignes, sans aucun chiffre.`;
   }
 
-  return { kind: 'fallback', text: fallbackAdvice(task), facts, attempts: maxAttempts, rejections, rejectedTexts, removed: [] };
+  return { kind: 'fallback', text: fallbackAdvice(task), facts, attempts: maxAttempts, rejections, rejectedTexts, removed: [], salvaged };
 }

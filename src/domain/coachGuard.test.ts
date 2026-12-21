@@ -28,6 +28,47 @@ describe('contrôle du conseil du coach', () => {
     expect(checkAnswer('1. Couche-toi plus tôt.\n2. Allège la charge.', ctx, { kind: 'weekly' }).ok).toBe(true);
   });
 
+  it('retire une phrase qui redit presque la précédente, pas une action qui reprend l’explication', () => {
+    const repeated =
+      'Pour la suite, tu te coucheras un peu plus tôt et tu coucheras plus longtemps pour ta récupération. ' +
+      'Tu te coucheras également plus tôt pour favoriser une meilleure récupération.';
+    const r = checkAnswer(repeated, ctx);
+    expect(r.removed.map((x) => x.problem.kind)).toEqual(['repeat']);
+    expect(r.text).not.toContain('également');
+    // Deux phrases sur des sujets différents : gardées.
+    expect(checkAnswer('Ton sommeil reste court. Ta charge d’entraînement augmente vite.', ctx).removed).toEqual([]);
+    // L'action peut reprendre les mots de l'explication.
+    const withAction = checkAnswer('Ton sommeil reste sous la durée visée.\nAction : couche-toi plus tôt pour allonger ton sommeil.', ctx);
+    expect(withAction.removed).toEqual([]);
+  });
+
+  it('refuse une charge en hausse présentée comme positive (banc d’essai Gemma 4 E2B, décembre 2026)', () => {
+    expect(kinds('Ta charge d’entraînement augmente, ce qui est positif, mais ton sommeil reste insuffisant.')).toContain('contradiction');
+  });
+
+  it('banc d’essai de décembre 2026 : objectif accepté, charge en baisse dite équilibrée refusée, consigne recopiée retirée', () => {
+    // « Priorise un sommeil suffisant » est un objectif, pas un verdict contredit.
+    expect(checkAnswer('Ton sommeil reste court.\nAction : priorise un sommeil suffisant chaque nuit.', ctx).ok).toBe(true);
+    const base = coachInputs();
+    const under = buildCoachContext(coachInputs({ load: { ...base.load!, ratio: 0.6, status: 'under' } as typeof base.load }));
+    expect(checkAnswer('Tu as réussi à maintenir une charge d’entraînement équilibrée.', under).problems.map((p) => p.kind)).toContain('contradiction');
+    expect(checkAnswer('Ta charge d’entraînement a baissé, c’est normal.', under).problems.map((p) => p.kind)).toContain('contradiction');
+    const leak = checkAnswer('Ton sommeil reste court. Elles visent ce qui coince.\nAction : couche-toi plus tôt.', ctx);
+    expect(leak.removed.map((r) => r.problem.kind)).toEqual(['meta']);
+  });
+
+  it('questions (décembre 2026) : « Oui. » retiré d’une question ouverte, action obligatoire, action sur la même ligne gardée', () => {
+    const open = { kind: 'question' as const, text: 'Comment alléger ma semaine ?' };
+    const r = checkAnswer('Oui. Allège ta séance la plus intense.\nAction : remplace une séance intense par de la mobilité.', ctx, open);
+    expect(r.ok).toBe(true);
+    expect(r.text.startsWith('Allège')).toBe(true);
+    expect(kinds('Ta charge d’entraînement augmente vite.', open)).toContain('no-action');
+    const closed = { kind: 'question' as const, text: 'Ma charge d’entraînement est-elle trop élevée ?' };
+    const inline = checkAnswer('Oui, ta charge d’entraînement augmente vite. Action : allège ta charge d’entraînement demain.', ctx, closed);
+    expect(inline.ok).toBe(true);
+    expect(inline.text).toContain('Action : allège');
+  });
+
   it('refuse un verdict contredit', () => {
     expect(kinds('Tu as une bonne base nutritionnelle, continue.')).toContain('contradiction');
     expect(kinds('Tu es proche de ta cible en protéines.')).toContain('contradiction');

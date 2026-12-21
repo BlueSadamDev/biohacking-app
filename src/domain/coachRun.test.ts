@@ -133,7 +133,7 @@ describe('demande au coach avec garde-fous', () => {
     expect(msg).toContain('- Alertes des 7 derniers jours : « Charge en hausse »');
     expect(msg).toContain('- Charge d’entraînement : cette semaine, tu t’entraînes 42 % de plus que d’habitude');
     expect(msg).toContain("Demande : Explique simplement pourquoi j'ai reçu l'alerte « Charge en hausse »");
-    expect(buildUserMessage(ctx, { kind: 'weekly' })).toContain('exactement 2 actions numérotées');
+    expect(buildUserMessage(ctx, { kind: 'weekly' })).toContain('exactement 2 actions pour la semaine prochaine, une par ligne, numérotées comme ceci :\n1. …\n2. …');
   });
 
   it('explique un lien observé à partir du lien lui-même, en rappelant que ce n’est pas une cause', async () => {

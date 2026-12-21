@@ -2,8 +2,10 @@
 // Le modèle est chargé pour la demande puis libéré (jamais en arrière-plan). Le résumé est calculé
 // à la date de l'alerte : pour une alerte ancienne, le coach explique la situation de ce jour-là.
 
+import { recordCoachRun } from '@/db/coachRuns';
 import type { CoachTask } from '@/domain/coachPrompt';
 import { runCoach, type CoachOutcome } from '@/domain/coachRun';
+import { coachRunResult } from '@/domain/coachRuns';
 import { dayKey } from '@/domain/dates';
 
 import { loadCoachContext } from './contextLoader';
@@ -32,12 +34,25 @@ export async function explain(
 ): Promise<CoachOutcome | null> {
   const installed = getInstalledModel();
   if (!installed) return null;
+  const startedMs = Date.now();
   const context = await loadCoachContext(contextDate(date, now));
   const model = new LlamaCoachModel(installed.uri);
   onStart({ stop: () => model.stop() });
   try {
     await model.load();
-    return await runCoach(model, context, task, onText);
+    const outcome = await runCoach(model, context, task, onText);
+    // Réponse écrite par l'app sans le modèle (aucun essai) : rien à comparer.
+    if (outcome.attempts > 0) {
+      await recordCoachRun({
+        startedMs,
+        model: installed.label,
+        task: 'why',
+        result: coachRunResult(outcome),
+        attempts: outcome.attempts,
+        totalMs: Date.now() - startedMs,
+      });
+    }
+    return outcome;
   } finally {
     await model.release().catch(() => undefined);
   }

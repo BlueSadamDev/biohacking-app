@@ -15,7 +15,7 @@ import { formatDecimal } from '@/components/format';
 import { BackHeader, Screen } from '@/components/Screen';
 import { TrendChart } from '@/components/TrendChart';
 import { loadWeights } from '@/db/healthData';
-import { loadBodyComposition } from '@/db/sportData';
+import { loadBodyComposition, loadWeightReview } from '@/db/sportData';
 import { loadStrengthHistory } from '@/db/strength';
 import { weightChartData, type BodyComposition, type WeightTrend } from '@/domain/bodyComposition';
 import { weightByDay, type DailyWeight } from '@/domain/daily';
@@ -45,9 +45,9 @@ export default function WeightDetailScreen() {
       const entries = await loadStrengthHistory(now);
       const [body, raw] = await Promise.all([
         loadBodyComposition(strengthProgress(entries, dayKey(now)), now),
-        loadWeights(now.getTime() - (PERIODS[PERIODS.length - 1] + 1) * DAY_MS),
+        loadWeightReview(PERIODS[PERIODS.length - 1] + 1, now),
       ]);
-      setData({ body, weights: weightByDay(raw) });
+      setData({ body, weights: raw.weights });
       setError(false);
     })().catch(() => setError(true));
   }, []);

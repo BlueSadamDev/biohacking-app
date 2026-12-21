@@ -60,6 +60,8 @@ import { experimentProgress, experimentResult, type Experiment, type ExperimentR
 import { runningExperiment } from '@/domain/experimentView';
 import { EXPERIMENT_CHECK, EXPERIMENTS } from '@/domain/texts/experiments';
 import { EFFORT_TARGET_CHECK, effortTargetCheckLines } from '@/domain/texts/effortTarget';
+import { weighingCheckLines } from '@/domain/texts/bodyMeasures';
+import { loadBodyExtras, type BodyExtras } from '@/db/sportData';
 import { PROTEIN_MEALS_CHECK, proteinMealsCheckLines } from '@/domain/texts/proteinMeals';
 import { SLEEP_PREP_CHECK, sleepPrepCheckLines } from '@/domain/texts/sleepPrep';
 import type { AnalysisResult } from '@/domain/analyses';
@@ -278,6 +280,7 @@ export default function InventoryScreen() {
           <EffortTargetSection />
           <SleepPrepSection />
           <ProteinMealsSection />
+      <WeighingsSection />
           <Text style={styles.section}>Inventaire</Text>
           <Text style={styles.meta}>Lu le {formatDate(state.readAt)}</Text>
           <Button title="Actualiser" onPress={load} />
@@ -609,6 +612,30 @@ function ProteinMealsSection() {
           {line}
         </Text>
       ))}
+    </View>
+  );
+}
+
+/** Pesées (lot 6, étape 3) : saisies, pesées Zepp gardées ou écartées (avec motif), non vérifiées, masse grasse saisie. */
+function WeighingsSection() {
+  const [extras, setExtras] = useState<BodyExtras | null>(null);
+  useEffect(() => {
+    loadBodyExtras()
+      .then(setExtras)
+      .catch(() => setExtras(null));
+  }, []);
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>Pesées (14 jours)</Text>
+      {extras ? (
+        weighingCheckLines(extras.weighings, extras.manualWeightDays, extras.fatEntries).map((line, i) => (
+          <Text key={i} style={styles.block}>
+            {line}
+          </Text>
+        ))
+      ) : (
+        <Text style={styles.block}>Pesées non lisibles.</Text>
+      )}
     </View>
   );
 }

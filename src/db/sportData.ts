@@ -2,19 +2,22 @@
 // composition corporelle (poids, protéines, cible de poids).
 
 import { bodyComposition, type BodyComposition } from '@/domain/bodyComposition';
-import { weightByDay } from '@/domain/daily';
+import { fatTrend, waistTrend, type FatTrend, type WaistTrend } from '@/domain/bodyMeasures';
+import { weightByDay, type DailyWeight } from '@/domain/daily';
 import { dayKey, daysBetween, startOfWeek } from '@/domain/dates';
 import { nutritionByDay } from '@/domain/nutrition';
 import type { ExerciseSession } from '@/domain/load';
 import type { Sample } from '@/domain/nightly';
 import { effectiveHrMax, type UserSettings } from '@/domain/profile';
+import { reviewWeighings, summarizeWeighings, type WeighingReview, type WeighingSummary } from '@/domain/weighings';
 import { SETTINGS } from '@/domain/settings';
 import type { ExerciseProgress } from '@/domain/strength';
 import { weeklySuggestions, windowDays, type WeeklySuggestions } from '@/domain/suggestions';
 import { weekActivity, type WeekActivity } from '@/domain/zones';
 
 import { getUserSettings } from './appSettings';
-import { loadExerciseHeartRate, loadExercises, loadMeals, loadWeights } from './healthData';
+import { loadExerciseHeartRate, loadExercises, loadMeals, loadNights, loadWeights } from './healthData';
+import { loadBodyMeasures } from './bodyMeasures';
 import { loadPeriods } from './periods';
 
 export type SportWeek = WeekActivity & {
@@ -81,23 +84,74 @@ async function suggestionWindows(now: Date) {
   };
 }
 
+/**
+ * Pesées triées (lot 6, étape 3) : la saisie du journal fait foi, une pesée Zepp n'est gardée que prise
+ * peu après le réveil et avant le premier repas. Sert la tendance de poids seulement (carte Composition,
+ * détail du poids), jamais la cible de protéines.
+ */
+export async function loadWeightReview(
+  days: number,
+  now: Date = new Date(),
+): Promise<{ weights: Map<string, DailyWeight>; review: WeighingReview }> {
+  const since = now.getTime() - days * DAY_MS;
+  const [entries, meals, nights] = await Promise.all([loadWeights(since), loadMeals(since), loadNights()]);
+  const review = reviewWeighings(
+    entries,
+    nights,
+    meals.map((m) => m.start),
+  );
+  return { weights: weightByDay(review.kept), review };
+}
+
 /** Composition corporelle du jour (poids, protéines, cible ; la force est passée par l'appelant). */
 export async function loadBodyComposition(strength: ExerciseProgress[], now: Date = new Date()): Promise<BodyComposition> {
   const b = SETTINGS.bodyComposition;
   const days = Math.max(b.chartDays, b.trendDays) + SETTINGS.targets.weightAverageDays + 1;
-  const [weights, meals, user] = await Promise.all([
-    loadWeights(now.getTime() - days * DAY_MS),
+  const [{ weights }, meals, user] = await Promise.all([
+    loadWeightReview(days, now),
     loadMeals(now.getTime() - (b.proteinDays + 2) * DAY_MS),
     getUserSettings(),
   ]);
   return bodyComposition({
-    weights: weightByDay(weights),
+    weights,
     nutrition: nutritionByDay(meals),
     strength,
     proteinGPerKg: user.proteinGPerKg,
     targetWeightKg: user.targetWeightKg,
     today: dayKey(now),
   });
+}
+
+export type BodyExtras = {
+  weighings: WeighingSummary;
+  fat: FatTrend;
+  waist: WaistTrend;
+  /** Jours de saisie manuelle du poids et de la masse grasse sur la période (Contrôle des données). */
+  manualWeightDays: number;
+  fatEntries: number;
+};
+
+/** Masse grasse, tour de taille et comptes des pesées (lot 6, étape 3). */
+export async function loadBodyExtras(now: Date = new Date()): Promise<BodyExtras> {
+  const b = SETTINGS.bodyMeasures;
+  const today = dayKey(now);
+  const fromMeasures = new Date(now.getTime() - 200 * DAY_MS);
+  const [{ review }, measures] = await Promise.all([
+    loadWeightReview(b.weighSummaryDays + 2, now),
+    loadBodyMeasures(dayKey(fromMeasures)),
+  ]);
+  const weighings = summarizeWeighings(review, today);
+  const from = dayKey(new Date(now.getTime() - (b.weighSummaryDays - 1) * DAY_MS));
+  const manualDays = new Set(
+    review.kept.filter((e) => e.source === 'manual' && dayKey(e.time) >= from).map((e) => dayKey(e.time)),
+  ).size;
+  return {
+    weighings,
+    fat: fatTrend(measures, today),
+    waist: waistTrend(measures, today),
+    manualWeightDays: manualDays,
+    fatEntries: measures.filter((m) => m.kind === 'body_fat' && m.date >= from).length,
+  };
 }
 
 /** Suggestions d'autres sports de la semaine (manques repérés sur les séances locales). */

@@ -11,12 +11,14 @@ import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notificat
 import { loadAlerts } from '@/db/alerts';
 import { loadExperiments } from '@/db/experiments';
 import { getNotificationTime, getUserSettings } from '@/db/appSettings';
+import { loadBodyMeasures } from '@/db/bodyMeasures';
 import { loadNights } from '@/db/healthData';
 import { loadLoadInputs } from '@/db/loadData';
 import { loadNutritionView } from '@/db/nutritionData';
 import { loadPeriods } from '@/db/periods';
 import { filledJournalDates } from '@/sources/manualEntry';
 import { addDays, dayKey } from '@/domain/dates';
+import { waistTrend } from '@/domain/bodyMeasures';
 import { buildEffortTarget } from '@/domain/effortTarget';
 import { experimentSchedule } from '@/domain/experiments';
 import { runningExperiment } from '@/domain/experimentView';
@@ -28,6 +30,7 @@ import { buildSleepPrep } from '@/domain/sleepPrep';
 import { SETTINGS } from '@/domain/settings';
 import { effortTargetRecapLine } from '@/domain/texts/effortTarget';
 import { EXPERIMENT_NOTIFICATION } from '@/domain/texts/experiments';
+import { BODY_MEASURES } from '@/domain/texts/bodyMeasures';
 import { bedtimeRecapLine } from '@/domain/texts/sleepPrep';
 
 import { runBedtimeReminder } from './bedtimeReminder';
@@ -96,6 +99,8 @@ async function schedule(now: Date): Promise<void> {
   const experiment = runningExperiment(experiments);
   // Lot 5e : données de charge pour la cible d'effort (une ligne seulement quand il y a une cible).
   const loadInputs = await loadLoadInputs(nights, today, now).catch(() => null);
+  // Lot 6 : mesures du corps pour le rappel du tour de taille (une ligne dans le récap, pas de notification en plus).
+  const measures = await loadBodyMeasures(addDays(today, -400)).catch(() => []);
   const mornings = nextOccurrences(now, time, SETTINGS.notification.daysAhead);
   // Journal du matin déjà rempli (on reprogramme aussi après chaque enregistrement du journal).
   const filled = await filledJournalDates(mornings.map((d) => dayKey(d))).catch(() => new Set<string>());
@@ -125,6 +130,7 @@ async function schedule(now: Date): Promise<void> {
         experimentLine: experimentLine(experiment, periods, key),
         effortTargetLine: loadInputs ? effortTargetLine(loadInputs, recap, key) : null,
         // Lot 6 : l'heure de coucher du soir, une fois la nuit de ce matin-là connue.
+        waistLine: waistTrend(measures, key).reminderDue ? BODY_MEASURES.recapWaist : null,
         bedtimeLine: recap.night ? bedtimeRecapLine(buildSleepPrep(nights, key, periods, user.sleepNeedMinutes)) : null,
       }),
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL_ID },

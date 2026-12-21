@@ -51,6 +51,13 @@ describe('texte de la notification', () => {
       `Calibration : 10 / 28 jours. Écoute tes sensations aujourd’hui. ${line}`,
     );
   });
+  it('tour de taille : le rappel s’ajoute au récap, sans notification en plus (lot 6)', () => {
+    const recap = buildRecap(series(TODAY, 10), TODAY);
+    const line = 'Pense à mesurer ton tour de taille ce mois-ci.';
+    expect(notificationText(recap, { waistLine: line }).body).toBe(
+      `Calibration : 10 / 28 jours. Écoute tes sensations aujourd’hui. ${line}`,
+    );
+  });
   it('cible d’effort : la ligne suit la consigne d’expérience (lot 5e)', () => {
     const recap = buildRecap(series(TODAY, 10), TODAY);
     const target = 'Cible d’effort : 60 à 90 (environ 50 à 75 min d’effort modéré).';

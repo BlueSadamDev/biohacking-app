@@ -43,7 +43,7 @@ export const DAY_ADVICE = {
 
 // ---------------------------------------------------------------------------------------------
 // Raisons du score. `note` : court, pour les tuiles et l'écran détail ; `sentence` : phrase de la
-// carte « Recommandation du jour ».
+// bloc du jour, à l'accueil.
 
 export type Reason = { note: string; sentence: string };
 
@@ -223,19 +223,13 @@ function lateClock(hour: number, minute: number): string {
 }
 
 export const HOME = {
-  title: 'Ton récap du matin',
-  /** Titre selon l'heure locale (décembre 2026) : « du jour » l'après-midi et le soir. */
-  titleAt: (hour: number, morningUntilHour: number) =>
-    hour < morningUntilHour ? 'Ton récap du matin' : 'Ton récap du jour',
   /** Nuit décalée (décembre 2026) : sommeil terminé l'après-midi, compté comme la nuit du jour. */
   lateNight: (hour: number, minute: number) => `Nuit décalée : sommeil terminé à ${lateClock(hour, minute)}.`,
-  recommendationLabel: 'Recommandation du jour',
   noNights: 'Aucune nuit enregistrée pour l’instant',
   noNightsHelp:
     'Porte ton Helio Strap cette nuit et vérifie que l’app Zepp synchronise vers Health Connect. Tire l’écran vers le bas pour synchroniser.',
   loadError: 'Tes données n’ont pas pu être relues. *Tire l’écran vers le bas* pour réessayer.',
   journal: 'Journal du matin',
-  journalFilled: 'Journal rempli ✓',
   zeppTitle: 'Ta nuit n’est pas encore arrivée.',
   zeppBody: 'Zepp ne l’a pas encore envoyée à Health Connect. *Ouvre Zepp* : Aube se met à jour à ton retour.',
   zeppButton: 'Ouvrir Zepp',

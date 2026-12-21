@@ -249,8 +249,8 @@ export const SETTINGS = {
     restingHrHighBpm: 3,
     /** Sommeil : barre en ambre en dessous de N minutes. */
     sleepShortMinutes: 6 * 60,
-    /** Titre de l'accueil : « Ton récap du matin » avant cette heure, « Ton récap du jour » ensuite. */
-    morningTitleUntilHour: 12,
+    /** Accueil du soir (heure de coucher d'abord) à partir de cette heure, si une heure est conseillée. */
+    eveningFromHour: 18,
     /** Contrôle des données : éléments les plus récents montrés par liste, les autres repliés. */
     diagnosticListShown: 4,
   },

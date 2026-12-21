@@ -1,4 +1,4 @@
-// Carte « Nutrition d'hier » (DESIGN.md, accueil du lot 2) : protéines puis calories avec
+// Carte « Nutrition d'hier » du détail Nutrition (DESIGN.md, accueil du lot 2) : protéines puis calories avec
 // leurs barres (`good` si au moins 90 % de la cible, `mid` en dessous), puis glucides,
 // lipides et nombre de repas en petit ; mention « via Suivi macro » en haut à droite.
 
@@ -7,7 +7,6 @@ import { StyleSheet, View } from 'react-native';
 
 import type { NutritionDayView, TargetProgress } from '@/domain/nutrition';
 import { SETTINGS } from '@/domain/settings';
-import { PROTEIN_MEALS } from '@/domain/texts/proteinMeals';
 import { NUTRITION } from '@/domain/texts/today';
 
 import { AppText } from './AppText';
@@ -65,8 +64,7 @@ function ProgressRow({
 }
 
 /** `updating` : synchro en cours, les repas peuvent encore changer. */
-/** `onDetail` : ouvre le détail Nutrition (repas protéinés) ; absent sur le détail lui-même. */
-export function NutritionCard({ view, updating, onDetail }: { view: NutritionDayView | null; updating?: boolean; onDetail?: () => void }) {
+export function NutritionCard({ view, updating }: { view: NutritionDayView | null; updating?: boolean }) {
   const router = useRouter();
   if (!view) return null;
   const day = view.day;
@@ -107,11 +105,6 @@ export function NutritionCard({ view, updating, onDetail }: { view: NutritionDay
             {NUTRITION.others(fmt(day.carbsG), fmt(day.fatG), day.meals)}
           </AppText>
         </>
-      )}
-      {day !== null && onDetail && (
-        <AppText variant="small" style={styles.link} onPress={onDetail} accessibilityRole="link">
-          {PROTEIN_MEALS.detailLink}
-        </AppText>
       )}
       {day !== null && view.calories.target === null && (
         <AppText variant="small" style={styles.link} onPress={() => router.push('/reglages')} accessibilityRole="link">

@@ -1,44 +1,40 @@
-// Accueil – récap du matin (DESIGN.md, écran 1 et accueil du lot 2).
+// Accueil (DESIGN.md, « Refonte des écrans », étape 2) : une décision d'abord, le détail à un toucher.
+// Le jour : l'anneau et le conseil, puis le plan. Dès 18 h : l'heure de coucher, puis le plan.
 
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState, type ComponentProps } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, View } from 'react-native';
 
 import { scheduleMorningNotifications } from '@/background/morningNotification';
 import { AccessBanner } from '@/components/AccessBanner';
 import { AppText } from '@/components/AppText';
-import { AlertsButton, TodayAlertCard } from '@/components/AlertViews';
-import { PrimaryButton, SecondaryButton } from '@/components/Buttons';
-import { HomeExperimentCard } from '@/components/ExperimentViews';
+import { AlertsButton, levelColor } from '@/components/AlertViews';
+import { PrimaryButton } from '@/components/Buttons';
 import { PeriodBanner, PeriodButton, PeriodSheet } from '@/components/PeriodViews';
-import { setAlertFeedback } from '@/db/alerts';
 import { getUserSettings } from '@/db/appSettings';
 import { loadExperiments } from '@/db/experiments';
 import { newPeriodId, savePeriod } from '@/db/periods';
 import { dayKey } from '@/domain/dates';
 import { homeExperiment, reminderTime, type HomeExperiment } from '@/domain/experimentView';
+import { homeMoment } from '@/domain/homeView';
 import { validatePeriod, type Period, type PeriodType } from '@/domain/periods';
-import { Card, Pill } from '@/components/Card';
+import { Card } from '@/components/Card';
 import { RichText } from '@/components/RichText';
 import { formatHeaderDate } from '@/components/format';
-import { DaylightLine } from '@/components/DaylightLine';
-import { EffortTargetCard } from '@/components/EffortTargetCard';
-import { LoadCard } from '@/components/LoadCard';
-import { NightCard } from '@/components/NightCard';
-import { NutritionCard } from '@/components/NutritionCard';
+import { FlaskIcon, JournalIcon, MealIcon, MoonIcon, SportIcon } from '@/components/Icons';
+import { ListRow, RowGroup, Section } from '@/components/ListRows';
 import { OpenZeppCard } from '@/components/OpenZeppCard';
 import { MetricTile } from '@/components/MetricTile';
 import { metricView } from '@/components/metricView';
-import { RecommendationCard } from '@/components/RecommendationCard';
-import { RecoveryRing } from '@/components/RecoveryRing';
+import { DayAdviceBlock, MorningSummaryCard } from '@/components/RecommendationCard';
+import { RecoveryRing, type RingState } from '@/components/RecoveryRing';
 import { Screen } from '@/components/Screen';
 import { Logo } from '@/components/Logo';
 import { colors, fonts, space, zoneColor } from '@/components/theme';
 import { useHealthData } from '@/components/useHealthData';
 import type { Metric, MorningRecap } from '@/domain/recap';
-import { SETTINGS } from '@/domain/settings';
 import { ERRORS } from '@/domain/texts/common';
-import { clock } from '@/domain/texts/experiments';
+import { alertRow, bedRow, effortRow, experimentRow, HOME_ROWS, proteinRow } from '@/domain/texts/home';
 import { HOME } from '@/domain/texts/today';
 
 const METRICS: Metric[] = ['hrv', 'restingHr', 'sleep'];
@@ -47,7 +43,7 @@ const METRICS: Metric[] = ['hrv', 'restingHr', 'sleep'];
  * Calibration : progression n / 28 (même sans nuit du jour). Sinon le score, ou « — » s'il manque.
  * Pendant une période (lot 5a) : le score reste affiché, en gris, sans jugement de couleur.
  */
-function ringOf(recap: MorningRecap | null): ComponentProps<typeof RecoveryRing> {
+function ringOf(recap: MorningRecap | null): RingState {
   if (!recap) return { kind: 'empty' };
   const { calibration, recovery, recommendation } = recap;
   if (recap.period && recovery.score !== null) return { kind: 'score', score: recovery.score, color: colors.paused };
@@ -56,8 +52,10 @@ function ringOf(recap: MorningRecap | null): ComponentProps<typeof RecoveryRing>
   return { kind: 'score', score: recovery.score, color: zoneColor(recommendation.zone) };
 }
 
-/** Carte « Expérience du jour » (lot 5e) et heure du rappel du jour (null : pas de rappel aujourd'hui). */
-type ExperimentCardState = { home: HomeExperiment; reminder: string | null } | null;
+/** Expérience du jour (lot 5e) et heure du rappel en minutes depuis minuit (null : pas de rappel aujourd'hui). */
+type ExperimentCardState = { home: HomeExperiment; reminder: number | null } | null;
+
+const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
 
 async function loadExperimentCard(periods: readonly Period[], today: string): Promise<ExperimentCardState> {
   const [experiments, user] = await Promise.all([loadExperiments(), getUserSettings()]);
@@ -67,17 +65,18 @@ async function loadExperimentCard(periods: readonly Period[], today: string): Pr
     home.state === 'today' && user.experimentReminderEnabled
       ? reminderTime(home.experiment.kind, home.experiment.hour, home.arm, today, { start: user.quietStart, end: user.quietEnd })
       : null;
-  const date = at === null ? null : new Date(at);
-  return { home, reminder: date ? clock(date.getHours() * 60 + date.getMinutes()) : null };
+  return { home, reminder: at === null ? null : minutesOf(new Date(at)) };
 }
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { loading, syncing, access, recap, nights, periods, load, effortTarget, sleepPrep, daylight, bedtimeReminderMinutes, alerts, nutrition, journalFilled, error, sync, syncOnReturn, reload } =
+  const { loading, syncing, access, recap, nights, periods, effortTarget, sleepPrep, alerts, nutrition, journalFilled, error, sync, syncOnReturn, reload } =
     useHealthData();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [experiment, setExperiment] = useState<ExperimentCardState>(null);
-  const today = dayKey(new Date());
+  // Heure affichée : relue au retour sur l'accueil et au retour dans l'app (bascule du soir, rappel passé, date).
+  const [now, setNow] = useState(() => new Date());
+  const today = dayKey(now);
   const period = recap?.period ?? null;
 
   /** Nouvelle période : contrôlée (chevauchement, 14 jours au plus), enregistrée, puis tout est recalculé. */
@@ -110,7 +109,15 @@ export default function HomeScreen() {
   // En revenant sur l'accueil (après une saisie par exemple), on relit la base.
   useFocusEffect(
     useCallback(() => {
-      reload();
+      const refresh = () => {
+        setNow(new Date());
+        reload();
+      };
+      refresh();
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') refresh();
+      });
+      return () => subscription.remove();
     }, [reload]),
   );
   // Expérience en cours (lot 5e) : relue au retour sur l'accueil et après chaque synchro.
@@ -123,20 +130,35 @@ export default function HomeScreen() {
   useEffect(refreshExperiment, [nights, refreshExperiment]);
 
   const recommendation = recap?.recommendation;
+  const evening = homeMoment(now.getHours(), sleepPrep) === 'evening';
+  const bed = sleepPrep?.advice.state === 'ok' ? sleepPrep.advice : null;
+  const icon = { size: 20, color: colors.textSoft };
+
+  const effort = effortRow(effortTarget);
+  const experimentLine = experimentRow(experiment?.home ?? null, experiment?.reminder ?? null, minutesOf(now));
+  // Le soir, l'heure de coucher est déjà en tête : pas de ligne en double.
+  const bedLine = evening ? null : bedRow(sleepPrep);
+  const protein = proteinRow(nutrition);
+  // Alerte du jour : jamais pendant la calibration ni pendant une période.
+  const alert = !period && recap?.calibration.done ? (alerts?.today ?? null) : null;
+  const openNight = () => router.push('/detail/nuit');
+
+  const journalRow = journalFilled && (
+    <ListRow
+      icon={<JournalIcon {...icon} />}
+      row={{ title: HOME_ROWS.journal, value: HOME_ROWS.journalDone, done: true }}
+      onPress={() => router.push('/saisie')}
+    />
+  );
 
   return (
     <Screen refreshing={syncing} syncing={syncing} onRefresh={sync}>
       <View style={styles.header}>
-        <View style={styles.headerText}>
-          <View style={styles.brand}>
-            <Logo size={18} />
-            <AppText style={styles.wordmark}>aube</AppText>
-            <AppText variant="small" style={styles.date} numberOfLines={1}>
-              · {formatHeaderDate(new Date())}
-            </AppText>
-          </View>
-          <AppText variant="title">
-            {HOME.titleAt(new Date().getHours(), SETTINGS.display.morningTitleUntilHour)}
+        <View style={styles.brand}>
+          <Logo size={18} />
+          <AppText style={styles.wordmark}>aube</AppText>
+          <AppText variant="small" style={styles.date} numberOfLines={1}>
+            · {formatHeaderDate(now)}
           </AppText>
         </View>
         <View style={styles.headerButtons}>
@@ -160,97 +182,99 @@ export default function HomeScreen() {
       {loading ? (
         <ActivityIndicator color={colors.text} style={styles.loading} />
       ) : nights.length === 0 ? (
-        <Card style={styles.emptyCard}>
-          <AppText variant="strong">{HOME.noNights}</AppText>
-          <AppText variant="bodySmall" style={{ color: colors.textSoft }}>
-            {HOME.noNightsHelp}
-          </AppText>
-        </Card>
+        <>
+          <Card style={styles.emptyCard}>
+            <AppText variant="strong">{HOME.noNights}</AppText>
+            <AppText variant="bodySmall" style={{ color: colors.textSoft }}>
+              {HOME.noNightsHelp}
+            </AppText>
+          </Card>
+          <RowGroup>{journalRow}</RowGroup>
+        </>
       ) : (
         <>
-          <View style={styles.ringBlock}>
-            <RecoveryRing {...ringOf(recap)} />
-            {recap?.night?.late && (
-              <AppText variant="small" style={styles.lateNight}>
-                {HOME.lateNight(new Date(recap.night.sleep.end).getHours(), new Date(recap.night.sleep.end).getMinutes())}
-              </AppText>
-            )}
-            {/* Pendant une période, le bandeau dit déjà « en pause » : pas de pastille en double. */}
-            {recommendation && !period && (
-              <Pill
-                text={recommendation.status}
-                color={recommendation.zone === 'neutral' || recommendation.zone === 'paused' ? undefined : zoneColor(recommendation.zone)}
-              />
-            )}
-          </View>
-
-          {/* Période en cours : le bandeau remplace la recommandation, et la carte alerte est masquée. */}
           {period ? (
-            <PeriodBanner period={period} today={today} onEnd={() => endPeriod(period)} />
+            // Période en cours : l'anneau en gris, et le bandeau à la place du conseil.
+            <>
+              <View style={styles.ring}>
+                <RecoveryRing size="medium" {...ringOf(recap)} />
+              </View>
+              <PeriodBanner period={period} today={today} onEnd={() => endPeriod(period)} />
+            </>
+          ) : evening && bed ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={openNight}
+              style={({ pressed }) => [styles.tonight, pressed && { opacity: 0.7 }]}>
+              <AppText style={styles.soft}>{HOME_ROWS.tonight}</AppText>
+              <AppText style={styles.goToBed}>{HOME_ROWS.goToBed(bed.bedMinutes)}</AppText>
+              <AppText style={styles.soft}>{HOME_ROWS.wakeTomorrow(bed.wakeMinutes)}</AppText>
+            </Pressable>
           ) : (
-            recommendation && <RecommendationCard recommendation={recommendation} />
+            recommendation && (
+              <DayAdviceBlock
+                ring={ringOf(recap)}
+                recommendation={recommendation}
+                note={
+                  recap?.night?.late
+                    ? HOME.lateNight(new Date(recap.night.sleep.end).getHours(), new Date(recap.night.sleep.end).getMinutes())
+                    : undefined
+                }
+              />
+            )
           )}
 
-          {/* Expérience en cours (lot 5e) : consigne du jour, pause, ou résultat tout juste prêt. */}
-          {experiment && (
-            <HomeExperimentCard
-              home={experiment.home}
-              reminder={experiment.reminder}
-              onOpen={() => router.push({ pathname: '/experience', params: { id: experiment.home.experiment.id } })}
-            />
+          {(effort || experimentLine || bedLine) && (
+            <Section title={evening ? HOME_ROWS.planEvening : HOME_ROWS.plan} updating={syncing}>
+              <RowGroup>
+                {effort && <ListRow icon={<SportIcon {...icon} />} row={effort} onPress={() => router.push('/detail/effort')} />}
+                {experiment && experimentLine && (
+                  <ListRow
+                    icon={<FlaskIcon {...icon} />}
+                    row={experimentLine}
+                    onPress={() => router.push({ pathname: '/experience', params: { id: experiment.home.experiment.id } })}
+                  />
+                )}
+                {bedLine && <ListRow icon={<MoonIcon {...icon} />} row={bedLine} onPress={openNight} />}
+              </RowGroup>
+            </Section>
           )}
 
-          {/* Cible d'effort du jour (lot 5e) : repère de prudence, recalculé à chaque relecture. */}
-          <EffortTargetCard target={effortTarget} updating={syncing} />
+          <Section title={evening ? HOME_ROWS.morning : HOME_ROWS.night}>
+            {evening && recommendation && <MorningSummaryCard ring={ringOf(recap)} recommendation={recommendation} />}
+            <View style={styles.tiles}>
+              {METRICS.map((m) => {
+                const view = metricView(recap, m);
+                return (
+                  <MetricTile
+                    key={m}
+                    label={view.label}
+                    value={view.value}
+                    unit={view.unit}
+                    note={view.note}
+                    context={view.context}
+                    tone={view.tone}
+                    onPress={() => router.push({ pathname: '/detail/[metric]', params: { metric: m } })}
+                  />
+                );
+              })}
+            </View>
+          </Section>
 
-          {/* Ta nuit (lot 6) : heure de coucher conseillée et dette de sommeil, sans couleur d'état. */}
-          <NightCard prep={sleepPrep} reminderMinutes={bedtimeReminderMinutes} updating={syncing} />
-          {/* Lumière du jour (lot 6, étape 4) : heures du soleil et durée du jour, sans conseil. */}
-          <DaylightLine daylight={daylight} />
-
-          {/* Alerte du jour : seulement s'il y en a une, jamais pendant la calibration ni pendant une période. */}
-          {!period && alerts?.today && recap?.calibration.done && (
-            <TodayAlertCard
-              alert={alerts.today}
-              onPress={() => router.push('/alertes')}
-              onFeedback={(f) => {
-                setAlertFeedback(alerts.today!.id, f)
-                  .then(reload)
-                  .catch(() => undefined);
-              }}
-            />
+          {(alert || protein || journalFilled) && (
+            <Section title={HOME_ROWS.know}>
+              <RowGroup>
+                {alert && <ListRow dot={levelColor(alert.level)} row={alertRow(alert)} onPress={() => router.push('/alertes')} />}
+                {protein && <ListRow icon={<MealIcon {...icon} />} row={protein} onPress={() => router.push('/detail/nutrition')} />}
+                {journalRow}
+              </RowGroup>
+            </Section>
           )}
-
-          <View style={styles.tiles}>
-            {METRICS.map((m) => {
-              const view = metricView(recap, m);
-              return (
-                <MetricTile
-                  key={m}
-                  label={view.label}
-                  value={view.value}
-                  unit={view.unit}
-                  note={view.note}
-                  context={view.context}
-                  tone={view.tone}
-                  onPress={() => router.push({ pathname: '/detail/[metric]', params: { metric: m } })}
-                />
-              );
-            })}
-          </View>
-
-          <LoadCard load={load} updating={syncing} />
-
-          <NutritionCard view={nutrition} updating={syncing} onDetail={() => router.push('/detail/nutrition')} />
         </>
       )}
 
-      {/* Journal du matin : une fois enregistré, bouton secondaire qui permet de le modifier. */}
-      {journalFilled ? (
-        <SecondaryButton title={HOME.journalFilled} onPress={() => router.push('/saisie')} />
-      ) : (
-        <PrimaryButton title={HOME.journal} onPress={() => router.push('/saisie')} />
-      )}
+      {/* Journal du matin : le bouton disparaît une fois rempli (une ligne permet de le modifier). */}
+      {!journalFilled && <PrimaryButton title={HOME.journal} onPress={() => router.push('/saisie')} />}
     </Screen>
   );
 }
@@ -258,13 +282,14 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center' },
   headerButtons: { flexDirection: 'row', gap: 8 },
-  headerText: { flex: 1, gap: 4 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  brand: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   wordmark: { fontFamily: fonts.display600, fontSize: 15, letterSpacing: 15 * 0.04, color: colors.text },
   date: { flexShrink: 1, fontSize: 13 },
   loading: { marginVertical: 60 },
   emptyCard: { gap: 8 },
-  ringBlock: { alignItems: 'center', gap: 12, marginVertical: 4 },
-  lateNight: { color: colors.textMuted, textAlign: 'center' },
+  ring: { alignItems: 'center' },
+  tonight: { gap: 6, paddingVertical: 8 },
+  goToBed: { fontFamily: fonts.display600, fontSize: 32, lineHeight: 38, color: colors.text },
+  soft: { color: colors.textSoft },
   tiles: { flexDirection: 'row', gap: space.grid },
 });

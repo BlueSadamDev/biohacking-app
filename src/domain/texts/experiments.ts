@@ -438,15 +438,7 @@ export const EXPERIMENTS = {
 // Accueil
 
 export const HOME_EXPERIMENT = {
-  label: 'Expérience du jour',
-  drawn: (kind: ExperimentKind, reminder: string | null) =>
-    `Tiré au sort pour l’expérience « ${NAMES[kind]} ».${reminder ? ` Rappel à ${reminder}.` : ''}`,
   paused: (period: string) => `Ton expérience est *en pause* pendant ta période « ${period} ».`,
-  pausedHelp: 'Les jours prévus reprendront à la fin de la période.',
-  waiting: RESULT.pending,
-  open: 'Voir l’expérience',
-  finished: 'Ton expérience est terminée : *voir le résultat*.',
-  finishedA11y: 'Voir le résultat de ton expérience',
 } as const;
 
 /** Nom d'une période pour la carte en pause. */

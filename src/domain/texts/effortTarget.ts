@@ -6,6 +6,8 @@ import type { EffortTarget, ScoreBand } from '../effortTarget';
 
 export const EFFORT_TARGET = {
   title: 'Cible d’effort du jour',
+  /** Écran ouvert depuis le plan du jour de l'accueil. */
+  screenTitle: 'Ton effort',
   /** Toujours en dernière ligne de la carte. */
   prudence: 'Un repère de prudence, pas un objectif à atteindre.',
   range: (low: number, high: number) => `Vise entre *${low} et ${high}* de charge aujourd’hui.`,

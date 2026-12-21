@@ -1,10 +1,9 @@
-// Expériences (DESIGN.md, « Écrans du lot 5e ») : carte « Expérience du jour » de l'accueil, pastilles « avec » /
+// Expériences (DESIGN.md, « Écrans du lot 5e ») : pastilles « avec » /
 // « sans », carte « Résultat », barres « Avec » / « Sans », question « Consigne d'hier suivie ? » du journal.
 
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Arm, Experiment, ExperimentKind, Metric, Progress } from '@/domain/experiments';
-import type { HomeExperiment } from '@/domain/experimentView';
 import { periodOn, type Period } from '@/domain/periods';
 import { SETTINGS } from '@/domain/settings';
 import { countOf } from '@/domain/texts/common';
@@ -27,50 +26,7 @@ import { WhyLink } from './CoachViews';
 import { Gauge } from './Controls';
 import { ChoiceChips } from './JournalViews';
 import { RichText } from './RichText';
-import { colors, fonts, radius, tint, TOUCH } from './theme';
-
-/** Carte « Expérience du jour » (sous l'anneau). `reminder` : heure du rappel du jour (« 13 h 30 »), ou null. */
-export function HomeExperimentCard({ home, reminder, onOpen }: { home: HomeExperiment; reminder: string | null; onOpen: () => void }) {
-  const { experiment } = home;
-  if (home.state === 'finished') {
-    return (
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel={HOME_EXPERIMENT.finishedA11y}
-        onPress={onOpen}
-        style={({ pressed }) => [styles.homeCard, pressed && { opacity: 0.7 }]}>
-        <AppText style={styles.homeLabel}>{HOME_EXPERIMENT.label}</AppText>
-        <RichText variant="constat" text={HOME_EXPERIMENT.finished} />
-      </Pressable>
-    );
-  }
-  return (
-    <View style={styles.homeCard}>
-      <View style={styles.row}>
-        <AppText style={styles.homeLabel}>{HOME_EXPERIMENT.label}</AppText>
-        {home.state === 'today' && <AppText style={styles.dayOf}>{EXPERIMENTS.dayOf(home.day, home.total)}</AppText>}
-      </View>
-      {home.state === 'today' && (
-        <>
-          <RichText variant="constat" text={instruction(experiment.kind, experiment.hour, home.arm, 'today')} />
-          <AppText style={styles.soft}>{HOME_EXPERIMENT.drawn(experiment.kind, reminder)}</AppText>
-        </>
-      )}
-      {home.state === 'paused' && (
-        <>
-          <RichText variant="constat" text={HOME_EXPERIMENT.paused(periodName(home.period.type))} />
-          <AppText style={styles.soft}>{HOME_EXPERIMENT.pausedHelp}</AppText>
-          {home.longPause && <RichText style={styles.soft} text={EXPERIMENTS.longPause(home.pauseDays)} />}
-        </>
-      )}
-      {home.state === 'not-started' && <AppText variant="constat">{EXPERIMENTS.startsTomorrow}</AppText>}
-      {home.state === 'waiting' && <AppText variant="constat">{HOME_EXPERIMENT.waiting}</AppText>}
-      <Pressable accessibilityRole="link" onPress={onOpen} hitSlop={8} style={styles.link}>
-        <AppText style={styles.linkText}>{HOME_EXPERIMENT.open}</AppText>
-      </Pressable>
-    </View>
-  );
-}
+import { colors, fonts, radius, tint } from './theme';
 
 /**
  * Carte de l'expérience en cours (Mes expériences, écran de l'expérience) : nom et jour, consigne du jour (ou pause),
@@ -260,14 +216,6 @@ export function ExperimentQuestion({
 }
 
 const styles = StyleSheet.create({
-  homeCard: {
-    backgroundColor: tint(colors.info),
-    borderWidth: 1,
-    borderColor: tint(colors.info, 0.4),
-    borderRadius: radius.card,
-    padding: 16,
-    gap: 8,
-  },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   homeLabel: {
     fontFamily: fonts.body500,
@@ -278,8 +226,6 @@ const styles = StyleSheet.create({
   },
   dayOf: { fontFamily: fonts.body400, fontSize: 12, color: colors.textSoft },
   soft: { fontFamily: fonts.body400, fontSize: 13, color: colors.textSoft },
-  link: { minHeight: TOUCH, justifyContent: 'center', alignSelf: 'flex-start' },
-  linkText: { fontFamily: fonts.body600, fontSize: 13, color: colors.infoText },
   arm: { width: 52, height: 24, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   armWith: { backgroundColor: colors.info },
   armWithout: { borderWidth: 1, borderColor: colors.info },

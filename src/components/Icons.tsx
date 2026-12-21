@@ -156,3 +156,53 @@ export function ChevronIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Heure de coucher : croissant de lune. */
+export function MoonIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <Path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5" />
+    </Icon>
+  );
+}
+
+/** Expérience : fiole. */
+export function FlaskIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <Path d="M10 3v6l-5.5 9a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9V3" />
+      <Line x1="8.5" y1="3" x2="15.5" y2="3" />
+      <Line x1="7.5" y1="15" x2="16.5" y2="15" />
+    </Icon>
+  );
+}
+
+/** Repas : fourchette et couteau. */
+export function MealIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <Path d="M5 3v5a3 3 0 0 0 6 0V3M8 3v18" />
+      <Path d="M17 21V3c-2.5 1.5-3 5-3 10h3" />
+    </Icon>
+  );
+}
+
+/** Journal : page et crayon. */
+export function JournalIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <Path d="M6 3h12v18H6z" />
+      <Line x1="9" y1="8" x2="15" y2="8" />
+      <Line x1="9" y1="12" x2="15" y2="12" />
+    </Icon>
+  );
+}
+
+/** Fait. */
+export function CheckIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <Path d="M5 12.5l4.5 4.5L19 7.5" />
+    </Icon>
+  );
+}

@@ -602,6 +602,14 @@ export const SETTINGS = {
      * Suivi macro écrit un enregistrement par aliment.
      */
     mealGapMinutes: 45,
+    /**
+     * Repas protéiné (lot 6, étape 2 ; fiche L18) : au moins N g de protéines par kg de poids (poids moyen
+     * 7 jours), repère de N repas protéinés par jour. L'action arrondit ce qui manque au repas le plus pauvre.
+     * Un repère, pas un verdict : aucune alerte, aucun effet sur le score.
+     */
+    proteinMealGPerKg: 0.4,
+    proteinMealsPerDay: 3,
+    proteinMealRoundG: 5,
   },
 
   /** Alertes (cahier des charges, sections 4 F2 et 5). */

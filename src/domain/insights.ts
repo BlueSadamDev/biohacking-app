@@ -22,7 +22,7 @@ export type InsightCard = {
 export type PendingInsight =
   | { id: AnalysisId; kind: 'days'; have: number; need: number }
   | { id: AnalysisId; kind: 'weighings' | 'yes' | 'no'; have: number; need: number }
-  | { id: AnalysisId; kind: 'none-concerned' | 'profile' | 'load' | 'uncertain' };
+  | { id: AnalysisId; kind: 'none-concerned' | 'profile' | 'load' | 'range' | 'uncertain' };
 
 const RANK = { forte: 2, moyenne: 1, faible: 0 } as const;
 

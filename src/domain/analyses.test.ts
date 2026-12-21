@@ -10,9 +10,12 @@ import {
   lateIntenseSessionAnalysis,
   maintenanceAnalysis,
   runAnalyses,
+  daylengthAnalysis,
   scoreValidationAnalysis,
+  screenBedtimeAnalysis,
   type AnalysisInputs,
 } from './analyses';
+import { cityById, dayLengthMinutes } from './daylight';
 import { addDays } from './dates';
 import type { BehaviorLog } from './journal';
 import type { DayNutrition } from './nutrition';
@@ -103,7 +106,7 @@ describe('les autres analyses attendent leurs données', () => {
   it('séance intense tardive : bloquée sans FC max', () => {
     expect(lateIntenseSessionAnalysis(inputs(0))).toMatchObject({ status: 'waiting', blocked: 'profile' });
   });
-  it('les six analyses, dans l’ordre de la liste fermée', () => {
+  it('les huit analyses, dans l’ordre de la liste fermée', () => {
     expect(runAnalyses(inputs(0)).map((r) => r.id)).toEqual([
       'fitness-fatigue',
       'maintenance',
@@ -111,6 +114,8 @@ describe('les autres analyses attendent leurs données', () => {
       'alcohol-caffeine',
       'late-meal',
       'late-intense-session',
+      'screen-bedtime',
+      'daylength',
     ]);
   });
 });
@@ -202,5 +207,76 @@ describe('forme / fatigue : certitude (lot 5c)', () => {
   });
   it('fourchette de 5 jours (au-delà du réglage de 4) : faible', () => {
     expect(fitnessCertainty(0.2, 4, { low: 2, high: 7 })).toBe('faible');
+  });
+});
+
+describe('écran du soir → coucher (L9)', () => {
+  /** 100 nuits : réveil à 7 h, chaque heure d'écran du soir J retarde le coucher de `perHour` min (nuit J + 1). */
+  function screenInputs(perHour: number, answered = 90): AnalysisInputs {
+    const random = seededRandom(9);
+    const screenMinutes = new Map<string, number>();
+    const hoursByDay = new Map<string, number>();
+    for (let i = 1; i <= answered; i++) {
+      const day = addDays(TODAY, -i);
+      const minutes = [0, 30, 90, 150][Math.floor(random() * 4)];
+      screenMinutes.set(day, minutes);
+      hoursByDay.set(day, minutes / 60);
+    }
+    const nights = series(TODAY, 100, (i) => {
+      const date = addDays(TODAY, i - 99);
+      const hours = hoursByDay.get(addDays(date, -1)) ?? 0.5;
+      return { asleepMinutes: Math.round(480 - perHour * hours + normalSample(random, 0, 5)) };
+    });
+    return { ...inputs(0), nights, screenMinutes };
+  }
+
+  it('retrouve un retard simulé de 25 min par heure d’écran, dans la fourchette', () => {
+    const result = screenBedtimeAnalysis(screenInputs(25));
+    expect(result.status).toBe('computed');
+    const bed = result.estimates.find((e) => e.key === 'screenBedtime')!;
+    expect(bed.low).toBeLessThanOrEqual(25);
+    expect(bed.high).toBeGreaterThanOrEqual(25);
+    expect(bed.estimate).toBeGreaterThan(13);
+    expect(bed.unexpected).toBe(false);
+  });
+
+  it('trop peu de soirs avec une réponse : en attente, n sur 20', () => {
+    expect(screenBedtimeAnalysis(screenInputs(25, 10))).toMatchObject({ status: 'waiting', days: 10, required: 20, estimates: [] });
+  });
+
+  it('sans aucune réponse : en attente à 0 jour', () => {
+    expect(screenBedtimeAnalysis(inputs(0))).toMatchObject({ status: 'waiting', days: 0 });
+  });
+});
+
+describe('durée du jour → sommeil (L13)', () => {
+  /** Nuits de `count` jours se terminant à `today` ; le sommeil perd `perHour` min par heure de jour en plus. */
+  function dayInputs(today: string, count: number, perHour: number, city?: AnalysisInputs['city']): AnalysisInputs {
+    const random = seededRandom(3);
+    const nights = series(today, count, (i) => {
+      const date = addDays(today, i - count + 1);
+      const hours = (dayLengthMinutes(date, city ?? cityById('paris')) ?? 720) / 60;
+      return { asleepMinutes: Math.round(480 - perHour * (hours - 12) + normalSample(random, 0, 8)) };
+    });
+    return { ...inputs(0), nights, today, city };
+  }
+
+  it('assez de nuits sur une saison large : retrouve −10 min par heure de jour en plus', () => {
+    const result = daylengthAnalysis(dayInputs('2026-12-01', 200, 10));
+    expect(result.status).toBe('computed');
+    const e = result.estimates[0];
+    expect(e.key).toBe('daylengthSleep');
+    expect(e.estimate).toBeLessThan(-5);
+    expect(e.low).toBeLessThanOrEqual(-10);
+    expect(e.high).toBeGreaterThanOrEqual(-10);
+  });
+
+  it('moins de 120 nuits : en attente, n sur 120', () => {
+    expect(daylengthAnalysis(dayInputs('2026-12-01', 80, 10))).toMatchObject({ status: 'waiting', days: 80, required: 120, estimates: [] });
+  });
+
+  it('assez de nuits mais jours trop semblables (près de l’équateur) : bloquée, pas de résultat', () => {
+    const equator = { id: 'x', name: 'x', lat: 0, lon: 0 };
+    expect(daylengthAnalysis(dayInputs('2026-12-01', 150, 10, equator))).toMatchObject({ status: 'waiting', blocked: 'range', estimates: [] });
   });
 });

@@ -2,12 +2,14 @@
 // Visibles seulement dans Contrôle des données jusqu'au lot 5c. Liste fermée, dans cet ordre :
 // 1. Forme / fatigue (L1) ; 2. Calories de maintien (L12) ; 3. Validation du score (L16) ;
 // 4. Alcool et caféine à conditions égales (L4, L5) ; 5. Repas tardif (L10) ;
-// 6. Séance intense finie moins d'une heure avant le coucher (L3).
+// 6. Séance intense finie moins d'une heure avant le coucher (L3) ; 7. Écran du soir → coucher (L9) ;
+// 8. Durée du jour → sommeil (L13).
 // Chaque estimation part de la valeur de départ du référentiel (settings.evidence), corrigée par mes données
 // (mise à jour bayésienne) ; fourchette à 95 % ; certitude en mots ; garde-fou de plausibilité.
 
 import { bedtimeMinutes } from './alerts';
 import type { DailyWeight } from './daily';
+import { cityById, dayLengthMinutes, type City } from './daylight';
 import { addDays } from './dates';
 import { behaviorStatus, type BehaviorLog } from './journal';
 import type { ExerciseSession } from './load';
@@ -35,7 +37,9 @@ export type AnalysisId =
   | 'score-validation'
   | 'alcohol-caffeine'
   | 'late-meal'
-  | 'late-intense-session';
+  | 'late-intense-session'
+  | 'screen-bedtime'
+  | 'daylength';
 
 export type Certainty = 'faible' | 'moyenne' | 'forte';
 
@@ -62,7 +66,7 @@ export type AnalysisResult = {
   /** Un résultat de sens inattendu demande deux fois plus de jours : il attend, signalé ici. */
   unexpected: boolean;
   /** Raison d'attente autre que le nombre de jours (profil cardiaque incomplet, charge non fiable…). */
-  blocked?: 'profile' | 'load';
+  blocked?: 'profile' | 'load' | 'range';
   /** Ce qui manque encore quand les jours suffisent (pesées, jours « oui » ou « non »). */
   missing?: { kind: 'weighings' | 'yes' | 'no'; have: number; need: number };
   estimates: AnalysisEstimate[];
@@ -84,6 +88,10 @@ export type AnalysisInputs = {
   samples: Sample[];
   hrMax: number | null;
   periods: readonly Period[];
+  /** Lot 6, étape 4 : minutes d'écran du soir par jour (le soir du jour J, avant la nuit J + 1) ; absent = aucune réponse. */
+  screenMinutes?: Map<string, number>;
+  /** Lot 6, étape 4 : ville du calcul de la durée du jour (Paris si absente). */
+  city?: City;
   today: string;
 };
 
@@ -486,7 +494,89 @@ export function lateIntenseSessionAnalysis(input: AnalysisInputs, settings: Sett
   );
 }
 
-/** Les six analyses, dans l'ordre de la liste fermée. */
+// ---------------------------------------------------------------------------
+// 7. Écran du soir → coucher → sommeil (L9, lot 6 étape 4)
+// ---------------------------------------------------------------------------
+
+/**
+ * Chaque heure d'écran après 21 h retarde-t-elle le coucher (minutes par heure) ? Et, à heure de coucher égale,
+ * le sommeil change-t-il ? Conditions égales : charge du jour, veille de jour libre. Les soirs sans réponse au
+ * journal (ni mesure) sont exclus.
+ */
+export function screenBedtimeAnalysis(input: AnalysisInputs, settings: Settings = SETTINGS): AnalysisResult {
+  const ev = settings.evidence.screen;
+  const nightByDate = new Map(input.nights.map((n) => [n.date, n]));
+  const screens = input.screenMinutes ?? new Map<string, number>();
+  type ScreenRow = { hours: number; bed: number; load: number; free: number; sleep: number | null };
+  const rows: ScreenRow[] = [];
+  for (const day of studyDays(input, settings)) {
+    const minutes = screens.get(day);
+    const n1 = nightByDate.get(addDays(day, 1));
+    if (minutes === undefined || !n1) continue;
+    const weekday = new Date(`${day}T12:00:00`).getDay();
+    rows.push({
+      hours: minutes / 60,
+      bed: bedtimeMinutes(n1.sleep.start),
+      load: (input.dailyLoad?.get(day) ?? 0) / 100,
+      free: weekday === 5 || weekday === 6 ? 1 : 0,
+      sleep: n1.asleepMinutes,
+    });
+  }
+  const estimates: AnalysisEstimate[] = [];
+  if (rows.length >= ev.minDays) {
+    const bedtime = adjustedEffect('screenBedtime', rows.map((r) => ({ x: [1, r.hours, r.load, r.free], y: r.bed })), 1, ev.bedtimeMinPerHour, 1, settings);
+    if (bedtime) estimates.push(bedtime);
+    const withSleep = rows.filter((r): r is ScreenRow & { sleep: number } => r.sleep !== null);
+    if (withSleep.length >= ev.minDays) {
+      const direct = adjustedEffect(
+        'screenSleep',
+        withSleep.map((r) => ({ x: [1, r.hours, r.bed / 60, r.load, r.free], y: r.sleep })),
+        1,
+        ev.directSleepMin,
+        null,
+        settings,
+      );
+      if (direct) estimates.push(direct);
+    }
+  }
+  return finish({ id: 'screen-bedtime', sheet: 'L9', required: ev.minDays, days: rows.length, estimates }, settings);
+}
+
+// ---------------------------------------------------------------------------
+// 8. Durée du jour → sommeil (L13, lot 6 étape 4)
+// ---------------------------------------------------------------------------
+
+/**
+ * Minutes de sommeil par heure de jour en plus. Résultat seulement après `minDays` nuits couvrant au moins
+ * `minRangeHours` heures d'écart de durée du jour (donc plusieurs mois) ; la nuit est celle qui suit le jour.
+ */
+export function daylengthAnalysis(input: AnalysisInputs, settings: Settings = SETTINGS): AnalysisResult {
+  const ev = settings.evidence.daylength;
+  const city = input.city ?? cityById(settings.daylight.defaultCity, settings);
+  const since = addDays(input.today, -365);
+  type DayRow = { hours: number; free: number; sleep: number };
+  const rows: DayRow[] = [];
+  for (const n of input.nights) {
+    if (n.date < since || n.date > input.today || isTaggedDay(n.date, input.periods) || n.asleepMinutes === null) continue;
+    const length = dayLengthMinutes(n.date, city, settings);
+    if (length === null) continue;
+    const weekday = new Date(`${addDays(n.date, -1)}T12:00:00`).getDay();
+    rows.push({ hours: length / 60, free: weekday === 5 || weekday === 6 ? 1 : 0, sleep: n.asleepMinutes });
+  }
+  const range = rows.length > 0 ? Math.max(...rows.map((r) => r.hours)) - Math.min(...rows.map((r) => r.hours)) : 0;
+  const enoughDays = rows.length >= ev.minDays;
+  const estimates: AnalysisEstimate[] = [];
+  if (enoughDays && range >= ev.minRangeHours) {
+    const e = adjustedEffect('daylengthSleep', rows.map((r) => ({ x: [1, r.hours, r.free], y: r.sleep })), 1, ev.sleepMinPerHour, null, settings);
+    if (e) estimates.push(e);
+  }
+  return finish(
+    { id: 'daylength', sheet: 'L13', required: ev.minDays, days: rows.length, blocked: enoughDays && range < ev.minRangeHours ? 'range' : undefined, estimates },
+    settings,
+  );
+}
+
+/** Les huit analyses, dans l'ordre de la liste fermée. */
 export function runAnalyses(input: AnalysisInputs, settings: Settings = SETTINGS): AnalysisResult[] {
   return [
     fitnessFatigueAnalysis(input, settings),
@@ -495,5 +585,7 @@ export function runAnalyses(input: AnalysisInputs, settings: Settings = SETTINGS
     alcoholCaffeineAnalysis(input, settings),
     lateMealAnalysis(input, settings),
     lateIntenseSessionAnalysis(input, settings),
+    screenBedtimeAnalysis(input, settings),
+    daylengthAnalysis(input, settings),
   ];
 }

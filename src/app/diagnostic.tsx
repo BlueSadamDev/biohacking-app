@@ -548,6 +548,8 @@ function AnalysesSection({ run }: { run: { day: string; computedMs: number; resu
                   ? ANALYSES.blockedProfile
                   : r.blocked === 'load'
                     ? ANALYSES.blockedLoad
+                    : r.blocked === 'range'
+                      ? ANALYSES.blockedRange
                     : r.status === 'computed'
                       ? ANALYSES.computed(r.days)
                       : r.missing

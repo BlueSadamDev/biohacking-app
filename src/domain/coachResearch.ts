@@ -43,6 +43,16 @@ export const COACH_RESEARCH: Record<AnalysisId, Research> = {
     summary:
       'Manger peu avant le coucher est associé à plus de réveils la nuit, et arrêter de manger quelques heures avant le coucher baisse la fréquence cardiaque de la nuit. Les preuves restent faibles à moyennes.',
   },
+  'screen-bedtime': {
+    sheet: 'L9',
+    summary:
+      'Les études montrent que chaque heure d’écran en plus le soir retarde le coucher d’environ un quart d’heure en moyenne, et que le lien avec le sommeil lui-même est modeste. Ces études comparent surtout des personnes entre elles, pas une personne dans le temps.',
+  },
+  daylength: {
+    sheet: 'L13',
+    summary:
+      'En laboratoire, des journées courtes allongent le sommeil. En ville, avec la lumière artificielle, l’effet est discuté et modeste : la preuve reste faible pour un effet chiffrable.',
+  },
   'late-intense-session': {
     sheet: 'L3',
     summary:

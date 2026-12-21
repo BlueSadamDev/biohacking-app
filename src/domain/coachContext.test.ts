@@ -225,4 +225,11 @@ describe('résumé chiffré du coach', () => {
     expect(line.slice(line.indexOf('Tour de taille'))).not.toMatch(/muscle|graisse/i);
     expect(lineOf('weight', buildCoachContext(coachInputs({ bodyMeasures: null })))).not.toContain('Tour de taille');
   });
+
+  // Lot 6, étape 4 : la durée du jour arrive en fait chiffré écrit par l'app, sans conseil.
+  it('la rubrique de la nuit reçoit la durée du jour et sa variation', () => {
+    const line = lineOf('sleepPrep', buildCoachContext(coachInputs()));
+    expect(line).toMatch(/durée du jour : \d+ h( \d{2})?, \d+ min de moins qu’hier/);
+    expect(lineOf('sleepPrep', buildCoachContext(coachInputs({ daylight: null })))).not.toContain('durée du jour');
+  });
 });

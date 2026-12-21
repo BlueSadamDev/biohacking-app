@@ -865,6 +865,8 @@ export const SETTINGS = {
       { pattern: 'prot[ée]ine|manger|mange|nutrition|calorie|repas|alimentation', sections: ['nutrition', 'weight'] },
       // Lot 6 : dette de sommeil et heure de coucher conseillée (en tête : sujet principal).
       { pattern: '\\bdette|heure.{0,15}(coucher|dormir)|(me|se|te) couch|quand.{0,20}(me )?couch|coucher conseill', sections: ['sleepPrep', 'sleep'] },
+      // Lot 6, étape 4 : durée du jour et heures du soleil (rattachées à la préparation de la nuit).
+      { pattern: 'soleil|lumi[èe]re|dur[ée]e du jour|jours? (court|long)|hiver|[ée]t[ée]\\b', sections: ['sleepPrep', 'sleep'] },
       { pattern: 'sommeil|dormi|dormir|\\bdor[st]\\b|nuit|coucher|sieste|réveil|reveil', sections: ['sleep', 'recovery'] },
       { pattern: 'hrv|variabilit', sections: ['hrv', 'recovery'] },
       { pattern: 'fc au repos|fréquence cardiaque|pouls|bpm', sections: ['restingHr', 'recovery'] },

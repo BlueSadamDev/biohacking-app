@@ -14,6 +14,7 @@ import { extractNumbers } from './coachNumbers';
 import type { EffortTarget } from './effortTarget';
 import type { ProteinMeals } from './proteinMeals';
 import type { FatTrend, WaistTrend } from './bodyMeasures';
+import type { Daylight } from './daylight';
 import type { SleepPrep } from './sleepPrep';
 import { addDays } from './dates';
 import type { LoadStatus, LoadSummary } from './load';
@@ -30,6 +31,7 @@ import { countOf, hoursMinutes } from './texts/common';
 import { clock } from './texts/experiments';
 import { DISCOVERIES, insightRange, insightSentence } from './texts/insights';
 import { bodyCoachFacts } from './texts/bodyMeasures';
+import { daylightChange } from './texts/daylight';
 import { plainText } from './texts/markup';
 import { loadComparison, loadPercent } from './texts/today';
 import type { WeekActivity } from './zones';
@@ -68,6 +70,8 @@ export type CoachInputs = {
   /** Lot 6, étape 2 : repas protéinés d'hier (recalculés, jamais enregistrés). */
   proteinMeals?: ProteinMeals | null;
   /** Lot 6, étape 3 : masse grasse et tour de taille (tendances calculées par l'app, jamais enregistrées). */
+  /** Lot 6, étape 4 : lever, coucher et durée du jour à la ville des Réglages (recalculés, jamais enregistrés). */
+  daylight?: Daylight | null;
   bodyMeasures?: { fat: FatTrend; waist: WaistTrend } | null;
 };
 
@@ -611,6 +615,8 @@ function sleepPrepSection(i: CoachInputs): CoachSection {
   } else {
     parts.push('pas d’heure de coucher conseillée ce soir : il manque des nuits pour connaître ton heure de lever');
   }
+  // Lot 6, étape 4 : durée du jour, fait écrit par l'app (jamais un conseil sur la lumière).
+  if (i.daylight) parts.push(`durée du jour : ${hoursMinutes(Math.round(i.daylight.lengthMinutes))}, ${daylightChange(i.daylight.changeMinutes)}`);
   const built = section('sleepPrep', title, parts.join(', '), {
     hasDebt: p.debt.state === 'ok' ? p.debt.minutes > 0 : null,
     debtMinutes: p.debt.state === 'ok' ? p.debt.minutes : null,

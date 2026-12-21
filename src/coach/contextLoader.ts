@@ -8,7 +8,7 @@ import { loadExperimentData } from '@/db/experimentData';
 import { loadExperiments } from '@/db/experiments';
 import { loadNights } from '@/db/healthData';
 import { loadLoadInputs } from '@/db/loadData';
-import { loadYesterdayNutrition } from '@/db/nutritionData';
+import { loadYesterdayNutrition, loadYesterdayProteinMeals } from '@/db/nutritionData';
 import { loadBodyComposition, loadSportWeek } from '@/db/sportData';
 import { loadStrengthHistory } from '@/db/strength';
 import { loadCorrelations } from '@/db/trendsData';
@@ -44,9 +44,10 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
   const nights = withoutTaggedNights(allNights, periods, today);
   const recap = buildRecap(allNights, today, SETTINGS, periods);
   const sleepNeed = (await getUserSettings().catch(() => null))?.sleepNeedMinutes ?? SETTINGS.sleepPrep.needDefaultMinutes;
-  const [loadInputs, nutrition, week, entries, alerts, correlations, discoveries, experiments] = await Promise.all([
+  const [loadInputs, nutrition, proteinMeals, week, entries, alerts, correlations, discoveries, experiments] = await Promise.all([
     orNull(loadLoadInputs(allNights, today, now)),
     orNull(loadYesterdayNutrition(today, now)),
+    orNull(loadYesterdayProteinMeals(today, now)),
     orNull(loadSportWeek(now)),
     orNull(loadStrengthHistory(now)),
     orNull(loadAlerts()),
@@ -83,6 +84,7 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
     recap,
     load,
     nutrition,
+    proteinMeals,
     week,
     strength,
     body,

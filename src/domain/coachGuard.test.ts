@@ -203,6 +203,17 @@ describe('contrôle du conseil du coach', () => {
     expect(problems).toContain('contradiction');
   });
 
+  // Lot 6, étape 2 (fiche L18) : la répartition des protéines n'est pas présentée comme un gain de muscle.
+  it('retire une phrase qui promet du muscle grâce à la répartition des protéines', () => {
+    const r = checkAnswer(
+      'Mieux répartir tes protéines aide à gagner du muscle. Ton premier repas est le plus pauvre.\nAction : ajoute des protéines à ton premier repas.',
+      ctx,
+      { kind: 'question', text: 'Comment répartir mes protéines ?' },
+    );
+    expect(r.removed.map((x) => x.problem.kind)).toEqual(['overclaim']);
+    expect(r.text).toBe('Ton premier repas est le plus pauvre.\nAction : ajoute des protéines à ton premier repas.');
+  });
+
   it('refuse une réponse à une question ou à un « Pourquoi ? » sans ligne « Action : »', () => {
     const question = { kind: 'question', text: 'À combien est ma dette de sommeil ?' } as const;
     expect(kinds('Tu es sous la cible de sommeil. Cela aide à la récupération et à la progression.', question)).toEqual(['no-action']);

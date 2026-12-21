@@ -977,7 +977,14 @@ export const SETTINGS = {
        * « ce n'est pas prouvé ») et mention de blessure (même niée : la cible d'effort ne promet rien), sauf
        * si le résumé en parle déjà (période « Blessure »).
        */
-      overclaim: ['prouv\\w*', 'démontr\\w*', 'demontr\\w*', 'preuve que'] as readonly string[],
+      overclaim: [
+        'prouv\\w*',
+        'démontr\\w*',
+        'demontr\\w*',
+        'preuve que',
+        // Lot 6, étape 2 (fiche L18) : aucune promesse de muscle grâce à la répartition des protéines.
+        'r[ée]part\\w*[^.!?]{0,60}(muscle|musculaire|gain|gagner|prise de masse)',
+      ] as readonly string[],
       injury: ['bless\\w*'] as readonly string[],
       /**
        * Réponse écrite à la première personne (« je dors », « ma récupération »).

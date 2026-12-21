@@ -6,6 +6,7 @@ import type { CoachExperiments } from '../coachExperiments';
 import type { EffortTarget } from '../effortTarget';
 import { targetProgress } from '../nutrition';
 import { buildRecap } from '../recap';
+import { proteinMeals } from '../proteinMeals';
 import { buildSleepPrep } from '../sleepPrep';
 import { series } from './nights';
 
@@ -68,6 +69,19 @@ export function coachInputs(overrides: Partial<CoachInputs> = {}): CoachInputs {
     ],
     // Lot 6 : dette de sommeil et heure de coucher conseillée (sommeil visé de 7 h 30).
     sleepPrep: buildSleepPrep(COACH_NIGHTS, COACH_TODAY, [], 450),
+    // Lot 6, étape 2 : 4 repas hier (Suivi macro), 2 repas protéinés pour un poids moyen de 78,4 kg (seuil 31 g).
+    proteinMeals: proteinMeals(
+      [[8, 25], [12, 40], [16, 13], [20, 40]].map(([hour, g]) => ({
+        start: new Date(2026, 10, 7, hour, 0).getTime(),
+        energyKcal: 500,
+        proteinG: g,
+        carbsG: 50,
+        fatG: 15,
+        origin: 'exemple.suivi.macro',
+      })),
+      '2026-11-07',
+      78.4,
+    ),
     ...overrides,
   };
 }

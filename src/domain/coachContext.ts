@@ -12,6 +12,7 @@ import type { Journey } from './insights';
 import { experimentsLine, type CoachExperiments } from './coachExperiments';
 import { extractNumbers } from './coachNumbers';
 import type { EffortTarget } from './effortTarget';
+import type { ProteinMeals } from './proteinMeals';
 import type { SleepPrep } from './sleepPrep';
 import { addDays } from './dates';
 import type { LoadStatus, LoadSummary } from './load';
@@ -62,6 +63,8 @@ export type CoachInputs = {
   effortTarget?: EffortTarget | null;
   /** Lot 6 : préparation de la nuit (dette de sommeil, heure de coucher conseillée), recalculée, jamais enregistrée. */
   sleepPrep?: SleepPrep | null;
+  /** Lot 6, étape 2 : repas protéinés d'hier (recalculés, jamais enregistrés). */
+  proteinMeals?: ProteinMeals | null;
 };
 
 export type SectionKey =
@@ -359,7 +362,18 @@ function nutritionSection(i: CoachInputs, s: Settings): CoachSection {
           })`,
     );
   }
+  // Lot 6, étape 2 (fiche L18) : repas protéinés d'hier, un repère sans verdict ni promesse de muscle.
+  const meals = i.proteinMeals;
+  if (meals?.state === 'ok') {
+    const avg = meals.weekAverage === null ? '' : `, ${fr(Math.round(meals.weekAverage * 10) / 10, 1)} par jour en moyenne sur ${meals.weekDays} jours`;
+    parts.push(
+      `repas protéinés hier : ${meals.count} repas sur ${meals.meals.length} apportent assez de protéines (un repas compte à partir de ${meals.thresholdG} g, repère de ${meals.benchmark} par jour)${avg}`,
+    );
+    parts.push('c’est un repère et non un verdict : le total du jour compte plus que la répartition');
+  }
   const result = section('nutrition', title, parts.join(', '), {
+    proteinMealsCount: meals?.state === 'ok' ? meals.count : null,
+    proteinMealsTotal: meals?.state === 'ok' ? meals.meals.length : null,
     proteinG: p.value === null ? null : Math.round(p.value),
     proteinTargetG: p.target === null ? null : Math.round(p.target),
     proteinReached: p.reached,

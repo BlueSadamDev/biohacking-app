@@ -42,6 +42,8 @@ export const EXPORT_TABLES: { table: string; file: string }[] = [
   // Lot 5e : expériences (tirage, statut, résultat) et consigne de chaque jour.
   { table: 'experiment', file: 'experiences' },
   { table: 'experiment_day', file: 'experiences-jours' },
+  // Lot 6 : masse grasse et tour de taille saisis à la main.
+  { table: 'body_measure', file: 'mesures-corps' },
   { table: 'app_setting', file: 'reglages' },
 ];
 
@@ -78,6 +80,8 @@ export const ERASE_TABLES = [
   // Lot 5e : expériences.
   'experiment',
   'experiment_day',
+  // Lot 6 : masse grasse et tour de taille.
+  'body_measure',
 ];
 
 /** Texte nu (sans astérisques de relief) pour chaque colonne de texte d'une ligne. */

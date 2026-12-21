@@ -29,6 +29,7 @@ import { loadBehaviors } from '@/db/behaviors';
 import { loadPrefillData, type PrefillData } from '@/db/experimentData';
 import { loadExperimentDays, loadExperiments, saveExperimentAnswer } from '@/db/experiments';
 import { loadPeriods } from '@/db/periods';
+import { parseBodyFat } from '@/domain/bodyMeasures';
 import { parseWeight } from '@/domain/daily';
 import { addDays, dayKey } from '@/domain/dates';
 import type { Arm, DayAnswer, Experiment } from '@/domain/experiments';
@@ -74,6 +75,7 @@ export default function JournalScreen() {
   const [screenMeasured, setScreenMeasured] = useState(false);
   const [screenTouched, setScreenTouched] = useState(false);
   const [weight, setWeight] = useState('');
+  const [bodyFat, setBodyFat] = useState('');
   const [ratings, setRatings] = useState<Ratings>({ energy: null, soreness: null, mood: null });
   const [note, setNote] = useState('');
   /** Lot 5e : consigne de la veille, et réponse choisie à la main (null : pas touchée). */
@@ -106,6 +108,7 @@ export default function JournalScreen() {
       .then((j) => {
         if (!active) return;
         setWeight(j.weightKg !== null ? formatDecimal(j.weightKg) : '');
+        setBodyFat(j.bodyFatPct !== null ? formatDecimal(j.bodyFatPct) : '');
         setRatings({ energy: j.energy, soreness: j.soreness, mood: j.mood });
         setNote(j.note);
         setChecked(j.checked);
@@ -163,12 +166,17 @@ export default function JournalScreen() {
       setError(JOURNAL.weightInvalid(SETTINGS.entry.weightMinKg, SETTINGS.entry.weightMaxKg));
       return;
     }
+    const fat = parseBodyFat(bodyFat);
+    if (fat === 'invalid') {
+      setError(JOURNAL.fatInvalid(SETTINGS.bodyMeasures.fatMinPct, SETTINGS.bodyMeasures.fatMaxPct));
+      return;
+    }
     setError(null);
     setSaving(true);
     // Écritures du journal ; toutes remplacent la ligne du jour, on peut donc les relancer sans doublon.
     const write = async () => {
       const visible = behaviors.filter((b) => b.visible);
-      await saveJournal({ date, weightKg: kg, ...ratings, note }, visible, checked, screenTouched ? screen : undefined);
+      await saveJournal({ date, weightKg: kg, bodyFatPct: fat, ...ratings, note }, visible, checked, screenTouched ? screen : undefined);
       // Réponse effacée à la main : enregistrée vide (le jour compte alors comme « pas de réponse »).
       if (experimentDay && (answer.value !== null || answer.manual)) {
         await saveExperimentAnswer(experimentDay.experiment.id, experimentDay.day, experimentDay.arm, answer.value, answer.manual ? 'manual' : 'deduced');
@@ -323,17 +331,35 @@ export default function JournalScreen() {
         </View>
 
         <View style={styles.field}>
-          <AppText variant="label">{JOURNAL.weightLabel}</AppText>
-          <TextInput
-            value={weight}
-            onChangeText={edit(setWeight)}
-            keyboardType="decimal-pad"
-            placeholder={JOURNAL.weightPlaceholder}
-            placeholderTextColor={colors.textMuted}
-            style={styles.input}
-            accessibilityLabel={JOURNAL.weightA11y}
-          />
-          <AppText variant="small">{JOURNAL.weightHelp}</AppText>
+          <AppText variant="label">{JOURNAL.weighingTitle}</AppText>
+          <View style={styles.pair}>
+            <View style={styles.pairItem}>
+              <AppText variant="small">{JOURNAL.weightLabel}</AppText>
+              <TextInput
+                value={weight}
+                onChangeText={edit(setWeight)}
+                keyboardType="decimal-pad"
+                placeholder={JOURNAL.weightPlaceholder}
+                placeholderTextColor={colors.textMuted}
+                style={[styles.input, styles.pairInput]}
+                accessibilityLabel={JOURNAL.weightA11y}
+              />
+            </View>
+            <View style={styles.pairItem}>
+              <AppText variant="small">{JOURNAL.fatLabel}</AppText>
+              <TextInput
+                value={bodyFat}
+                onChangeText={edit(setBodyFat)}
+                keyboardType="decimal-pad"
+                placeholder={JOURNAL.fatPlaceholder}
+                placeholderTextColor={colors.textMuted}
+                style={[styles.input, styles.pairInput]}
+                accessibilityLabel={JOURNAL.fatA11y}
+              />
+            </View>
+          </View>
+          <RichText variant="bodySmall" text={JOURNAL.weightHelp} style={{ color: colors.textSoft }} />
+          <AppText variant="small">{JOURNAL.fatHelp}</AppText>
         </View>
 
         {FEELINGS.map((f) => (
@@ -395,5 +421,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     backgroundColor: colors.surface,
   },
+  pair: { flexDirection: 'row', gap: 12 },
+  pairItem: { flex: 1, gap: 6 },
+  pairInput: { minHeight: 48, fontFamily: fonts.display600, fontSize: 18 },
   note: { minHeight: 88, paddingTop: 12, textAlignVertical: 'top' },
 });

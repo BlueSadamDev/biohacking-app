@@ -259,3 +259,24 @@ maybe('migration 19 (lot 5e, étape 2)', () => {
     ]);
   });
 });
+
+maybe('migration 21 (lot 6, étape 3)', () => {
+  it('crée la table des mesures du corps, vide, sans toucher aux pesées', () => {
+    const db = new DatabaseSync!(':memory:');
+    for (const sql of SCHEMA_MIGRATIONS.slice(0, 20)) db.exec(sql);
+    db.prepare('INSERT INTO weight (id, time_ms, kg, source, origin) VALUES (?, ?, ?, ?, ?)').run('manual-2026-12-01', 1, 78.4, 'manual', 'saisie manuelle');
+
+    db.exec(SCHEMA_MIGRATIONS[20]);
+
+    expect(db.prepare('SELECT COUNT(*) AS n FROM body_measure').all()).toEqual([{ n: 0 }]);
+    expect(db.prepare('SELECT kg FROM weight').all()).toEqual([{ kg: 78.4 }]);
+    const insert = db.prepare('INSERT OR REPLACE INTO body_measure (kind, date, value, origin, saved_ms) VALUES (?, ?, ?, ?, ?)');
+    insert.run('body_fat', '2026-12-01', 17.2, 'saisie manuelle', 1);
+    insert.run('body_fat', '2026-12-01', 17.6, 'saisie manuelle', 2);
+    insert.run('waist', '2026-12-01', 86, 'saisie manuelle', 3);
+    expect(db.prepare('SELECT kind, value FROM body_measure ORDER BY kind').all()).toEqual([
+      { kind: 'body_fat', value: 17.6 },
+      { kind: 'waist', value: 86 },
+    ]);
+  });
+});

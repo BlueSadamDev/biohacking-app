@@ -962,8 +962,25 @@ Maquettes : canevas « Aube – Refonte des écrans » (valeurs fictives). Princ
   quand l'heure est limitée ou la dette non calculable, lumière du jour. Sans heure : la raison et l'action.
 - **Écran « Ton effort »** : cartes « Cible d’effort du jour » et « Charge récente ».
 
-### Étapes suivantes (validées, à faire)
-- Tendances et Sport : résumé d'abord, une ligne par mesure.
+### Étape 3 : Tendances et Sport
+- **Tendances**, dans l'ordre :
+  1. « Tes mesures » : 4 tuiles sur 2 colonnes (HRV, FC au repos, Sommeil, Poids) : libellé, moyenne sur
+     7 jours, mot de tendance (« En hausse », « Stable », « En baisse », 13 `textSoft`, sans jugement ni
+     couleur) et courbe de 30 jours sans axe (40 px, trait `bar` 2,5, dernier point `text`, interrompue les
+     jours sans mesure). Un toucher ouvre le détail. Dessous : « Moyenne sur 7 jours, courbe sur 30 » ;
+  2. « Ce que l'app a remarqué » : un seul résultat (son constat le plus sûr), « Pourquoi ? », puis le
+     rappel « Un lien observé n'est pas une preuve de cause. ». Analyse nette, sinon probable, sinon lien
+     observé le plus fort ; jamais un résultat contraire à la recherche ;
+  3. trois lignes : « Toutes les découvertes » (nombre de résultats), « Mes expériences » (« Jour 6 sur 20 »),
+     « Analyses en préparation » (nombre ; ligne absente s'il n'y en a pas).
+- **Mot de tendance** : moyenne 7 jours comparée à la moyenne 30 jours ; « Stable » jusqu'à 20 min d'écart
+  (sommeil), 1 bpm (FC au repos), 3 % (HRV) ; le poids garde sa règle sur 28 jours. Pas de mot avec moins de
+  3 nuits sur 7 ou de 14 nuits sur 30, ni si une période touche les 7 derniers jours.
+- **Découvertes** : « Ce que tes données montrent » (toutes les cartes), « Liens observés », puis « Parcours des
+  liens » (Suivis, Disparus) et le sens des états.
+- **Analyses en préparation** : une ligne par analyse, avec ce qu'il lui manque.
+
+### Étape suivante (validée, à faire)
 - Coach et Réglages : Réglages quitte la barre de navigation (4 onglets) et s'ouvre depuis l'accueil.
 
 ## États à toujours prévoir

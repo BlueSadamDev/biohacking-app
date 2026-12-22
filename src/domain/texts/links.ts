@@ -48,3 +48,11 @@ export function linkHeader(strength: keyof typeof LINK_STRENGTH, favorable: bool
   if (strength === 'weak') return LINK_STRENGTH.weak;
   return `${LINK_STRENGTH[strength]}, ${favorable ? LINK_SENSE.favorable : LINK_SENSE.unfavorable}`;
 }
+
+/** Section « Liens observés » de l'écran Découvertes. */
+export const LINKS = {
+  section: 'Liens observés',
+  window: (days: number) => `${days} derniers jours`,
+  none: 'Pas encore assez de données pour repérer des liens fiables.',
+  rule: (minDays: number) => `Seuls les liens assez réguliers sur au moins ${minDays} jours sont affichés.`,
+} as const;

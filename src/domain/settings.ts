@@ -253,6 +253,17 @@ export const SETTINGS = {
     eveningFromHour: 18,
     /** Contrôle des données : éléments les plus récents montrés par liste, les autres repliés. */
     diagnosticListShown: 4,
+    /**
+     * Onglet Tendances (refonte, étape 3) : mot « En hausse / Stable / En baisse » d'une mesure de la nuit, moyenne
+     * 7 jours comparée à la moyenne 30 jours. Fenêtres et marges du sommeil et de la FC au repos : celles du coach
+     * (`coach.context`), pour que les deux disent la même chose.
+     */
+    trends: {
+      /** Nuits minimum sur 30 jours (avec moins, les deux moyennes seraient presque les mêmes). */
+      minLongNights: 14,
+      /** HRV « stable » si l'écart est au plus de N % de la moyenne 30 jours. */
+      hrvStablePct: 3,
+    },
   },
 
   /** Saisie du matin : poids accepté (kg). */

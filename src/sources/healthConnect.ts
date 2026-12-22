@@ -26,7 +26,8 @@ import {
   deleteRowsById,
   getChangesToken,
   getLastSync,
-  heartRateRecordIds,
+  getRestoreFloor,
+  heartRateRecords,
   loadBackfillAttempts,
   loadLocalRows,
   loadRawExercises,
@@ -502,7 +503,14 @@ async function syncByPeriod(type: Exclude<SyncType, 'HeartRate'>, since: number,
   await upsertRows(spec.table, spec.columns, rows, 'background');
   const returned = new Set(rows.map((row) => String(row[0])));
   const local = await loadLocalRows(spec.table, 'id', spec.startColumn, spec.endColumn, since, until, spec.where);
-  await deleteRowsById(spec.table, 'id', rowsToDelete(local, returned, since, until));
+  const column = (row: Row, name: string) => row[spec.columns.indexOf(name)];
+  const spans = rows.map((row) => ({
+    start: Number(column(row, spec.startColumn)),
+    end: Number(column(row, spec.endColumn)),
+    origin: String(column(row, 'origin')),
+  }));
+  const protection = { floor: await getRestoreFloor(), returned: spans };
+  await deleteRowsById(spec.table, 'id', rowsToDelete(local, returned, since, until, protection));
   return records.length;
 }
 
@@ -570,6 +578,7 @@ async function syncHeartRate(since: number, until: number, scope: HeartRateScope
       : [...(scope === 'rest' ? sleeps.filter((x) => !lastNight(x)) : sleeps), ...(await loadRawExercises(since))];
   const exact = mergeRanges(plages, 0);
   let read = 0;
+  const floor = await getRestoreFloor();
   for (const range of mergeRanges(plages, SETTINGS.sync.heartRateMergeGapMinutes * 60_000)) {
     const records = await readAll('HeartRate', range.start, range.end);
     read += records.length;
@@ -583,7 +592,10 @@ async function syncHeartRate(since: number, until: number, scope: HeartRateScope
     });
     await upsertRows('hc_heart_rate', ['record_id', 'time_ms', 'bpm', 'origin'], rows, 'background');
     const returned = new Set(records.map((r) => idOf(r, `hr-${r.startTime}`)));
-    const gone = (await heartRateRecordIds(range.start, range.end)).filter((id) => !returned.has(id));
+    const spans = records.map((r) => ({ start: ms(r.startTime), end: ms(r.endTime), origin: originOf(r) }));
+    // Les mesures locales viennent déjà de la plage : pas de tri par période ici.
+    const local = await heartRateRecords(range.start, range.end);
+    const gone = rowsToDelete(local, returned, range.start, range.end, { floor, returned: spans });
     await deleteHeartRateRecords(gone, range.start, range.end);
   }
   // Rattrapage des séances sans mesure : seulement avec l'app ouverte (jamais en tâche de fond).

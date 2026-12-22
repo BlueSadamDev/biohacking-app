@@ -7,7 +7,11 @@ const mockDb = {
   tokens: new Map<string, string | null>(),
   upserts: [] as { table: string; ids: string[] }[],
   deletes: [] as { table: string; ids: string[] }[],
-  local: [] as { id: string; start: number; end: number }[],
+  local: [] as { id: string; start: number; end: number; origin?: string }[],
+  floor: null as number | null,
+  hr: [] as { id: string; start: number; end: number; origin: string }[],
+  sleeps: [] as { start: number; end: number }[],
+  hrDeleted: [] as string[],
   saved: new Map<string, string | null>(),
   oldest: null as number | null,
 };
@@ -35,10 +39,11 @@ jest.mock('@/db/healthData', () => ({
     void (rows.length && mockDb.upserts.push({ table, ids: rows.map((r) => String(r[0])) })),
   deleteRowsById: async (table: string, _col: string, ids: string[]) => void (ids.length && mockDb.deletes.push({ table, ids })),
   loadLocalRows: async () => mockDb.local,
-  loadSleeps: async () => [],
-  loadExercises: async () => [],
-  heartRateRecordIds: async () => [],
-  deleteHeartRateRecords: async () => undefined,
+  loadSleeps: async () => mockDb.sleeps,
+  getRestoreFloor: async () => mockDb.floor,
+  loadRawExercises: async () => [],
+  heartRateRecords: async () => mockDb.hr,
+  deleteHeartRateRecords: async (ids: string[]) => void mockDb.hrDeleted.push(...ids),
   countExerciseHeartRate: async () => new Map(),
   loadBackfillAttempts: async () => new Map(),
   recordBackfillAttempt: async () => undefined,
@@ -77,6 +82,10 @@ beforeEach(() => {
   mockDb.upserts = [];
   mockDb.deletes = [];
   mockDb.local = [];
+  mockDb.floor = null;
+  mockDb.hr = [];
+  mockDb.sleeps = [];
+  mockDb.hrDeleted = [];
   mockHc.changes = [];
   mockHc.records = [];
   mockHc.calls = [];
@@ -170,4 +179,63 @@ it('une nuit absente du suivi des modifications est quand même récupérée par
   await sync();
   expect(mockDb.upserts).toEqual([{ table: 'hc_hrv', ids: ['nuit-oubliée'] }]);
   expect(mockDb.saved.get('HeartRateVariabilityRmssd')).toBe('j2');
+});
+
+describe('après une restauration (téléphone neuf)', () => {
+  const DAY = 24 * 3600_000;
+  const FLOOR = NOW - 2 * DAY;
+  const types = ['SleepSession', 'ExerciseSession', 'HeartRateVariabilityRmssd', 'RestingHeartRate', 'Steps', 'Weight', 'Nutrition'] as const;
+  const at = (days: number) => NOW - days * DAY;
+
+  /** Permissions relues : l'horloge avance, le cache de 30 s est passé. */
+  let clock = Date.now() + 48 * 3600_000;
+  beforeEach(() => {
+    clock += 3600_000;
+    jest.spyOn(Date, 'now').mockReturnValue(clock);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each(types)('%s : garde ce que Health Connect n’a pas, supprime toujours ce qui est postérieur', async (type) => {
+    mockGranted.types = [type];
+    mockDb.floor = FLOOR;
+    mockDb.local = [
+      { id: 'restaurée', start: at(10), end: at(10) + 1000, origin: 'zepp' },
+      { id: 'récente disparue', start: at(1), end: at(1) + 1000, origin: 'zepp' },
+    ];
+    const [report] = await syncHealthConnect(NOW, { types: [type] });
+    expect(report.state).toBe('ok');
+    expect(mockDb.deletes.flatMap((d) => d.ids)).toEqual(['récente disparue']);
+  });
+
+  it('remplace une ligne restaurée que la même application a réécrite (pas de doublon)', async () => {
+    mockDb.floor = FLOOR;
+    mockHc.records = [hrv('nouvel identifiant', at(10))];
+    mockDb.local = [
+      { id: 'ancien identifiant', start: at(10), end: at(10), origin: 'zepp' },
+      { id: 'autre application', start: at(10), end: at(10), origin: 'autre' },
+    ];
+    await sync();
+    expect(mockDb.deletes).toEqual([{ table: 'hc_hrv', ids: ['ancien identifiant'] }]);
+  });
+
+  it('fréquence cardiaque : garde les mesures restaurées, sauf celles réécrites', async () => {
+    mockGranted.types = ['HeartRate'];
+    mockDb.floor = FLOOR;
+    mockDb.sleeps = [{ start: at(10), end: at(10) + 8 * 3600_000 }];
+    mockDb.hr = [{ id: 'restaurée', start: at(10), end: at(10) + 3600_000, origin: 'zepp' }];
+    await syncHealthConnect(NOW, { types: ['HeartRate'], interactive: false });
+    expect(mockDb.hrDeleted).toEqual([]);
+    const sample = { time: new Date(at(10)).toISOString(), beatsPerMinute: 50 };
+    mockHc.records = [
+      {
+        startTime: new Date(at(10)).toISOString(),
+        endTime: new Date(at(10) + 3600_000).toISOString(),
+        samples: [sample],
+        metadata: { id: 'nouvelle', dataOrigin: 'zepp' },
+      },
+    ];
+    const [report] = await syncHealthConnect(NOW, { types: ['HeartRate'], interactive: false });
+    expect(report.state).toBe('ok');
+    expect(mockDb.hrDeleted).toEqual(['restaurée']);
+  });
 });

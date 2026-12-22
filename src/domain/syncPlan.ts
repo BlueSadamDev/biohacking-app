@@ -34,22 +34,49 @@ export function insideRanges(time: number, sorted: readonly TimeRange[]): boolea
   return false;
 }
 
-/** Ligne locale venue de Health Connect : identifiant et période couverte (début = fin pour une mesure). */
-export type LocalRow = { id: string; start: number; end: number };
+/** Période couverte par un enregistrement et app d'origine (début = fin pour une mesure). */
+export type Span = { start: number; end: number; origin: string };
+
+/** Ligne locale venue de Health Connect : identifiant, période couverte et app d'origine. */
+export type LocalRow = Span & { id: string };
+
+/** Clé du réglage qui garde la date de la dernière restauration (table `app_setting`). */
+export const RESTORE_FLOOR_KEY = 'restore_floor_ms';
+
+/**
+ * Protection des données restaurées : `floor` = date de la restauration (null : jamais restauré),
+ * `returned` = enregistrements que Health Connect vient de renvoyer.
+ */
+export type Protection = { floor: number | null; returned: readonly Span[] };
+
+/** Même application sur le même moment : périodes qui se recoupent, ou même instant de début. */
+function replaces(fresh: Span, old: Span): boolean {
+  if (fresh.origin !== old.origin) return false;
+  return fresh.start === old.start || (fresh.start < old.end && old.start < fresh.end);
+}
 
 /**
  * Réconciliation d'une période relue : identifiants des lignes locales entièrement comprises dans
  * [since, until] que Health Connect ne renvoie plus (supprimées ou réécrites sous un autre identifiant
  * dans l'app d'origine). Une ligne qui déborde de la période n'est jamais supprimée : elle n'a peut-être
  * pas été relue en entier. Les saisies manuelles ne doivent pas figurer dans `local`.
+ *
+ * Après une restauration, Health Connect (téléphone neuf) n'a pas l'ancien historique : une ligne qui
+ * commence avant la restauration n'est supprimée que si un enregistrement renvoyé la remplace (même
+ * application, même moment), pour éviter un doublon.
  */
 export function rowsToDelete(
   local: readonly LocalRow[],
   returnedIds: ReadonlySet<string>,
   since: number,
   until: number,
+  protection: Protection = { floor: null, returned: [] },
 ): string[] {
-  return local.filter((r) => r.start >= since && r.end <= until && !returnedIds.has(r.id)).map((r) => r.id);
+  const { floor, returned } = protection;
+  return local
+    .filter((r) => r.start >= since && r.end <= until && !returnedIds.has(r.id))
+    .filter((r) => floor === null || r.start >= floor || returned.some((x) => replaces(x, r)))
+    .map((r) => r.id);
 }
 
 /**

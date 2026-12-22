@@ -4,6 +4,7 @@
 
 import { Directory } from 'expo-file-system';
 
+import { RESTORE_FLOOR_KEY } from '@/domain/syncPlan';
 import { toCsv, type Row } from '@/domain/csv';
 import { dayKey } from '@/domain/dates';
 import { plainText } from '@/domain/texts/markup';
@@ -126,6 +127,8 @@ export async function exportAllToCsv(now: Date = new Date()): Promise<number | n
 export async function eraseAllData(): Promise<void> {
   await writeTransaction(async (tx) => {
     for (const table of ERASE_TABLES) await tx.execAsync(`DELETE FROM ${table}`);
+    // Les réglages sont gardés, sauf la date de restauration : il n'y a plus de données à protéger.
+    await tx.runAsync('DELETE FROM app_setting WHERE key = ?', RESTORE_FLOOR_KEY);
   });
   invalidateNights();
 }

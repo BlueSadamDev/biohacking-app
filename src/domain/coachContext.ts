@@ -9,7 +9,7 @@ import { LEVEL_LABEL } from './alerts';
 import type { BodyComposition, WeightTrend } from './bodyComposition';
 import type { Link } from './correlations';
 import type { Journey } from './insights';
-import { experimentsLine, type CoachExperiments } from './coachExperiments';
+import { experimentFacts, experimentsLine, type CoachExperiments } from './coachExperiments';
 import { extractNumbers } from './coachNumbers';
 import type { EffortTarget } from './effortTarget';
 import type { ProteinMeals } from './proteinMeals';
@@ -48,11 +48,13 @@ export type CoachInputs = {
   nights: NightValue[];
   recap: MorningRecap;
   load: LoadSummary | null;
+  /** FC max des Réglages (ou d'après l'âge) : fourchette de la zone 2 en battements. */
+  hrMax?: number | null;
   /** Nutrition d'hier (avec le compte des jours sous la cible sur 7 jours). */
   nutrition: NutritionDayView | null;
   week: (Pick<WeekActivity, 'weekStart' | 'sessions' | 'zone2Minutes' | 'zone2Target' | 'zone2Reached'> & { sessionsTarget: number }) | null;
   strength: ExerciseProgress[];
-  body: Pick<BodyComposition, 'average7d' | 'trendKgPerWeek' | 'trend' | 'targetKg' | 'gapToTarget' | 'sentence'> | null;
+  body: (Pick<BodyComposition, 'average7d' | 'trendKgPerWeek' | 'trend' | 'targetKg' | 'gapToTarget' | 'sentence'> & Partial<Pick<BodyComposition, 'weighings'>>) | null;
   alerts: (Pick<Alert, 'date' | 'level' | 'title' | 'finding' | 'cause' | 'action'> & Partial<Pick<SelectedAlert, 'persistent'>>)[];
   links: Pick<Link, 'strength' | 'favorable' | 'days' | 'sentence' | 'action'>[];
   /** Périodes (lot 5a) : période en cours et jours exclus des 7 derniers jours. */
@@ -60,7 +62,7 @@ export type CoachInputs = {
   /** Journal du matin (lot 5a) : comportements des 7 derniers jours, déjà comptés par l'app. */
   behaviors?: BehaviorFact[];
   /** Découvertes (lot 5c) : liens probables ou confirmés des analyses, avec leur dernière estimation. */
-  discoveries?: Pick<Journey, 'estimateKey' | 'status' | 'last'>[];
+  discoveries?: (Pick<Journey, 'estimateKey' | 'status' | 'last'> & Partial<Pick<Journey, 'unexpected'>>)[];
   /** Lot 5e : expérience en cours (comptages seulement, jamais l'effet) et résultats terminés. */
   experiments?: CoachExperiments | null;
   /** Lot 5e : cible d'effort du jour (recalculée, jamais enregistrée). */
@@ -229,6 +231,8 @@ function sleepSection(i: CoachInputs, s: Settings): CoachSection {
   const trend = longMean !== null ? trendWord(shortMean - longMean, c.sleepTrendMinutes) : null;
   if (trend) parts.push(`${trend} par rapport à d’habitude`);
   return section('sleep', 'Sommeil', parts.join(', '), {
+    minutes7d: Math.round(shortMean),
+    targetMinutes: s.recovery.sleepTargetMinutes,
     hours7d: Number(hours(shortMean).replace(',', '.')),
     hours30d: longMean === null ? null : Number(hours(longMean).replace(',', '.')),
     shortNights7d: shortNights,
@@ -308,10 +312,16 @@ function loadSection(i: CoachInputs, s: Settings): CoachSection {
   }
 }
 
-function zone2Section(i: CoachInputs): CoachSection {
+function zone2Section(i: CoachInputs, s: Settings): CoachSection {
   const w = i.week;
   const title = 'Activité de la semaine';
-  if (!w) return section('zone2', title, null);
+  // Fourchette de la zone 2 en battements, d'après la FC max (réponse « Quelles activités comptent en zone 2 ? »).
+  const [low, high] = s.heartZones.lowerBounds;
+  const range = {
+    zone2LowBpm: i.hrMax ? Math.round(i.hrMax * low) : null,
+    zone2HighBpm: i.hrMax ? Math.round(i.hrMax * high) : null,
+  };
+  if (!w) return section('zone2', title, null, range);
   const parts = [`${w.sessions} séance${w.sessions > 1 ? 's' : ''} depuis lundi pour ${w.sessionsTarget} visées par semaine`];
   if (w.zone2Minutes === null) parts.push(`zone 2 ${NA} (FC max inconnue)`);
   else
@@ -324,6 +334,7 @@ function zone2Section(i: CoachInputs): CoachSection {
     zone2Minutes: w.zone2Minutes === null ? null : Math.round(w.zone2Minutes),
     zone2Target: w.zone2Target,
     zone2Reached: w.zone2Reached,
+    ...range,
   });
 }
 
@@ -382,6 +393,7 @@ function nutritionSection(i: CoachInputs, s: Settings): CoachSection {
   const result = section('nutrition', title, parts.join(', '), {
     proteinMealsCount: meals?.state === 'ok' ? meals.count : null,
     proteinMealsTotal: meals?.state === 'ok' ? meals.meals.length : null,
+    proteinMealThresholdG: meals?.state === 'ok' ? meals.thresholdG : null,
     proteinG: p.value === null ? null : Math.round(p.value),
     proteinTargetG: p.target === null ? null : Math.round(p.target),
     proteinReached: p.reached,
@@ -413,10 +425,16 @@ function weightSection(i: CoachInputs): CoachSection {
   const b = i.body;
   // Lot 6, étape 3 : masse grasse (estimation) et tour de taille, faits écrits par l'app, jamais interprétés.
   const measures = i.bodyMeasures ? bodyCoachFacts(i.bodyMeasures.fat, i.bodyMeasures.waist).map((f) => f.replace(/\.$/, '')) : [];
+  const fat = i.bodyMeasures?.fat;
+  const extra = {
+    weighings: b?.weighings ?? null,
+    fatChange: fat?.state === 'ok' ? fat.change : null,
+    fatDirection: fat?.state === 'ok' ? fat.direction : null,
+  };
   if (!b || b.average7d === null) {
     return measures.length > 0
-      ? section('weight', 'Poids', measures.join(', '), { kg7d: null, trendKgPerWeek: null, targetKg: null })
-      : section('weight', 'Poids', null);
+      ? section('weight', 'Poids', measures.join(', '), { kg7d: null, trendKgPerWeek: null, targetKg: null, ...extra })
+      : section('weight', 'Poids', null, extra);
   }
   const parts = [`${fr(b.average7d, 1)} kg en moyenne sur 7 jours`];
   if (b.trendKgPerWeek !== null && b.trend) parts.push(`${WEIGHT_TREND[b.trend]} (${fr(b.trendKgPerWeek, 2)} kg par semaine)`);
@@ -427,6 +445,9 @@ function weightSection(i: CoachInputs): CoachSection {
     kg7d: Number(b.average7d.toFixed(1)),
     trendKgPerWeek: b.trendKgPerWeek === null ? null : Number(b.trendKgPerWeek.toFixed(2)),
     targetKg: b.targetKg,
+    trend: b.trend,
+    reading: b.sentence || null,
+    ...extra,
   });
 }
 
@@ -473,7 +494,10 @@ function discoveriesSection(i: CoachInputs): CoachSection {
       return `${DISCOVERIES.name(d.estimateKey).toLowerCase()} (${status}) : ${plainText(insightSentence(e)).replace(/\.$/, '')}, ${insightRange(e).replace(/\.$/, '').toLowerCase()}`;
     })
     .join(' | ');
-  return section('discoveries', title, line, { count: list.length });
+  const values: CoachSection['values'] = { count: list.length };
+  // Un lien de sens contraire à la recherche n'est jamais repris comme explication (réponses écrites).
+  for (const d of list) if (!d.unexpected) values[d.estimateKey] = d.last!.estimate;
+  return section('discoveries', title, line, values);
 }
 
 /**
@@ -520,6 +544,7 @@ function behaviorsSection(i: CoachInputs, s: Settings): CoachSection {
 /** Expériences (lot 5e) : en cours (comptages, jamais l'effet) et résultats terminés avec une conclusion. */
 function experimentsSection(i: CoachInputs, s: Settings): CoachSection {
   const x = i.experiments;
+  const last = x?.finished[0];
   return section('experiments', 'Expériences sur toi (tirées au sort)', experimentsLine(x, s), {
     running: !!x?.running,
     day: x?.running?.day ?? null,
@@ -527,6 +552,7 @@ function experimentsSection(i: CoachInputs, s: Settings): CoachSection {
     withDays: x?.running?.withDays ?? null,
     withoutDays: x?.running?.withoutDays ?? null,
     finished: x?.finished.length ?? 0,
+    lastResult: last ? experimentFacts(last.kind, last.hour, last.result, s).join(' ') : null,
   });
 }
 
@@ -579,6 +605,8 @@ function effortTargetSection(i: CoachInputs, s: Settings): CoachSection {
     high: t.high,
     done: t.done,
     band: t.band,
+    score: t.score,
+    base: Math.round(t.detail.base),
     capped: t.capped,
     progress: t.progress,
   });
@@ -625,6 +653,9 @@ function sleepPrepSection(i: CoachInputs): CoachSection {
     // Réponse de l'app aux questions sur la dette (sans le modèle).
     bedMinutes: a.state === 'ok' ? a.bedMinutes : null,
     bedtimeLimited: a.state === 'ok' ? a.limited : null,
+    wakeMinutes: a.state === 'ok' ? a.wakeMinutes : null,
+    needMinutes: a.state === 'ok' ? a.needMinutes : null,
+    catchUpMinutes: a.state === 'ok' ? a.catchUpMinutes : null,
   });
   // Ni dette calculable ni heure conseillée : l'app répond elle-même (rien d'utile à reformuler).
   return p.debt.state !== 'ok' && a.state !== 'ok'
@@ -649,7 +680,7 @@ export function buildCoachContext(i: CoachInputs, settings: Settings = SETTINGS)
     hrvSection(i, settings),
     restingHrSection(i, settings),
     loadSection(i, settings),
-    zone2Section(i),
+    zone2Section(i, settings),
     nutritionSection(i, settings),
     strengthSection(i, settings),
     weightSection(i),

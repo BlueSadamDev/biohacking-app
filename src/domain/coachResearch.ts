@@ -4,6 +4,7 @@
 // s'appuie sur ce résumé et n'invente pas d'autre mécanisme (docs/PREUVES.md, section 1).
 
 import type { AnalysisId } from './analyses';
+import type { SectionKey } from './coachContext';
 
 type Research = {
   /** Fiche du référentiel. */
@@ -65,3 +66,32 @@ export function researchFor(id: AnalysisId, unexpected: boolean): string {
   const r = COACH_RESEARCH[id];
   return unexpected && r.unexpected ? `${r.summary} ${r.unexpected}` : r.summary;
 }
+
+/**
+ * Fiche « À savoir » par sujet, donnée au modèle pour une question tapée (22 décembre 2026) : sans elle, il
+ * inventait (« en zone 2, la préparation mentale »). Tirée de docs/PREUVES.md, sans aucun chiffre.
+ */
+export const COACH_TOPICS: Partial<Record<SectionKey, string>> = {
+  sleep:
+    'Ce qui compte pour le sommeil est la durée, puis la régularité des horaires. L’alcool et la caféine tardive peuvent raccourcir la nuit. S’entraîner le soir ne gêne pas, sauf une séance intense finie juste avant le coucher.',
+  sleepPrep:
+    'La dette de sommeil se rattrape lentement, sur plusieurs soirs, en avançant un peu le coucher, pas avec une grasse matinée. Des horaires réguliers comptent autant que la durée.',
+  recovery:
+    'Le score de récupération vient surtout de la HRV, puis de la FC au repos et du sommeil. La fatigue d’une grosse séance met quelques jours à s’effacer : on récupère en dormant assez et en alternant séances dures et journées légères.',
+  hrv: 'La HRV se lit en moyenne sur une semaine, comparée à la norme personnelle ; une nuit isolée ne veut pas dire grand-chose. Les grosses séances la font baisser pendant quelques jours, l’alcool la nuit même. Dans la norme, il n’y a rien à corriger. Plus d’intensité ne la fait pas remonter, un allègement oui.',
+  restingHr:
+    'Une FC au repos plus haute que d’habitude peut venir d’une grosse séance, de l’alcool ou d’un repas tardif. L’endurance la fait baisser en quelques mois.',
+  load: 'La charge compare l’entraînement des derniers jours au rythme habituel. Une hausse brutale fatigue plus vite que le corps ne s’habitue. Une semaine plus légère n’efface pas la forme, qui s’en va beaucoup plus lentement que la fatigue.',
+  zone2:
+    'La zone 2 est de l’endurance douce : on respire plus fort mais on peut encore parler. Exemples : vélo tranquille, course lente, natation, marche rapide. Elle développe l’endurance sans trop fatiguer.',
+  nutrition:
+    'Le total de protéines de la journée compte plus que leur répartition entre les repas. Au-delà de la cible, en manger davantage n’apporte pas de gain.',
+  strength:
+    'Quand un exercice stagne, on change une seule chose à la fois : les séries, les répétitions ou la variante. Les protéines et le sommeil soutiennent la progression.',
+  weight:
+    'Le poids varie d’un jour à l’autre avec l’eau : seule la tendance sur plusieurs semaines compte. La masse grasse d’une balance est une estimation.',
+  effortTarget:
+    'La cible d’effort part de la charge habituelle, ajustée selon la récupération du matin. C’est un repère de prudence, pas un objectif à atteindre.',
+  experiments:
+    'Dans une expérience, les jours sont tirés au sort pour limiter le hasard. Le résultat ne s’affiche qu’à la fin et vaut seulement pour la personne, sur cette période.',
+};

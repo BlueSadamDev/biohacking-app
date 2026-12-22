@@ -1,11 +1,11 @@
-# Coach : réponses écrites par l’app (brouillon à relire)
+# Coach : réponses écrites par l’app
 
-Rien n’est encore dans l’app. **Tous les chiffres sont inventés** : l’app mettra les tiens.
+Textes relus et acceptés le 22 décembre 2026, présents dans l’app (`src/domain/texts/coachAnswers.ts` fait foi). **Tous les chiffres sont inventés** : l’app mettra les tiens.
 
 - Chaque question a plusieurs versions ; l’app choisit selon tes chiffres du moment.
 - La dernière phrase (→) est l’action, affichée en gras.
 - Si un chiffre manque, l’app garde sa phrase actuelle : « Je ne peux pas encore te répondre : … ».
-- ❓ = un point où j’ai besoin de ton avis (liste complète à la fin).
+- Période « Malade » ou « Blessure » : les actions qui demandent de s’entraîner davantage sont remplacées par « attends la fin de ta période avant d’en faire plus ».
 
 ## 1. Sommeil
 
@@ -16,7 +16,7 @@ Rien n’est encore dans l’app. **Tous les chiffres sont inventés** : l’app
 ### 2. Comment améliorer mon sommeil ?
 - **Sous la durée visée** : Commence par la durée : tu dors 6 h 40 par nuit en moyenne sur 7 jours, pour 7 h 30 visées. Avancer un peu ton coucher plusieurs soirs de suite marche mieux qu’une grasse matinée le week-end. → Couche-toi vers 22 h 45 ce soir.
 - **Durée atteinte** : Ta durée est bonne : 7 h 45 par nuit en moyenne sur 7 jours. Ce qui compte maintenant, c’est la régularité. → Couche-toi à peu près à la même heure chaque soir, week-end compris.
-- **En plus, si ton journal note de l’alcool ou de la caféine tardive au moins 2 jours sur 7** ❓ : Tu as noté de la caféine tardive 3 jours sur 7 : elle raccourcit souvent la nuit.
+- **En plus, si ton journal note de l’alcool ou de la caféine tardive au moins 2 jours sur 7** : Tu as noté de la caféine tardive 3 jours sur 7 : elle raccourcit souvent la nuit.
 
 ### 3. Comment mieux dormir les jours d’entraînement ?
 - **Toujours** : S’entraîner le soir ne gêne pas le sommeil en général. L’exception, c’est une séance intense finie juste avant de te coucher : elle peut retarder l’endormissement. → Termine tes séances intenses au moins une heure avant ton coucher, donc avant 21 h 45 ce soir.
@@ -31,7 +31,8 @@ Rien n’est encore dans l’app. **Tous les chiffres sont inventés** : l’app
 - **Heure limitée** : même début, puis : Le calcul donnait plus tôt, mais je ne t’avance jamais de plus d’une heure par rapport à ton coucher habituel, pour que tes horaires restent réguliers. → Couche-toi vers 22 h 45 ce soir.
 
 ### 6. Comment rattraper ma dette de sommeil ?
-Déjà écrite (envoyée sur la branche, pas encore dans ton APK).
+- **Avec une dette** : Il te manque 3 h 20 de sommeil sur les 7 dernières nuits. Cela se rattrape sur plusieurs soirs, sans trop avancer ton coucher d’un coup. → Couche-toi vers 22 h 45 ce soir.
+- **Sans dette** : Tu n’as pas de dette de sommeil sur les 7 dernières nuits. → Couche-toi vers 23 h ce soir.
 
 ### 7. Mon téléphone le soir retarde-t-il mon coucher ?
 - **Lien trouvé dans tes données** : D’après tes données, oui, cela semble être le cas : les soirs avec plus d’écran, tu te couches plus tard. Ce lien n’est pas une preuve de cause. → Pose ton téléphone 30 minutes avant ton heure de coucher.
@@ -61,7 +62,7 @@ Déjà écrite (envoyée sur la branche, pas encore dans ton APK).
 - **Rien à signaler** : Rien ne le montre : ta charge suit ton rythme habituel et ta récupération tient. → Garde le même volume d’entraînement.
 
 ### 12. Ma récupération suit-elle ma charge d’entraînement ?
-❓ C’est la même question que la 11. Je propose de retirer ce bouton et de proposer la 11 à sa place.
+Retirée : même question que la 11, proposée à sa place.
 
 ### 13. Pourquoi ma HRV est-elle basse ?
 - **Sous ta norme** : Elle est de 41 ms en moyenne sur 7 jours, sous ta norme de 45 à 58 ms. C’est souvent un signe de fatigue accumulée. Dans tes chiffres, ta charge d’entraînement augmente aussi. → Garde une journée légère après ta prochaine grosse séance.
@@ -77,8 +78,7 @@ Déjà écrite (envoyée sur la branche, pas encore dans ton APK).
 - **Sous ta norme, charge en hausse** : Laisse la fatigue s’effacer : ta HRV est sous ta norme et tu t’entraînes 35 % de plus que d’habitude. → Remplace ta prochaine séance intense par une séance légère.
 - **Sous ta norme, charge normale** : Laisse-lui quelques jours : elle est de 41 ms, sous ta norme de 45 à 58 ms, et ta charge n’a pas augmenté. → Allège ta prochaine séance et évite l’alcool ce soir.
 
-### 16. Que veut dire ma FC au repos cette semaine ?
-❓ L’app compare la dernière nuit à ta moyenne sur 30 jours, pas la semaine entière. Je propose de renommer le bouton « Que veut dire ma FC au repos ? ».
+### 16. Que veut dire ma FC au repos ?
 - **Comme d’habitude** : Rien de particulier : 52 bpm cette nuit, comme ta moyenne sur 30 jours. → Garde ton rythme actuel.
 - **Au-dessus** : Elle est plus haute que d’habitude : 58 bpm cette nuit, 6 de plus que ta moyenne sur 30 jours. Ton corps récupère peut-être moins bien : une grosse séance, de l’alcool ou un repas tardif peuvent la faire monter. → Évite l’intensité aujourd’hui.
 - **En dessous** : Elle est plus basse que d’habitude : 47 bpm cette nuit, 5 de moins que ta moyenne sur 30 jours. C’est plutôt bon signe. → Garde ton rythme actuel.
@@ -127,14 +127,15 @@ Déjà écrite (envoyée sur la branche, pas encore dans ton APK).
 ## 5. Force et protéines
 
 ### 26. Comment progresser en force ?
-- **Un exercice stagne** : Ton squat progresse, mais ton développé couché stagne : pas de record depuis 4 semaines. → Change une chose à ton programme de développé couché : les séries, les répétitions ou la variante.
+- **Un exercice stagne** : Ton squat progresse, mais ton développé couché stagne : pas de record depuis 6 semaines. → Change une chose à ton programme de développé couché : les séries, les répétitions ou la variante.
 - **Rien ne stagne, protéines trop basses** : Tes exercices ne stagnent pas. Le point à améliorer est dans l’assiette : tes protéines étaient sous ta cible 5 jours sur 7. → Ajoute une portion de protéines à un repas chaque jour.
 - **Tout va bien** : Continue : ton squat et ton développé couché progressent, et tes protéines suivent. → Garde ton programme tel quel.
 
 ### 27. Comment relancer ma progression en force ?
+Retirée : même réponse que la 28.
+
 ### 28. Comment relancer un exercice qui stagne ?
-❓ Même réponse pour les deux. Je propose de ne garder que le bouton 28.
-- **Un exercice stagne** : Ton développé couché n’a pas battu son record depuis 4 semaines : ton corps s’est sans doute habitué à ce programme. → Change une seule chose pendant 3 à 4 semaines : les séries, les répétitions ou la variante.
+- **Un exercice stagne** : Ton développé couché n’a pas battu son record depuis 6 semaines : ton corps s’est sans doute habitué à ce programme. → Change une seule chose pendant 3 à 4 semaines : les séries, les répétitions ou la variante.
 - **Si tu dors trop peu** (ajouté) : Dors aussi davantage : après une nuit de moins de 6 heures, la force baisse un peu.
 - **Rien ne stagne** : Aucun de tes trois exercices ne stagne en ce moment. → Garde ton programme tel quel.
 
@@ -177,12 +178,6 @@ Déjà écrite (envoyée sur la branche, pas encore dans ton APK).
 
 ### 36. Pourquoi le résultat de mon expérience n’est-il pas affiché en cours de route ?
 - **Toujours** : Parce qu’en regardant trop tôt, on prend facilement le hasard pour un effet. Et connaître le résultat provisoire pourrait changer ta façon de faire. → Va jusqu’au bout : le résultat s’affichera à la fin.
-
-## Points à trancher ❓
-
-1. **Boutons en double** : retirer la 12 (garder la 11) et la 27 (garder la 28) ?
-2. **Question 16** : renommer en « Que veut dire ma FC au repos ? » ?
-3. **Question 2** : parler de l’alcool et de la caféine à partir de 2 jours notés sur 7 ?
 
 ## Conseils de bon sens, sans fiche de preuve
 

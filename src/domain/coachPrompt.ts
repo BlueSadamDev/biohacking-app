@@ -6,7 +6,8 @@
 import type { AlertTheme } from './alerts';
 import type { CoachContext, CoachSection, SectionKey } from './coachContext';
 import { SETTINGS, type Settings } from './settings';
-import { debtAnswer } from './texts/sleepPrep';
+import { answerFor, answerIdFor, missingAnswer, type AppAnswer } from './coachAnswers';
+import { COACH_TOPICS } from './coachResearch';
 
 /** Ce qu'on demande au coach. */
 export type CoachTask =
@@ -157,57 +158,44 @@ export function buildUserMessage(context: CoachContext, task: CoachTask, setting
     parts.push(`Ce qui coince (décidé par l'app) : ${task.stuck?.length ? task.stuck.join(' ; ') : 'rien de particulier'}.`);
     if (task.reasons?.length) parts.push(`Pourquoi c'est important (écrit par l'app) : ${task.reasons.join(' ; ')}.`);
   }
+  // Question tapée : une courte fiche par sujet, pour que le modèle reformule au lieu d'inventer (22 décembre 2026).
+  if (task.kind === 'question') {
+    const notes = questionTopics(task, settings).map((k) => COACH_TOPICS[k]).filter((n): n is string => !!n);
+    if (notes.length) parts.push(`À savoir (écrit par l'app, seule explication à utiliser) : ${notes.slice(0, settings.coach.generation.topicNotes).join(' ')}`);
+  }
   if (context.calibrating) parts.push("Calibration en cours : les comparaisons à la norme ne sont pas encore fiables.");
   parts.push('', `Demande : ${request(task, settings)}`);
   return parts.join('\n');
 }
 
+/** Sujets d'une question, sans les alertes ni les liens (déjà affichés sur leur carte). */
+export function questionTopics(task: CoachTask, settings: Settings = SETTINGS): SectionKey[] {
+  return focusSections(task, settings).filter((k) => k !== 'alerts' && k !== 'links');
+}
+
 /**
  * Réponse écrite par l'app, sans le modèle, quand elle sait déjà qu'il ne peut pas bien répondre :
+ * - question proposée par l'app, ou tapée avec le même sens : réponse relue par l'utilisateur (coachAnswers.ts) ;
  * - question hors des sujets suivis par l'app (ni sujet reconnu, ni question générale sur la forme) ;
- * - rubrique principale de la question sans chiffres, ou sans verdict possible (cible non calculable) ;
- * - question sur la dette de sommeil : l'app a tout calculé, elle répond elle-même.
+ * - rubrique principale de la question sans chiffres, ou sans verdict possible (cible non calculable).
  * Renvoie null quand le modèle doit répondre.
  */
 export function appAnswer(
   context: CoachContext,
   task: CoachTask,
   settings: Settings = SETTINGS,
-): { text: string; facts: string[] } | null {
+): AppAnswer | null {
   if (task.kind !== 'question') return null;
   const q = settings.coach.questions;
-  const topics = focusSections(task, settings).filter((k) => k !== 'alerts' && k !== 'links');
+  const topics = questionTopics(task, settings);
+  const written = answerIdFor(task.text, settings);
+  if (written) return answerFor(written, context, settings);
   if (topics.length === 0) {
     const text = task.text.toLowerCase();
     return q.generalPatterns.some((p) => new RegExp(p).test(text)) ? null : { text: q.outOfScope, facts: [] };
   }
   const main = context.sections.find((s) => s.key === topics[0]);
-  if (!main || !main.available) {
-    const missing = q.missing[topics[0]] ?? "l'app n'a pas encore de chiffres sur ce sujet";
-    return { text: `Je ne peux pas encore te répondre : ${missing}.`, facts: [] };
-  }
-  if (main.missing) return { text: `Je ne peux pas encore te répondre : ${main.missing}.`, facts: [main.line] };
-  if (main.key === 'sleepPrep' && asksAboutDebt(task.text, topics, settings)) {
-    const v = main.values;
-    const nights = typeof v.debtNights === 'number' ? v.debtNights : settings.sleepPrep.debtNights;
-    const text = debtAnswer({
-      debtMinutes: typeof v.debtMinutes === 'number' ? v.debtMinutes : null,
-      nights,
-      bedMinutes: typeof v.bedMinutes === 'number' ? v.bedMinutes : null,
-      limited: v.bedtimeLimited === true,
-    });
-    return { text, facts: [main.line] };
-  }
-  return null;
-}
-
-/** Question sur la dette de sommeil et rien d'autre (« pourquoi » reste au modèle : l'app n'explique pas la cause). */
-function asksAboutDebt(question: string, topics: readonly SectionKey[], settings: Settings): boolean {
-  const text = question.toLowerCase().trim();
-  if (text.startsWith('pourquoi')) return false;
-  // « sommeil » amène aussi la récupération : ces trois rubriques restent le même sujet.
-  if (topics.some((t) => t !== 'sleepPrep' && t !== 'sleep' && t !== 'recovery')) return false;
-  return settings.coach.questions.debtPatterns.some((p) => new RegExp(p).test(text));
+  return !main?.available || main.missing ? missingAnswer(context, topics[0], settings) : null;
 }
 
 /** Conseil de repli (aucun conseil sûr n'a pu être rédigé) : le constat reste affiché. */

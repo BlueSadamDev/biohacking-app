@@ -78,7 +78,7 @@ describe('rubrique « Découvertes » du résumé du coach', () => {
     );
     const s = ctx.sections.find((x) => x.key === 'discoveries')!;
     expect(s.available).toBe(true);
-    expect(s.values).toEqual({ count: 2 });
+    expect(s.values).toMatchObject({ count: 2 });
     expect(s.line).toContain('alcool et hrv de la nuit (confirmé) : À conditions égales, les soirs avec alcool, ta HRV de la nuit est 5 ms plus basse');
     expect(s.line).toContain('durée de la fatigue (probable)');
     expect(s.line).not.toContain('repas tardif');
@@ -91,7 +91,7 @@ describe('rubrique « Découvertes » du résumé du coach', () => {
       coachInputs({ discoveries: [discovery('screenBedtime', 'probable', 15), discovery('daylengthSleep', 'confirmed', -6)] }),
     );
     const s = ctx.sections.find((x) => x.key === 'discoveries')!;
-    expect(s.values).toEqual({ count: 2 });
+    expect(s.values).toEqual({ count: 2, screenBedtime: 15, daylengthSleep: -6 });
     expect(s.line).toContain('écran du soir et heure du coucher (probable) : Chaque heure d’écran après 21 h décale ton coucher de 15 min');
     expect(s.line).toContain('durée du jour et durée du sommeil (confirmé) : Chaque heure de jour en plus raccourcit ta nuit de 6 min');
     expect(ctx.numbers).toEqual(expect.arrayContaining([15, 6]));

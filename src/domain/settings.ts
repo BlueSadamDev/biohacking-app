@@ -54,7 +54,9 @@ export type GuardRule =
   | 'unmeasured'
   | 'overclaim'
   | 'no-action'
-  | 'repeat';
+  | 'repeat'
+  | 'false'
+  | 'hollow';
 
 export const SETTINGS = {
   /** Règle « une valeur par nuit » (cahier des charges, section 3). */
@@ -886,8 +888,20 @@ export const SETTINGS = {
      * le modèle n'écrit que l'explication et l'action, SANS aucun chiffre. Longueur limitée,
      * une seconde chance, puis un conseil de repli.
      */
+    /** Réponses écrites par l'app (22 décembre 2026, coachAnswers.ts et texts/coachAnswers.ts). */
+    answers: {
+      /** Question tapée plus longue que N mots : trop précise pour une réponse écrite, le modèle répond. */
+      maxWords: 14,
+      /** « Comment améliorer mon sommeil ? » : alcool ou caféine cités s'ils sont notés au moins N jours sur 7. */
+      behaviorMinDays: 2,
+      /** Zone 2 manquante : deux sorties au-delà de N minutes ; une sortie dure au moins N minutes. */
+      zone2SplitMinutes: 60,
+      zone2MinOuting: 20,
+    },
     generation: {
       maxTokens: 200,
+      /** Fiches « À savoir » données au modèle pour une question tapée (au plus N sujets). */
+      topicNotes: 2,
       maxAttempts: 2,
       /** Rubriques du constat pour une question ou un « Pourquoi ? » (au plus N). */
       factSections: 3,
@@ -982,7 +996,7 @@ export const SETTINGS = {
         zone2: 'Comment ajouter de la zone 2 dans ma semaine ?',
         hrv: 'Pourquoi ma HRV est-elle basse ?',
         recovery: 'Pourquoi ma récupération baisse-t-elle ?',
-        strength: 'Comment relancer ma progression en force ?',
+        strength: 'Comment relancer un exercice qui stagne ?',
       } as Readonly<Record<string, string>>,
       /**
        * Questions générales sur la forme (sans sujet précis) : le modèle répond avec les chiffres
@@ -1014,11 +1028,6 @@ export const SETTINGS = {
        * modèle est retiré.
        */
       openPatterns: ['combien', '\\bquel', '\\bcomment\\b', '\\bpourquoi\\b', '\\bquand\\b', '\\boù\\b', 'qu.est-ce'] as readonly string[],
-      /**
-       * Questions sur la dette de sommeil : l'app répond elle-même (22 décembre 2026, le modèle n'y arrivait
-       * pas de façon fiable). Jamais si la question commence par « pourquoi » ou touche un autre sujet.
-       */
-      debtPatterns: ['\\bdette', 'sommeil en retard', 'rattrap[^?]{0,30}sommeil'] as readonly string[],
       outOfScope:
         'Je ne peux pas répondre à cette question : je ne connais que les chiffres suivis par l’app (sommeil, récupération, HRV, fréquence cardiaque au repos, entraînement, nutrition, force, poids, expériences, cible d’effort).',
       /** Rubrique sans chiffres : ce qui manque, dit par l'app (« Je ne peux pas encore te répondre : … »). */
@@ -1050,9 +1059,9 @@ export const SETTINGS = {
         sleep: ['Comment mieux dormir les jours d’entraînement ?', 'Mon sommeil joue-t-il sur ma récupération ?'],
         recovery: ['Comment mieux récupérer entre deux séances ?', 'Ma charge d’entraînement pèse-t-elle sur ma récupération ?'],
         hrv: ['Qu’est-ce qui fait baisser ma HRV ?', 'Comment faire remonter ma HRV ?'],
-        restingHr: ['Que veut dire ma FC au repos cette semaine ?'],
+        restingHr: ['Que veut dire ma FC au repos ?'],
         // La relance qui dépend du verdict (alléger, reprendre) vient de la règle du bilan (`followUp`).
-        load: ['Ma récupération suit-elle ma charge d’entraînement ?'],
+        load: ['Ma charge d’entraînement pèse-t-elle sur ma récupération ?'],
         zone2: ['Quelles activités comptent en zone 2 ?', 'Pourquoi la zone 2 est-elle utile pour moi ?'],
         nutrition: ['Comment répartir mes protéines dans la journée ?', 'Mes protéines suffisent-elles pour progresser en force ?'],
         strength: ['Comment relancer un exercice qui stagne ?', 'Mes protéines suffisent-elles pour progresser en force ?'],
@@ -1131,6 +1140,21 @@ export const SETTINGS = {
         '(muscle|musculaire|graisse)[^.!?]{0,80}(masse grasse|tour de taille)',
       ] as readonly string[],
       injury: ['bless\\w*'] as readonly string[],
+      /**
+       * Affirmations fausses (réponses vues sur le téléphone, 22 décembre 2026) : refusées. `topics` : seulement
+       * si la question porte d'abord sur l'une de ces rubriques.
+       */
+      falseClaims: [
+        { pattern: '(zone 2|endurance douce)[^.!?]{0,80}(m[ée]dit|mental|relax|respiration)' },
+        { pattern: '(m[ée]dit(e|er|ation)\\b|mental|relax)', topics: ['zone2'] },
+        { pattern: '\\b(augmente|ajoute|intensifie)\\b(?! pas)[^.!?]{0,60}(intensit|intense)', topics: ['hrv', 'recovery', 'restingHr'] },
+      ] as readonly { pattern: string; topics?: readonly string[] }[],
+      /** Phrases creuses, qui ne disent pas quoi faire : retirées. */
+      hollow: [
+        "(suis|suivre|suivant|respecte|respectant|applique)[^.!?]{0,20}(recommandations|conseils|consignes)[^.!?]{0,15}(app|coach)",
+        '[ée]coute(r)? ton corps',
+        "^\\s*d['’]accord",
+      ] as readonly string[],
       /**
        * Phrase qui redit presque la précédente (« tu te coucheras plus tôt… Tu te coucheras également plus
        * tôt… », décembre 2026) : retirée. Comparée aux phrases gardées de la même partie (explication ou
@@ -1221,6 +1245,13 @@ export const SETTINGS = {
           forbidden: ['hrv (est |reste )?(bonne|normale|stable|en hausse)', 'hrv dans (ta|la) (plage|norme)'],
         },
         {
+          // 22 décembre 2026 : « HRV est en baisse » alors qu'elle est dans la norme.
+          section: 'hrv',
+          field: 'position',
+          when: ['within', 'above'],
+          forbidden: ['hrv (est |reste |semble )(trop |plut[ôo]t |un peu )?(en baisse|basse|faible)', '(ta |^)hrv (en baisse|baisse|diminue|chute)', 'hrv (est |reste )?(sous|en dessous de) (ta|la) norme'],
+        },
+        {
           section: 'load',
           field: 'status',
           when: ['rising', 'high'],
@@ -1272,6 +1303,9 @@ export const SETTINGS = {
         // Réponse (question, « Pourquoi ? ») sans ligne « Action : » : refusée (correction du 18 décembre 2026).
         'no-action': 'reject',
         repeat: 'drop',
+        // 22 décembre 2026 : définition fausse ou conseil contraire à la recherche ; conseil vide.
+        false: 'reject',
+        hollow: 'drop',
         formal: 'accept',
         'off-topic': 'accept',
       } as Readonly<Record<GuardRule, GuardPolicy>>,

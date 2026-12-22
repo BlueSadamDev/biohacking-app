@@ -59,7 +59,7 @@ describe('conseil du jour', () => {
   });
 
   it('nuit moyenne et semaine chargée : les deux raisons sont dites', () => {
-    expect(dayAdvice(mid, target(20, 75)).reason).toBe('HRV basse. Ta semaine est déjà chargée.');
+    expect(dayAdvice(mid, target(20, 75)).reason).toBe('HRV basse. Tu as beaucoup forcé ces derniers jours.');
   });
 
   it('effort déjà fait : plus d’invitation à s’entraîner', () => {

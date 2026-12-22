@@ -47,7 +47,7 @@ export const ALERT_TEXT = {
 
   loadHigh: (loadPct: number, targetPct: number): AlertText => ({
     title: 'Charge en forte hausse',
-    finding: `Tu t’entraînes *${loadPct} % de plus* que d’habitude cette semaine.`,
+    finding: `Tu t’entraînes *${loadPct} % de plus* que d’habitude ces derniers jours.`,
     cause: 'Une hausse rapide du volume ou de l’intensité augmente le risque de blessure et de fatigue.',
     action: `*Allège tes prochaines séances* pour revenir à moins de ${targetPct} % au-dessus de ton rythme habituel.`,
   }),

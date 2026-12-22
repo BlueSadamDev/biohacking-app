@@ -27,9 +27,9 @@ export const RECOMMENDATION = {
 
 /** Conseil unique du jour (refonte, étape 1) : la semaine ou l'effort déjà fait adoucit la recommandation. */
 export const DAY_ADVICE = {
-  fitButLoaded: 'Tu es en forme, mais ta semaine est déjà chargée.',
-  loaded: 'Ta semaine est déjà chargée.',
-  loadedAndDone: 'Ta semaine est déjà chargée, et tu as déjà bougé aujourd’hui.',
+  fitButLoaded: 'Tu es en forme, mais tu as beaucoup forcé ces derniers jours.',
+  loaded: 'Tu as beaucoup forcé ces derniers jours.',
+  loadedAndDone: 'Tu as beaucoup forcé ces derniers jours, et tu as déjà bougé aujourd’hui.',
   above: 'Tu as dépassé ta cible d’effort du jour.',
   within: 'Tu es dans ta cible d’effort du jour.',
   actions: {
@@ -124,7 +124,7 @@ export const NOTIFICATION = {
 // Charge de la semaine (charge des 7 derniers jours comparée au rythme habituel sur 28 jours).
 
 export const LOAD = {
-  title: 'Charge de la semaine',
+  title: 'Charge récente',
   pill: { balanced: 'Équilibrée', rising: 'En hausse', under: 'En baisse', high: 'Trop haute' },
   profileMissing: (what: string) => `Pour calculer ta charge, indique ${what} dans Réglages.`,
   missingSex: 'ton sexe',
@@ -160,13 +160,13 @@ export function loadSentence(status: 'balanced' | 'rising' | 'under' | 'high', r
   const cmp = comparedToUsual(loadPercent(ratio));
   switch (status) {
     case 'balanced':
-      return `Tu t’entraînes ${cmp} cette semaine, dans ton rythme habituel.`;
+      return `Tu t’entraînes ${cmp} ces derniers jours, dans ton rythme habituel.`;
     case 'rising':
-      return `Tu t’entraînes ${cmp} cette semaine.`;
+      return `Tu t’entraînes ${cmp} ces derniers jours.`;
     case 'under':
-      return `Tu t’entraînes ${cmp} cette semaine.`;
+      return `Tu t’entraînes ${cmp} ces derniers jours.`;
     case 'high':
-      return `Tu t’entraînes ${cmp} cette semaine. Allège tes prochaines séances.`;
+      return `Tu t’entraînes ${cmp} ces derniers jours. Allège tes prochaines séances.`;
   }
 }
 

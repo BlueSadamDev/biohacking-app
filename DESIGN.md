@@ -396,9 +396,10 @@ Ces points remplacent les descriptions plus anciennes ci-dessus. Les règles d'�
 - Carte « Recommandation du jour » : le pourquoi en petit (`textSoft`), puis l'action en dernière
   ligne, style « constat » avec relief. Nuit absente : pas de raison (la carte « Ouvrir Zepp »
   l'explique déjà).
-- Carte « Charge de la semaine » (au lieu de « Charge 7 j / 28 j ») : pastille d'état à droite du
+- Carte « Charge récente » (au lieu de « Charge 7 j / 28 j » ; « de la semaine » jusqu'en décembre
+  2026, mais le calcul porte sur des jours glissants, pas sur la semaine du lundi) : pastille d'état à droite du
   titre (« Équilibrée » `good`, « En hausse » et « En baisse » `mid`, « Trop haute » `low`),
-  phrase en style « constat » (« Tu t'entraînes *45 % de plus* que d'habitude cette semaine »),
+  phrase en style « constat » (« Tu t'entraînes *45 % de plus* que d'habitude ces derniers jours »),
   jauge bornée « −100 % » / « +100 % », détail en petit (séances, charge par jour).
 - Charge non fiable (plus d'un quart des minutes d'activité des 28 derniers jours sans fréquence
   cardiaque, depuis le lot 5b) : ni pastille ni jauge ; phrase « *95 min sur 600* d'activité des
@@ -681,9 +682,9 @@ inchangée, est dans l'écran « Ton effort ».*
   - nuit pas encore synchronisée (pas de score) : « Pas de cible tant que ta nuit n’est pas
     synchronisée. » ;
   - tranche basse du score (33 ou moins) : « Vise *25 au plus* de charge aujourd’hui. » (fourchette de 0 à base × 0,5) ;
-  - semaine déjà très chargée (plafond à 0) : « Ta semaine est déjà chargée : *repos ou effort très
-    léger* aujourd’hui. » ; plafond qui coupe la fourchette : la raison devient « Ta semaine est déjà
-    plus chargée que d’habitude : la cible évite une hausse brutale. » ;
+  - semaine déjà très chargée (plafond à 0) : « Tu as beaucoup forcé ces derniers jours : *repos ou
+    effort très léger* aujourd’hui. » ; plafond qui coupe la fourchette : la raison devient « Tes derniers jours sont
+    plus chargés que d’habitude : la cible évite une hausse brutale. » ;
   - avancement, sous la raison : rien en dessous de la fourchette (la jauge dit « Déjà fait : n ») ;
     « Tu es *dans ta fourchette* du jour. » ; « Tu as dépassé le haut de ta fourchette : *repos*
     pour le reste de la journée. » ;
@@ -922,7 +923,7 @@ Maquettes : canevas « Aube – Refonte des écrans » (valeurs fictives). Princ
 ### Étape 1 : un seul conseil, des couleurs accordées au texte
 - **Conseil unique** : la carte « Recommandation du jour » réunit la nuit, la semaine et l'effort déjà
   fait (cible d'effort). La prudence l'emporte. L'anneau et sa pastille gardent l'état de la nuit.
-  - semaine chargée : « Tu es en forme, mais ta semaine est déjà chargée. » puis, selon la place qui
+  - semaine chargée : « Tu es en forme, mais tu as beaucoup forcé ces derniers jours. » puis, selon la place qui
     reste, « Garde une séance *modérée ou technique* aujourd'hui. », « Garde une *séance légère*
     aujourd'hui. » ou « Choisis le *repos ou un effort très léger* aujourd'hui. » ;
   - effort du jour dans la cible : « C'est *suffisant* pour aujourd'hui. » ; dépassé : « Passe au
@@ -948,8 +949,8 @@ Maquettes : canevas « Aube – Refonte des écrans » (valeurs fictives). Princ
   4. « À savoir » : alerte du jour (l'avis « Utile / Pas utile » se donne dans Alertes), protéines
      d'hier, journal une fois rempli ;
   5. bouton « Journal du matin », seulement tant qu'il n'est pas rempli.
-- **Ligne Effort** : « Effort modéré · 25 à 40 min », « 30 min au plus » ; « Repos » (semaine déjà
-  chargée ou cible dépassée) ; « C’est fait » ; « Très léger » ; « Calibration 12 / 28 », « Après ta
+- **Ligne Effort** : « Effort modéré · 25 à 40 min », « 30 min au plus » ; « Repos » (derniers jours
+  chargés ou cible dépassée) ; « C’est fait » ; « Très léger » ; « Calibration 12 / 28 », « Après ta
   nuit », « Pas assez mesuré », « À compléter », « En pause ».
 - **Accueil du soir** (dès 18 h, réglage `display.eveningFromHour`, si une heure est conseillée et hors
   période) : « Ce soir » / « Couche-toi vers 22 h 45 » (Space Grotesk 600, 32) / « Tu te lèves vers
@@ -959,7 +960,7 @@ Maquettes : canevas « Aube – Refonte des écrans » (valeurs fictives). Princ
 - **Écran « Ta nuit »** : heure conseillée (48), rappel de ce soir, barres des 7 nuits (96 px), « D’où
   vient cette heure » (lever prévu, sommeil visé, temps pour t’endormir, rattrapage, dette), phrase
   quand l'heure est limitée ou la dette non calculable, lumière du jour. Sans heure : la raison et l'action.
-- **Écran « Ton effort »** : cartes « Cible d’effort du jour » et « Charge de la semaine », inchangées.
+- **Écran « Ton effort »** : cartes « Cible d’effort du jour » et « Charge récente ».
 
 ### Étapes suivantes (validées, à faire)
 - Tendances et Sport : résumé d'abord, une ligne par mesure.

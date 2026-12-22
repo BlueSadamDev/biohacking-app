@@ -27,7 +27,7 @@ describe('ligne Effort', () => {
     ['minutes égales', ok({ minutesLow: 30, minutesHigh: 30 }), { title: 'Effort modéré', value: '30 min' }],
     ['minutes inconnues', ok({ low: 60, high: 90, minutesLow: null, minutesHigh: null }), { title: 'Effort', value: 'Charge 60 à 90' }],
     ['presque rien', ok({ low: 0, high: 5, minutesLow: 0, minutesHigh: 0 }), { title: 'Effort', value: 'Très léger' }],
-    ['semaine très chargée', ok({ low: 0, high: 0 }), { title: 'Effort', value: 'Repos', detail: 'Semaine déjà chargée' }],
+    ['semaine très chargée', ok({ low: 0, high: 0 }), { title: 'Effort', value: 'Repos', detail: 'Derniers jours chargés' }],
     ['cible dépassée', ok({ progress: 'above' }), { title: 'Effort', value: 'Repos', detail: 'Cible du jour dépassée' }],
     ['cible atteinte', ok({ progress: 'within' }), { title: 'Effort', value: 'C’est fait', done: true }],
     ['calibration', { state: 'calibrating', days: 12, required: 28 }, { title: 'Effort', value: 'Calibration 12 / 28' }],
@@ -47,8 +47,8 @@ describe('ligne Effort', () => {
 describe('ligne Expérience', () => {
   it('consigne du jour sans « Aujourd’hui », et le rappel seulement avant son heure', () => {
     expect(experimentRow(today('caffeine', 'without'), 810, 600)).toEqual({
-      title: 'Aucune caféine après 14 h',
-      detail: 'Expérience · jour 5 sur 20 · rappel à 13 h 30',
+      title: 'Aucune caféine après 14\u00a0h',
+      detail: 'Expérience · jour 5 sur 20 · rappel\u00a0à\u00a013\u00a0h\u00a030',
     });
     expect(experimentRow(today('caffeine', 'without'), 810, 811)?.detail).toBe('Expérience · jour 5 sur 20');
   });

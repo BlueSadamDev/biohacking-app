@@ -13,7 +13,7 @@ export const EFFORT_TARGET = {
   range: (low: number, high: number) => `Vise entre *${low} et ${high}* de charge aujourd’hui.`,
   atMost: (high: number) => `Vise *${high} au plus* de charge aujourd’hui.`,
   /** Plafond à 0 : la semaine est déjà très chargée. */
-  rest: 'Ta semaine est déjà chargée : *repos ou effort très léger* aujourd’hui.',
+  rest: 'Tu as beaucoup forcé ces derniers jours : *repos ou effort très léger* aujourd’hui.',
   minutes: (low: number, high: number) => `Environ ${low} à ${high} min d’effort modéré.`,
   minutesAtMost: (high: number) => `Environ ${high} min d’effort modéré au plus.`,
   reason: {
@@ -21,7 +21,7 @@ export const EFFORT_TARGET = {
     mid: 'Ta récupération est moyenne : reste autour de ton rythme habituel.',
     low: 'Ta récupération est basse : garde une journée légère.',
   } satisfies Record<ScoreBand, string>,
-  capped: 'Ta semaine est déjà plus chargée que d’habitude : la cible évite une hausse brutale.',
+  capped: 'Tes derniers jours sont plus chargés que d’habitude : la cible évite une hausse brutale.',
   within: 'Tu es *dans ta fourchette* du jour.',
   above: 'Tu as dépassé le haut de ta fourchette : *repos* pour le reste de la journée.',
   done: (done: number) => `Déjà fait : ${done}`,
@@ -79,7 +79,7 @@ const n1 = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
 export const EFFORT_TARGET_CHECK = {
   title: 'Cible d’effort du jour',
   base: (base: number) => `Charge habituelle par jour (hier) : ${n1(base)}.`,
-  acute: (acute: number) => `Charge de la semaine par jour (hier) : ${n1(acute)}.`,
+  acute: (acute: number) => `Charge récente par jour (hier) : ${n1(acute)}.`,
   score: (score: number, band: ScoreBand, low: number, high: number) =>
     `Score ${score}, tranche ${band === 'high' ? 'haute' : band === 'mid' ? 'moyenne' : 'basse'} : coefficients ${n1(low)} à ${n1(high)}.`,
   cap: (cap: number, capped: boolean) => `Plafond : ${Number.isFinite(cap) ? n1(cap) : 'aucun'}${capped ? ' (appliqué)' : ''}.`,

@@ -31,7 +31,7 @@ export const HOME_ROWS = {
   effortDone: 'C’est fait',
   rest: 'Repos',
   veryLight: 'Très léger',
-  weekLoaded: 'Semaine déjà chargée',
+  weekLoaded: 'Derniers jours chargés',
   aboveTarget: 'Cible du jour dépassée',
   afterNight: 'Après ta nuit',
   notMeasured: 'Pas assez mesuré',
@@ -80,12 +80,17 @@ export function effortRow(t: EffortTarget | null): HomeRow | null {
   }
 }
 
+/** Espaces insécables dans les heures : « 15 h 30 » n'est jamais coupé en fin de ligne. */
+function unbroken(text: string): string {
+  return text.replace(/(\d) h\b/g, '$1\u00a0h').replace(/h (\d\d)\b/g, 'h\u00a0$1');
+}
+
 /** Consigne du jour en texte nu, sans « Aujourd'hui : », avec une majuscule. */
 function todayInstruction(home: Extract<HomeExperiment, { state: 'today' }>): string {
   const text = plainText(instruction(home.experiment.kind, home.experiment.hour, home.arm, 'today'))
     .replace(/^Aujourd’hui : /, '')
     .replace(/\.$/, '');
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return unbroken(text.charAt(0).toUpperCase() + text.slice(1));
 }
 
 /** Expérience en une ligne. `reminder` : heure du rappel du jour, omise une fois passée (minutes depuis minuit). */
@@ -95,7 +100,7 @@ export function experimentRow(home: HomeExperiment | null, reminder: number | nu
   switch (home.state) {
     case 'today': {
       const parts = [h.experiment, EXPERIMENTS.dayOf(home.day, home.total)];
-      if (reminder !== null && reminder > nowMinutes) parts.push(`rappel à ${clock(reminder)}`);
+      if (reminder !== null && reminder > nowMinutes) parts.push(unbroken(`rappel à ${clock(reminder)}`).replace('rappel ', 'rappel\u00a0').replace('à ', 'à\u00a0'));
       return { title: todayInstruction(home), detail: parts.join(' · ') };
     }
     case 'paused':

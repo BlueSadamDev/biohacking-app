@@ -120,9 +120,9 @@ describe('carte de charge en mots', () => {
   it('le rapport devient un pourcentage', () => {
     expect(loadPercent(1.45)).toBe(45);
     expect(loadPercent(0.8)).toBe(-20);
-    expect(plainText(loadSentence('high', 1.6))).toBe('Tu t’entraînes 60 % de plus que d’habitude cette semaine. Allège tes prochaines séances.');
-    expect(plainText(loadSentence('under', 0.7))).toBe('Tu t’entraînes 30 % de moins que d’habitude cette semaine.');
-    expect(plainText(loadSentence('balanced', 1))).toBe('Tu t’entraînes autant que d’habitude cette semaine, dans ton rythme habituel.');
+    expect(plainText(loadSentence('high', 1.6))).toBe('Tu t’entraînes 60 % de plus que d’habitude ces derniers jours. Allège tes prochaines séances.');
+    expect(plainText(loadSentence('under', 0.7))).toBe('Tu t’entraînes 30 % de moins que d’habitude ces derniers jours.');
+    expect(plainText(loadSentence('balanced', 1))).toBe('Tu t’entraînes autant que d’habitude ces derniers jours, dans ton rythme habituel.');
   });
 
   it('vrais pluriels dans le détail', () => {

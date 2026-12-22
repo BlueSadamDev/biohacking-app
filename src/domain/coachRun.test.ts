@@ -165,19 +165,24 @@ describe('demande au coach avec garde-fous', () => {
     expect(buildUserMessage(calibrating, question)).toContain('Calibration en cours');
   });
 
-  // Lot 6, étape 1 : la dette est calculée par l'app. Le modèle explique, l'app écrit le constat chiffré.
-  it('répond sur la dette de sommeil avec le modèle, et affiche le constat chiffré de l’app', async () => {
-    const advice = 'Tu dors moins que visé depuis quelques nuits.\nAction : couche-toi à l’heure conseillée ce soir.';
+  // Lot 6, étape 1 : la dette est calculée par l'app. Depuis le 22 décembre 2026, elle répond sans le modèle.
+  it('répond elle-même sur la dette de sommeil, avec le constat chiffré', async () => {
     for (const text of ['Quelle est ma dette de sommeil ?', "Non mais a combien d'heures est ma dette ?"]) {
-      const model = fakeModel([advice]);
+      const model = fakeModel([GOOD]);
       const out = await runCoach(model, ctx, { kind: 'question', text });
-      expect(model.calls).toHaveLength(1);
-      expect(out.kind).toBe('answer');
-      expect(out.text).not.toContain('Je ne calcule pas encore');
+      expect(model.calls).toHaveLength(0);
+      expect(out.text).toContain('Il te manque 7 h 35 de sommeil');
+      expect(out.text).toContain('Couche-toi vers 22 h 45 ce soir.');
       expect(out.facts[0]).toContain('dette de sommeil de 7 h 35');
-      expect(out.facts[0]).toContain('heure de coucher conseillée ce soir : 22 h 45');
-      expect(model.calls[0]).toContain('Préparation de la nuit : dette de sommeil de 7 h 35');
     }
+  });
+
+  it('laisse au modèle la cause de la dette, avec le constat de la nuit', async () => {
+    const model = fakeModel(['Tu dors moins que visé depuis quelques nuits.\nAction : couche-toi à l’heure conseillée ce soir.']);
+    const out = await runCoach(model, ctx, { kind: 'question', text: 'Pourquoi ai-je une dette de sommeil ?' });
+    expect(model.calls).toHaveLength(1);
+    expect(model.calls[0]).toContain('Préparation de la nuit : dette de sommeil de 7 h 35');
+    expect(out.kind).toBe('answer');
   });
 
   it('répond lui-même quand la nuit ne permet ni dette ni heure conseillée', async () => {

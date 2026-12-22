@@ -910,7 +910,7 @@ export const SETTINGS = {
       { pattern: 'cible d.effort|effort du jour|repère|repere|fourchette|combien.{0,20}(entra[iî]n|effort)', sections: ['effortTarget', 'load'] },
       { pattern: 'prot[ée]ine|manger|mange|nutrition|calorie|repas|alimentation', sections: ['nutrition', 'weight'] },
       // Lot 6 : dette de sommeil et heure de coucher conseillée (en tête : sujet principal).
-      { pattern: '\\bdette|heure.{0,15}(coucher|dormir)|(me|se|te) couch|quand.{0,20}(me )?couch|coucher conseill', sections: ['sleepPrep', 'sleep'] },
+      { pattern: '\\bdette|heure.{0,15}(coucher|dormir)|(me|se|te) couch|quand.{0,20}(me )?couch|coucher conseill|sommeil en retard|rattrap[^?]{0,30}sommeil', sections: ['sleepPrep', 'sleep'] },
       // Lot 6, étape 4 : durée du jour et heures du soleil (rattachées à la préparation de la nuit).
       { pattern: 'soleil|lumi[èe]re|dur[ée]e du jour|jours? (court|long)|hiver|[ée]t[ée]\\b', sections: ['sleepPrep', 'sleep'] },
       { pattern: 'sommeil|dormi|dormir|\\bdor[st]\\b|nuit|coucher|sieste|réveil|reveil', sections: ['sleep', 'recovery'] },
@@ -1014,6 +1014,11 @@ export const SETTINGS = {
        * modèle est retiré.
        */
       openPatterns: ['combien', '\\bquel', '\\bcomment\\b', '\\bpourquoi\\b', '\\bquand\\b', '\\boù\\b', 'qu.est-ce'] as readonly string[],
+      /**
+       * Questions sur la dette de sommeil : l'app répond elle-même (22 décembre 2026, le modèle n'y arrivait
+       * pas de façon fiable). Jamais si la question commence par « pourquoi » ou touche un autre sujet.
+       */
+      debtPatterns: ['\\bdette', 'sommeil en retard', 'rattrap[^?]{0,30}sommeil'] as readonly string[],
       outOfScope:
         'Je ne peux pas répondre à cette question : je ne connais que les chiffres suivis par l’app (sommeil, récupération, HRV, fréquence cardiaque au repos, entraînement, nutrition, force, poids, expériences, cible d’effort).',
       /** Rubrique sans chiffres : ce qui manque, dit par l'app (« Je ne peux pas encore te répondre : … »). */

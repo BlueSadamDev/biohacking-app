@@ -591,7 +591,7 @@ function effortTargetSection(i: CoachInputs, s: Settings): CoachSection {
 function sleepPrepSection(i: CoachInputs): CoachSection {
   const title = 'Préparation de la nuit';
   const p = i.sleepPrep;
-  if (!p) return section('sleepPrep', title, null, { hasDebt: null, hasAdvice: false });
+  if (!p) return section('sleepPrep', title, null, { hasDebt: null, debtMinutes: null, hasAdvice: false, bedMinutes: null, bedtimeLimited: null });
   const parts: string[] = [];
   if (p.debt.state === 'ok') {
     parts.push(
@@ -620,7 +620,11 @@ function sleepPrepSection(i: CoachInputs): CoachSection {
   const built = section('sleepPrep', title, parts.join(', '), {
     hasDebt: p.debt.state === 'ok' ? p.debt.minutes > 0 : null,
     debtMinutes: p.debt.state === 'ok' ? p.debt.minutes : null,
+    debtNights: p.debt.nights.length,
     hasAdvice: a.state === 'ok',
+    // Réponse de l'app aux questions sur la dette (sans le modèle).
+    bedMinutes: a.state === 'ok' ? a.bedMinutes : null,
+    bedtimeLimited: a.state === 'ok' ? a.limited : null,
   });
   // Ni dette calculable ni heure conseillée : l'app répond elle-même (rien d'utile à reformuler).
   return p.debt.state !== 'ok' && a.state !== 'ok'

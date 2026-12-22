@@ -73,7 +73,8 @@ describe('questions libres du coach', () => {
       ...SETTINGS.coach.questions.general,
       ...Object.values(SETTINGS.coach.questions.followUps).flat(),
     ];
-    expect(proposed.filter((q) => ask(q) !== null)).toEqual([]);
+    // Seule la question sur la dette de sommeil reçoit une réponse de l'app, sans le modèle.
+    expect(proposed.filter((q) => ask(q) !== null)).toEqual(['Comment rattraper ma dette de sommeil ?']);
   });
 
   it('dit ce qui manque quand la rubrique de la question n’a pas de verdict', () => {
@@ -86,6 +87,35 @@ describe('questions libres du coach', () => {
     const noStrength = buildCoachContext(coachInputs({ strength: [] }));
     expect(appAnswer(noStrength, { kind: 'question', text: 'Comment progresser en force ?' })?.text).toContain('onglet Sport');
     expect(appAnswer(noStrength, { kind: 'weekly' })).toBeNull();
+  });
+
+  it('répond elle-même aux questions sur la dette de sommeil', () => {
+    const withPrep = (debtMinutes: number | null, bedMinutes: number | null, limited = false) => {
+      const ctx = buildCoachContext(coachInputs());
+      const sections = ctx.sections.map((s) =>
+        s.key === 'sleepPrep'
+          ? { ...s, available: true, line: 'préparation', missing: undefined, values: { debtMinutes, debtNights: 7, bedMinutes, bedtimeLimited: limited } }
+          : s,
+      );
+      return (text: string) => appAnswer({ ...ctx, sections }, { kind: 'question', text });
+    };
+
+    const limited = withPrep(201, 22 * 60 + 50, true);
+    expect(limited('Comment rattraper ma dette de sommeil ?')).toEqual({
+      text: 'Il te manque 3 h 21 de sommeil sur les 7 dernières nuits. Couche-toi vers 22 h 50 ce soir. Plus tôt, ton coucher deviendrait irrégulier : le reste se rattrape les soirs suivants.',
+      facts: ['préparation'],
+    });
+    expect(limited('Combien de sommeil en retard ?')?.text).toContain('3 h 21');
+    // Restent au modèle : la cause, un autre sujet, l'heure de coucher seule.
+    expect(limited('Pourquoi ai-je une dette de sommeil ?')).toBeNull();
+    expect(limited('Ma dette de sommeil joue-t-elle sur ma HRV ?')).toBeNull();
+    expect(limited('Pourquoi cette heure de coucher ?')).toBeNull();
+
+    expect(withPrep(0, 22 * 60)('Ai-je une dette de sommeil ?')?.text).toBe(
+      'Tu n’as pas de dette de sommeil sur les 7 dernières nuits. Pour que ça dure, couche-toi vers 22 h ce soir.',
+    );
+    expect(withPrep(60, null)('Ai-je une dette de sommeil ?')?.text).toContain('pas encore d’heure');
+    expect(withPrep(null, 22 * 60)('Ai-je une dette de sommeil ?')?.text).toContain('il manque des nuits mesurées');
   });
 
   it('nettoie la question et limite sa longueur', () => {

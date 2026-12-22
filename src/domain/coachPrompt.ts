@@ -6,6 +6,7 @@
 import type { AlertTheme } from './alerts';
 import type { CoachContext, CoachSection, SectionKey } from './coachContext';
 import { SETTINGS, type Settings } from './settings';
+import { debtAnswer } from './texts/sleepPrep';
 
 /** Ce qu'on demande au coach. */
 export type CoachTask =
@@ -164,7 +165,8 @@ export function buildUserMessage(context: CoachContext, task: CoachTask, setting
 /**
  * Réponse écrite par l'app, sans le modèle, quand elle sait déjà qu'il ne peut pas bien répondre :
  * - question hors des sujets suivis par l'app (ni sujet reconnu, ni question générale sur la forme) ;
- * - rubrique principale de la question sans chiffres, ou sans verdict possible (cible non calculable).
+ * - rubrique principale de la question sans chiffres, ou sans verdict possible (cible non calculable) ;
+ * - question sur la dette de sommeil : l'app a tout calculé, elle répond elle-même.
  * Renvoie null quand le modèle doit répondre.
  */
 export function appAnswer(
@@ -185,7 +187,27 @@ export function appAnswer(
     return { text: `Je ne peux pas encore te répondre : ${missing}.`, facts: [] };
   }
   if (main.missing) return { text: `Je ne peux pas encore te répondre : ${main.missing}.`, facts: [main.line] };
+  if (main.key === 'sleepPrep' && asksAboutDebt(task.text, topics, settings)) {
+    const v = main.values;
+    const nights = typeof v.debtNights === 'number' ? v.debtNights : settings.sleepPrep.debtNights;
+    const text = debtAnswer({
+      debtMinutes: typeof v.debtMinutes === 'number' ? v.debtMinutes : null,
+      nights,
+      bedMinutes: typeof v.bedMinutes === 'number' ? v.bedMinutes : null,
+      limited: v.bedtimeLimited === true,
+    });
+    return { text, facts: [main.line] };
+  }
   return null;
+}
+
+/** Question sur la dette de sommeil et rien d'autre (« pourquoi » reste au modèle : l'app n'explique pas la cause). */
+function asksAboutDebt(question: string, topics: readonly SectionKey[], settings: Settings): boolean {
+  const text = question.toLowerCase().trim();
+  if (text.startsWith('pourquoi')) return false;
+  // « sommeil » amène aussi la récupération : ces trois rubriques restent le même sujet.
+  if (topics.some((t) => t !== 'sleepPrep' && t !== 'sleep' && t !== 'recovery')) return false;
+  return settings.coach.questions.debtPatterns.some((p) => new RegExp(p).test(text));
 }
 
 /** Conseil de repli (aucun conseil sûr n'a pu être rédigé) : le constat reste affiché. */

@@ -223,25 +223,6 @@ export default function NotificationSettingsScreen() {
           ))}
         </SettingsGroup>
       )}
-
-      {tuning?.proposals.map((p) => (
-        <TuningProposalCard
-          key={p.rule}
-          proposal={p}
-          test={tuning.forced === p.rule}
-          busy={tuningBusy}
-          onAdjust={() => decide(p, 'adjust')}
-          onKeep={() => decide(p, 'keep')}
-        />
-      ))}
-
-      {tuning && tuning.adjusted.length > 0 && (
-        <SettingsGroup title={ALERT_TUNING.groupTitle}>
-          {tuning.adjusted.map((item) => (
-            <AdjustedAlertRow key={item.rule} item={item} busy={tuningBusy} onRestore={() => confirmRestore(item)} />
-          ))}
-        </SettingsGroup>
-      )}
     </Screen>
   );
 }

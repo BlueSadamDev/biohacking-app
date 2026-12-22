@@ -11,6 +11,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 
 import { latestBackup, readTableCsv, type ColumnInfo, type RestoreProblem, type TableData } from '@/domain/backupRestore';
+import { RESTORE_FLOOR_KEY } from '@/domain/syncPlan';
 
 import { EXPORT_TABLES } from './dataAdmin';
 import { getDb, writeTransaction } from './database';
@@ -93,8 +94,11 @@ export function restoreRowCount(restore: PreparedRestore): number {
   return restore.tables.reduce((n, t) => n + t.data.rows.length, 0);
 }
 
-/** Remplace les données par celles de la sauvegarde, en une seule transaction. */
-export async function applyRestore(restore: PreparedRestore): Promise<void> {
+/**
+ * Remplace les données par celles de la sauvegarde, en une seule transaction. La date de la restauration
+ * est gardée : la synchro ne supprime pas les données plus anciennes que Health Connect n'a pas.
+ */
+export async function applyRestore(restore: PreparedRestore, now: number = Date.now()): Promise<void> {
   await writeTransaction(async (tx) => {
     for (const table of RESET_WITH_RESTORE) await tx.execAsync(`DELETE FROM ${table}`);
     for (const { table, data } of restore.tables) {
@@ -109,6 +113,7 @@ export async function applyRestore(restore: PreparedRestore): Promise<void> {
         await statement.finalizeAsync();
       }
     }
+    await tx.runAsync('INSERT OR REPLACE INTO app_setting (key, value) VALUES (?, ?)', RESTORE_FLOOR_KEY, String(now));
   });
   invalidateNights();
 }

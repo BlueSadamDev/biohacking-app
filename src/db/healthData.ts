@@ -1,6 +1,7 @@
 // Lecture et écriture des données de santé dans la base locale.
 // Convertit les lignes de la base vers les types de `src/domain/`.
 
+import { RESTORE_FLOOR_KEY, type LocalRow } from '@/domain/syncPlan';
 import type { StepsRecord, WeightEntry } from '@/domain/daily';
 import { dayKey } from '@/domain/dates';
 import { SETTINGS } from '@/domain/settings';
@@ -102,10 +103,10 @@ export async function loadLocalRows(
   since: number,
   until: number,
   where = '1 = 1',
-): Promise<{ id: string; start: number; end: number }[]> {
+): Promise<LocalRow[]> {
   const db = await getDb();
   return db.getAllAsync(
-    `SELECT ${idColumn} AS id, ${startColumn} AS start, ${endColumn} AS "end" FROM ${table}
+    `SELECT ${idColumn} AS id, ${startColumn} AS start, ${endColumn} AS "end", origin FROM ${table}
      WHERE ${endColumn} >= ? AND ${startColumn} <= ? AND (${where})`,
     since,
     until,
@@ -126,15 +127,23 @@ export async function deleteRowsById(table: string, idColumn: string, ids: reado
   if (NIGHT_TABLES.has(table)) invalidateNights();
 }
 
-/** Enregistrements de FC présents en base entre deux instants (réconciliation d'une plage). */
-export async function heartRateRecordIds(start: number, end: number): Promise<string[]> {
+/** Enregistrements de FC qui ont des mesures dans une plage, avec la période couverte par celles-ci. */
+export async function heartRateRecords(start: number, end: number): Promise<LocalRow[]> {
   const db = await getDb();
-  const rows = await db.getAllAsync<{ record_id: string }>(
-    'SELECT DISTINCT record_id FROM hc_heart_rate WHERE time_ms BETWEEN ? AND ?',
+  return db.getAllAsync<LocalRow>(
+    `SELECT record_id AS id, MIN(time_ms) AS start, MAX(time_ms) AS "end", origin FROM hc_heart_rate
+     WHERE time_ms BETWEEN ? AND ? GROUP BY record_id, origin`,
     start,
     end,
   );
-  return rows.map((r) => r.record_id);
+}
+
+/** Date de la dernière restauration d'une sauvegarde (ms), ou null si jamais restauré. */
+export async function getRestoreFloor(): Promise<number | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM app_setting WHERE key = ?', RESTORE_FLOOR_KEY);
+  const n = row ? Number(row.value) : NaN;
+  return Number.isFinite(n) ? n : null;
 }
 
 /** Supprime les mesures de FC d'enregistrements disparus, dans une plage seulement. */

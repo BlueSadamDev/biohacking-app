@@ -31,11 +31,11 @@ describe('plages de lecture de la fréquence cardiaque', () => {
 
 describe('réconciliation d’une période relue', () => {
   const local = [
-    { id: 'gardée', start: 100, end: 200 },
-    { id: 'disparue', start: 300, end: 400 },
-    { id: 'déborde', start: 50, end: 150 }, // commence avant la période : jamais supprimée
-    { id: 'mesure-disparue', start: 500, end: 500 },
-    { id: 'hors-période', start: 2000, end: 2000 },
+    { id: 'gardée', start: 100, end: 200, origin: 'zepp' },
+    { id: 'disparue', start: 300, end: 400, origin: 'zepp' },
+    { id: 'déborde', start: 50, end: 150, origin: 'zepp' }, // commence avant la période : jamais supprimée
+    { id: 'mesure-disparue', start: 500, end: 500, origin: 'zepp' },
+    { id: 'hors-période', start: 2000, end: 2000, origin: 'zepp' },
   ];
 
   it('supprime seulement les lignes entièrement dans la période que Health Connect ne renvoie plus', () => {
@@ -44,6 +44,18 @@ describe('réconciliation d’une période relue', () => {
 
   it('ne supprime rien quand tout est encore renvoyé', () => {
     expect(rowsToDelete(local, new Set(local.map((r) => r.id)), 0, 5000)).toEqual([]);
+  });
+
+  it('après une restauration : une ligne antérieure n’est supprimée que si la même application la remplace', () => {
+    const rows = [
+      { id: 'absente', start: 100, end: 200, origin: 'zepp' },
+      { id: 'réécrite', start: 300, end: 400, origin: 'zepp' },
+      { id: 'autre application', start: 300, end: 400, origin: 'autre' },
+      { id: 'voisine', start: 400, end: 450, origin: 'zepp' }, // commence à la fin de la réécrite : gardée
+      { id: 'postérieure', start: 700, end: 800, origin: 'zepp' },
+    ];
+    const returned = [{ start: 310, end: 400, origin: 'zepp' }];
+    expect(rowsToDelete(rows, new Set(), 0, 1000, { floor: 600, returned })).toEqual(['réécrite', 'postérieure']);
   });
 });
 

@@ -1,4 +1,4 @@
-// Composants du coach (DESIGN.md, « Écrans du lot 4 ») : badge « 100 % sur ton téléphone »,
+// Composants du coach (DESIGN.md, « Écrans du lot 4 ») : résumé de la semaine,
 // carte « Bilan de la semaine », lien « Pourquoi ? », bulle de réponse et panneau du bas.
 
 import { useEffect, useRef, useState } from 'react';
@@ -15,7 +15,7 @@ import { itemsNotInSynthesis, type WeeklyReview } from '@/domain/weeklyReview';
 import { AppText } from './AppText';
 import { SecondaryButton } from './Buttons';
 import { formatShortDate } from './format';
-import { LockIcon, SendIcon, StopIcon } from './Icons';
+import { SendIcon, StopIcon } from './Icons';
 import { colors, fonts, radius, TOUCH } from './theme';
 
 /** Lien « Pourquoi ? » en bas d'une carte alerte ou lien observé (masqué sans modèle : à l'appelant). */
@@ -214,27 +214,38 @@ function WhyContent({ request, onClose }: { request: WhyRequest; onClose: () => 
   );
 }
 
-/** Badge : pilule de 32 px, fond surface, cadenas 14 px + texte 12 textSoft. Ouvre l'écran Modèle. */
-export function PrivacyBadge({ onPress }: { onPress: () => void }) {
+/**
+ * Résumé du bilan sur l'onglet Coach (refonte, étape 4) : la phrase de synthèse, les actions numérotées,
+ * puis « Voir les chiffres », qui ouvre le bilan complet.
+ */
+export function WeekSummaryCard({ review, onOpen }: { review: WeeklyReview; onOpen: () => void }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="100 % sur ton téléphone : ouvrir le modèle du coach"
-      onPress={onPress}
-      hitSlop={6}
-      style={({ pressed }) => [styles.badge, pressed && { opacity: 0.7 }]}>
-      <LockIcon size={14} color={colors.textSoft} />
-      <AppText style={styles.badgeText}>100 % sur ton téléphone</AppText>
-    </Pressable>
+    <View style={styles.summary}>
+      <AppText style={styles.summarySynthesis}>{review.synthesis}</AppText>
+      {review.actions.length > 0 && <AppText style={styles.todo}>{COACH.todo}</AppText>}
+      {review.actions.map((a, i) => (
+        <View key={i} style={[styles.actionRow, i > 0 && styles.actionSeparator]}>
+          <View style={styles.number}>
+            <AppText style={styles.numberText}>{i + 1}</AppText>
+          </View>
+          <AppText style={styles.summaryAction}>{a}</AppText>
+        </View>
+      ))}
+      <Pressable
+        accessibilityRole="button"
+        onPress={onOpen}
+        style={({ pressed }) => [styles.seeFigures, pressed && { opacity: 0.7 }]}>
+        <AppText style={styles.seeFiguresText}>{COACH.seeFigures}</AppText>
+      </Pressable>
+    </View>
   );
 }
 
-/** Carte « Bilan de la semaine ». */
 /**
- * Carte du bilan. Lot 5b : sous le titre, « Rédigé le [jour] à [heure] » (« · provisoire » pour un bilan
- * à la demande) ; `newData` : une ligne info quand des données sont arrivées depuis.
+ * Bilan complet (ouvert par « Voir les chiffres » et depuis l'historique). Lot 5b : sous le titre, « Rédigé le
+ * [jour] à [heure] » (« · provisoire » pour un bilan à la demande). `factsOpen` : chiffres affichés d'emblée.
  */
-export function WeeklyReviewCard({ review, newData = false }: { review: WeeklyReview; newData?: boolean }) {
+export function WeeklyReviewCard({ review, factsOpen = false }: { review: WeeklyReview; factsOpen?: boolean }) {
   const written = new Date(review.createdMs);
   const day = written.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const time = `${String(written.getHours()).padStart(2, '0')}:${String(written.getMinutes()).padStart(2, '0')}`;
@@ -252,7 +263,6 @@ export function WeeklyReviewCard({ review, newData = false }: { review: WeeklyRe
         {COACH.writtenAt(day, time)}
         {review.kind === 'on-demand' ? ` · ${COACH.provisional}` : ''}
       </AppText>
-      {newData && <AppText style={styles.newData}>{COACH.newData}</AppText>}
       <AppText style={styles.synthesis}>{review.synthesis}</AppText>
       {/* Points déjà dits par la synthèse : pas répétés en dessous. */}
       {worked.length > 0 && <Line label="Ce qui a marché" color={colors.good} text={`${joinList(worked)}.`} />}
@@ -266,7 +276,7 @@ export function WeeklyReviewCard({ review, newData = false }: { review: WeeklyRe
           {i + 1}. {a}
         </AppText>
       ))}
-      {review.facts.length > 0 && <FactsToggle text={review.facts.join(' · ')} />}
+      {review.facts.length > 0 && <FactsToggle text={review.facts.join(' · ')} initiallyShown={factsOpen} />}
     </View>
   );
 }
@@ -281,7 +291,6 @@ function Line({ label, color, text }: { label: string; color: string; text: stri
 }
 
 const styles = StyleSheet.create({
-  newData: { fontFamily: fonts.body500, fontSize: 13, color: colors.infoText },
   why: { minHeight: TOUCH, justifyContent: 'center', alignSelf: 'flex-start' },
   whyText: { fontFamily: fonts.body600, fontSize: 13, color: colors.infoText },
   bubble: {
@@ -306,7 +315,7 @@ const styles = StyleSheet.create({
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    minHeight: 36,
+    minHeight: TOUCH,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: radius.pill,
@@ -354,16 +363,16 @@ const styles = StyleSheet.create({
   sheetBody: { flexGrow: 0 },
   sheetContent: { gap: 12 },
   notice: { fontSize: 11, color: colors.tabInactive, textAlign: 'center' },
-  badge: {
-    height: 32,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  badgeText: { fontFamily: fonts.body400, fontSize: 12, color: colors.textSoft },
+  summary: { backgroundColor: colors.surface, borderRadius: radius.card, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 4 },
+  summarySynthesis: { fontFamily: fonts.display600, fontSize: 21, lineHeight: 28, color: colors.text },
+  todo: { fontFamily: fonts.body500, fontSize: 13, color: colors.textMuted, marginTop: 14 },
+  actionRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
+  actionSeparator: { borderTopWidth: 1, borderColor: colors.surfaceAlt },
+  number: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.track, alignItems: 'center', justifyContent: 'center' },
+  numberText: { fontFamily: fonts.display600, fontSize: 14, color: colors.text },
+  summaryAction: { flex: 1, fontFamily: fonts.body500, fontSize: 15, color: colors.text },
+  seeFigures: { minHeight: TOUCH, justifyContent: 'center', borderTopWidth: 1, borderColor: colors.surfaceAlt },
+  seeFiguresText: { fontFamily: fonts.body600, fontSize: 14, color: colors.infoText },
   card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: 16, gap: 8 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   label: {

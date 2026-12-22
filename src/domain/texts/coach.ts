@@ -2,6 +2,16 @@
 // Modèle du coach. Les consignes données au modèle restent dans coachPrompt.ts.
 
 export const COACH = {
+  /** Écran Coach (refonte, étape 4). */
+  yourWeek: 'Ta semaine',
+  todo: 'À faire cette semaine',
+  seeFigures: 'Voir les chiffres',
+  askCoach: 'Demande-lui',
+  historyButton: 'Bilans et conversations précédents',
+  historyTitle: 'Historique',
+  firstReview: 'Ton premier bilan arrivera dimanche.',
+  separateAnswers: 'Il répond à chaque question séparément, sans se souvenir des précédentes.',
+  privacyNotice: 'Tout reste sur ton téléphone. Il n’invente pas de chiffre, et ce n’est pas un avis médical.',
   weeklyFailed: 'Le bilan de la semaine n’a pas pu être rédigé. Il sera réessayé à ta prochaine visite.',
   /** Bilans (lot 5b, étape 3). */
   writtenAt: (day: string, time: string) => `Rédigé le ${day} à ${time}`,

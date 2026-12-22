@@ -1,5 +1,5 @@
-// Onglet Coach (DESIGN.md, « Écrans du lot 4 ») : en-tête + badge, carte du bilan de la semaine
-// (le plus récent, étape C4), questions suggérées, conversation, champ de question (étape C6).
+// Onglet Coach (DESIGN.md, « Refonte des écrans », étape 4) : résumé du bilan de la semaine (le plus récent),
+// conversation, questions suggérées, champ de question ; l'historique derrière un bouton.
 // Le bilan dû est rédigé à l'ouverture de l'onglet. Pour les questions, le modèle est chargé à la
 // première question et libéré quand on quitte l'onglet. Jamais deux modèles en même temps : pas de
 // question pendant la rédaction du bilan. Sans modèle installé : une carte unique vers l'écran Modèle.
@@ -12,20 +12,23 @@ import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, View, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/AppText';
-import { ChevronRow, PrimaryButton, SecondaryButton } from '@/components/Buttons';
+import { PrimaryButton, RoundButton, SecondaryButton } from '@/components/Buttons';
 import { Card } from '@/components/Card';
 import {
   CoachAnswer,
-  PrivacyBadge,
   QuestionBubble,
   QuestionInput,
   SuggestedQuestions,
-  WeeklyReviewCard,
+  WeekSummaryCard,
 } from '@/components/CoachViews';
-import { colors, space } from '@/components/theme';
+import { formatShortDate } from '@/components/format';
+import { HistoryIcon } from '@/components/Icons';
+import { Section } from '@/components/ListRows';
+import { colors, fonts, space } from '@/components/theme';
 import { ChatSession, lastChatRejections } from '@/coach/chatSession';
 import { loadCoachContext } from '@/coach/contextLoader';
 import { getInstalledModel } from '@/coach/modelStore';
+import { consumeRelaunchRequest } from '@/coach/relaunchRequest';
 import { generateDueWeeklyReview, generateOnDemandReview, type WeeklyJob } from '@/coach/weeklyService';
 import { getUserSettings } from '@/db/appSettings';
 import { loadExchanges } from '@/db/coachMessages';
@@ -33,7 +36,7 @@ import { latestDataEnds, loadLatestWeeklyReview } from '@/db/coachWeekly';
 import type { CoachContext } from '@/domain/coachContext';
 import { asksForValue, normalizeQuestion, suggestedQuestions, visibleExchanges, type CoachExchange } from '@/domain/coachQuestions';
 import { dayKey } from '@/domain/dates';
-import { hasNewDataSince } from '@/domain/reviewHistory';
+import { hasNewDataSince, reviewId } from '@/domain/reviewHistory';
 import { SETTINGS } from '@/domain/settings';
 import { COACH } from '@/domain/texts/coach';
 import type { WeeklyReview } from '@/domain/weeklyReview';
@@ -55,6 +58,8 @@ export default function CoachScreen() {
   const [error, setError] = useState<string | null>(null);
   const job = useRef<WeeklyJob | null>(null);
   const busy = useRef(false);
+  /** Question en cours de réponse (pas de bilan relancé pendant ce temps). */
+  const asking = useRef(false);
 
   // Questions libres.
   const [exchanges, setExchanges] = useState<CoachExchange[]>([]);
@@ -78,6 +83,39 @@ export default function CoachScreen() {
       .catch(() => setNewData(false));
   }, []);
 
+  /**
+   * « Relancer le bilan » (lot 5b) : bilan à la demande sur les 7 derniers jours. Mêmes règles que le bilan
+   * du dimanche : pas de question pendant la rédaction, état de la rédaction avec « Arrêter » (texte montré une fois validé), rien
+   * d'enregistré si l'onglet est quitté, modèle libéré ensuite.
+   */
+  const relaunch = useCallback(() => {
+    if (busy.current || asking.current) return;
+    busy.current = true;
+    setError(null);
+    setWritingKind('on-demand');
+    setWriting(true);
+    session.current?.close().catch(() => undefined);
+    session.current = null;
+    generateOnDemandReview(
+      (t) => {
+        if (t === '') setAttempt((a) => a + 1);
+      },
+      (j) => {
+        job.current = j;
+      },
+    )
+      .then((review) => {
+        if (review) showReview(review);
+      })
+      .catch(() => setError(COACH.relaunchFailed))
+      .finally(() => {
+        busy.current = false;
+        job.current = null;
+        setWriting(false);
+        setAttempt(0);
+      });
+  }, [showReview]);
+
   const load = useCallback((hasModel: boolean) => {
     loadLatestWeeklyReview()
       .then(showReview)
@@ -90,6 +128,8 @@ export default function CoachScreen() {
       context.current = ctx;
       setSuggestions(ctx ? suggestedQuestions(ctx, all) : [...SETTINGS.coach.questions.general]);
     });
+    // « Relancer le bilan » demandé depuis le bilan ouvert : remplace le bilan dû.
+    if (consumeRelaunchRequest()) return relaunch();
     if (busy.current) return;
     // Bilan dû (dimanche, ou premier passage suivant) : rédigé maintenant, modèle libéré ensuite.
     busy.current = true;
@@ -115,40 +155,7 @@ export default function CoachScreen() {
         setWriting(false);
         setAttempt(0);
       });
-  }, [showReview]);
-
-  /**
-   * « Relancer le bilan » (lot 5b) : bilan à la demande sur les 7 derniers jours. Mêmes règles que le bilan
-   * du dimanche : pas de question pendant la rédaction, état de la rédaction avec « Arrêter » (texte montré une fois validé), rien
-   * d'enregistré si l'onglet est quitté, modèle libéré ensuite.
-   */
-  const relaunch = useCallback(() => {
-    if (busy.current || pending) return;
-    busy.current = true;
-    setError(null);
-    setWritingKind('on-demand');
-    setWriting(true);
-    session.current?.close().catch(() => undefined);
-    session.current = null;
-    generateOnDemandReview(
-      (t) => {
-        if (t === '') setAttempt((a) => a + 1);
-      },
-      (j) => {
-        job.current = j;
-      },
-    )
-      .then((review) => {
-        if (review) showReview(review);
-      })
-      .catch(() => setError(COACH.relaunchFailed))
-      .finally(() => {
-        busy.current = false;
-        job.current = null;
-        setWriting(false);
-        setAttempt(0);
-      });
-  }, [pending, showReview]);
+  }, [relaunch, showReview]);
 
   const refresh = useCallback(() => {
     const hasModel = getInstalledModel() !== null;
@@ -184,6 +191,7 @@ export default function CoachScreen() {
       setDraft('');
       setError(null);
       follow.current = true;
+      asking.current = true;
       setPending({ question, attempt: 0 });
       if (!session.current) session.current = new ChatSession();
       try {
@@ -200,6 +208,7 @@ export default function CoachScreen() {
       } catch {
         setError('Le coach n’a pas pu répondre. Réessaie dans un instant.');
       } finally {
+        asking.current = false;
         setPending(null);
       }
     },
@@ -219,11 +228,14 @@ export default function CoachScreen() {
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => follow.current && scroll.current?.scrollToEnd({ animated: true })}>
         <View style={styles.header}>
-          <View style={styles.titles}>
-            <AppText variant="label">Ton coach Aube</AppText>
-            <AppText variant="title">Coach</AppText>
-          </View>
-          <PrivacyBadge onPress={() => router.push('/coach-modele')} />
+          <AppText variant="title" style={styles.title}>
+            Coach
+          </AppText>
+          {installed && enabled && (
+            <RoundButton label={COACH.historyButton} onPress={() => router.push('/coach-historique')}>
+              <HistoryIcon size={22} />
+            </RoundButton>
+          )}
         </View>
 
         {enabled === null ? null : !enabled ? (
@@ -264,16 +276,28 @@ export default function CoachScreen() {
                 <SecondaryButton title="Arrêter" onPress={() => job.current?.stop()} />
               </Card>
             )}
-            {!writing && latest && <WeeklyReviewCard review={latest} newData={newData} />}
+            {!writing && latest && (
+              <Section
+                title={COACH.yourWeek}
+                note={`${formatShortDate(latest.weekStart)} – ${formatShortDate(latest.weekEnd)}${
+                  latest.kind === 'on-demand' ? ` · ${COACH.provisional}` : ''
+                }`}>
+                <WeekSummaryCard
+                  review={latest}
+                  onOpen={() => router.push({ pathname: '/coach-bilan', params: { id: reviewId(latest), latest: '1' } })}
+                />
+              </Section>
+            )}
             {!writing && !latest && !error && (
               <AppText variant="bodySmall" style={styles.center}>
-                Ton premier bilan arrivera dimanche.
+                {COACH.firstReview}
               </AppText>
             )}
-            {!writing && <SecondaryButton title={COACH.relaunch} onPress={relaunch} disabled={!!pending} />}
-            {latest && !writing && <ChevronRow label={COACH.previousReviews} onPress={() => router.push('/coach-bilans')} />}
-
-            <ChevronRow label={COACH.previousConversations} onPress={() => router.push('/coach-conversations')} />
+            {!writing && latest && newData && <AppText style={styles.newData}>{COACH.newData}</AppText>}
+            {/* Relancer : sur l'écran seulement quand c'est utile, sinon dans le bilan ouvert. */}
+            {!writing && (newData || !latest) && (
+              <SecondaryButton title={COACH.relaunch} onPress={relaunch} disabled={!!pending} />
+            )}
 
             {exchanges.map((e) => (
               <View key={e.id} style={styles.exchange}>
@@ -310,8 +334,12 @@ export default function CoachScreen() {
               </AppText>
             )}
 
-            {!pending && <SuggestedQuestions questions={suggestions} onAsk={ask} disabled={writing} />}
-            <AppText style={styles.notice}>Il répond à chaque question séparément, sans se souvenir des précédentes.</AppText>
+            {exchanges.length > 0 && <AppText style={styles.notice}>{COACH.separateAnswers}</AppText>}
+            {!pending && suggestions.length > 0 && (
+              <Section title={COACH.askCoach}>
+                <SuggestedQuestions questions={suggestions} onAsk={ask} disabled={writing} />
+              </Section>
+            )}
           </>
         )}
       </ScrollView>
@@ -328,9 +356,7 @@ export default function CoachScreen() {
             running={!!pending}
             maxLength={SETTINGS.coach.questions.maxLength}
           />
-          <AppText style={styles.notice}>
-            Le coach explique tes chiffres, il n’en invente pas. Ce n’est pas un avis médical.
-          </AppText>
+          <AppText style={styles.notice}>{COACH.privacyNotice}</AppText>
         </View>
       )}
     </KeyboardAvoidingView>
@@ -341,13 +367,13 @@ const styles = StyleSheet.create({
   statusStrip: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.bg },
   root: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: space.screen, paddingBottom: 16, gap: space.block },
-  // Le badge passe sous le titre si la place manque (grands textes du système).
-  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
-  titles: { gap: 2 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  title: { flex: 1 },
   intro: { gap: 12 },
   writingHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   exchange: { gap: 8 },
   soft: { color: colors.textSoft },
+  newData: { fontFamily: fonts.body500, fontSize: 13, color: colors.infoText },
   center: { textAlign: 'center' },
   notice: { fontSize: 11, color: colors.tabInactive, textAlign: 'center' },
   inputBar: {

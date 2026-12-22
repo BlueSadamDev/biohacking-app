@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { requestRelaunch } from '@/coach/relaunchRequest';
+import { SecondaryButton } from '@/components/Buttons';
 import { WeeklyReviewCard } from '@/components/CoachViews';
 import { BackHeader, Screen } from '@/components/Screen';
 import { loadReview } from '@/db/coachWeekly';
@@ -14,7 +16,8 @@ import type { WeeklyReview } from '@/domain/weeklyReview';
 
 export default function CoachReviewScreen() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `latest` : ouvert depuis l'onglet Coach, où le bilan peut être relancé.
+  const { id, latest } = useLocalSearchParams<{ id: string; latest?: string }>();
   const [review, setReview] = useState<WeeklyReview | null | undefined>(undefined);
 
   useEffect(() => {
@@ -32,7 +35,16 @@ export default function CoachReviewScreen() {
           {COACH.reviewMissing}
         </AppText>
       )}
-      {review && <WeeklyReviewCard review={review} />}
+      {review && <WeeklyReviewCard review={review} factsOpen={latest === '1'} />}
+      {review && latest === '1' && (
+        <SecondaryButton
+          title={COACH.relaunch}
+          onPress={() => {
+            requestRelaunch();
+            router.back();
+          }}
+        />
+      )}
     </Screen>
   );
 }

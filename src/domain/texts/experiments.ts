@@ -398,7 +398,6 @@ export const EXPERIMENTS = {
   error: 'Impossible de lire tes expériences. Tire vers le bas pour réessayer.',
   notFound: 'Cette expérience n’existe plus.',
   back: 'Mes expériences',
-  tendancesRow: (running: number) => (running > 0 ? `Mes expériences · ${running} en cours` : 'Mes expériences'),
 
   // Présentation
   hourTitle: 'Heure testée',

@@ -1,231 +1,145 @@
-// Onglet Tendances (DESIGN.md, « Écrans du lot 3 » et « Écrans du lot 5c »).
-// « Calculé sur tes 90 derniers jours » + « Ce que tes données disent », pastilles vers les détails
-// (HRV, FC au repos, Sommeil, Poids), « Ce que tes données montrent » (analyses assez sûres, ligne
-// « En préparation », lien vers Découvertes, lien vers Mes expériences (lot 5e), rappel), « Liens observés » (3 au plus, du plus fort au
-// plus faible), puis la mention en bas. Sans lien fiable : « Pas encore assez de données… ».
+// Onglet Tendances (refonte, étape 3 ; DESIGN.md, « Refonte des écrans ») : les 4 mesures en tuiles (détail à un
+// toucher), un seul résultat mis en avant, puis trois lignes vers les découvertes, les expériences et les analyses
+// en préparation. Le reste des résultats est dans src/app/decouvertes.tsx.
 
-import { useFocusEffect, useRouter, type Href } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { ChevronRow } from '@/components/Buttons';
-import { InsightCard, insightFacts } from '@/components/InsightViews';
 import { WhySheet, type WhyRequest } from '@/components/CoachViews';
+import { formatDecimal } from '@/components/format';
+import { InsightCard } from '@/components/InsightViews';
 import { LinkCard } from '@/components/LinkCard';
-import { isCoachAvailable } from '@/coach/availability';
+import { ListRow, RowGroup, Section } from '@/components/ListRows';
+import { formatMetric, METRIC_LABEL } from '@/components/metricView';
 import { Screen } from '@/components/Screen';
-import { colors, fonts, radius } from '@/components/theme';
+import { colors, space } from '@/components/theme';
+import { TrendTile } from '@/components/TrendTile';
 import { useHealthData } from '@/components/useHealthData';
-import { loadDiscoveryHistory, loadLatestAnalysisRun } from '@/db/analyses';
-import { getUserSettings } from '@/db/appSettings';
+import { useInsights, whyInsight, whyLink } from '@/components/useInsights';
 import { loadExperiments } from '@/db/experiments';
-import { loadCorrelations } from '@/db/trendsData';
-import type { CorrelationReport } from '@/domain/correlations';
-import { researchFor } from '@/domain/coachResearch';
-import { discoveryJourneys, insightsOf } from '@/domain/insights';
+import { loadBodyComposition } from '@/db/sportData';
+import type { BodyComposition } from '@/domain/bodyComposition';
+import { dayKey } from '@/domain/dates';
+import type { Experiment } from '@/domain/experiments';
+import { homeExperiment } from '@/domain/experimentView';
+import { highlightOf } from '@/domain/insights';
+import type { Metric } from '@/domain/recap';
 import { SETTINGS } from '@/domain/settings';
-import { EXPERIMENTS } from '@/domain/texts/experiments';
 import { INSIGHTS } from '@/domain/texts/insights';
-import { plainText } from '@/domain/texts/markup';
+import { DIRECTION_LABEL, experimentsRow, TRENDS } from '@/domain/texts/trends';
+import { measureTrend, weightDirection } from '@/domain/trends';
 
-const DETAILS: { label: string; href: Href }[] = [
-  { label: 'HRV', href: '/detail/hrv' },
-  { label: 'FC au repos', href: '/detail/restingHr' },
-  { label: 'Sommeil', href: '/detail/sleep' },
-  { label: 'Poids', href: '/detail/poids' },
-];
-
-/** Section « Ce que tes données montrent » : cartes, ligne « En préparation », nombre de liens suivis. */
-type InsightsState = {
-  /** null : analyses pas encore calculées. */
-  insights: ReturnType<typeof insightsOf> | null;
-  followed: number;
-  caloriesKcal: number | null;
-  /** Lot 5e : expériences en cours (0 ou 1). */
-  runningExperiments: number;
-};
-
-async function loadInsights(): Promise<InsightsState> {
-  const [run, history, user, experiments] = await Promise.all([
-    loadLatestAnalysisRun(),
-    loadDiscoveryHistory(),
-    getUserSettings(),
-    loadExperiments().catch(() => []),
-  ]);
-  return {
-    runningExperiments: experiments.filter((e) => e.status === 'running').length,
-    insights: run ? insightsOf(run.results) : null,
-    followed: discoveryJourneys(history, run?.results).followed.length,
-    caloriesKcal: user.caloriesKcal,
-  };
-}
+const METRICS: readonly Metric[] = ['hrv', 'restingHr', 'sleep'];
 
 export default function TrendsScreen() {
   const router = useRouter();
-  const { nights, syncing, sync } = useHealthData();
-  const [report, setReport] = useState<CorrelationReport | null>(null);
-  const [error, setError] = useState(false);
-  const [insights, setInsights] = useState<InsightsState | null>(null);
-  const [insightsError, setInsightsError] = useState(false);
-  const [coach, setCoach] = useState(false);
+  const { nights, periods, recap, syncing, sync } = useHealthData();
+  const { state, error, links, linksError, coach } = useInsights();
+  const [body, setBody] = useState<BodyComposition | null>(null);
+  const [experiments, setExperiments] = useState<Experiment[]>([]);
   const [why, setWhy] = useState<WhyRequest | null>(null);
-
-  // Coach activé et modèle installé ? (lien « Pourquoi ? » sur les cartes)
-  useFocusEffect(
-    useCallback(() => {
-      isCoachAvailable()
-        .then(setCoach)
-        .catch(() => setCoach(false));
-    }, []),
-  );
+  const today = recap?.date ?? dayKey(new Date());
 
   const refresh = useCallback(() => {
-    loadCorrelations()
-      .then((r) => {
-        setReport(r);
-        setError(false);
-      })
-      .catch(() => setError(true));
-    loadInsights()
-      .then((r) => {
-        setInsights(r);
-        setInsightsError(false);
-      })
-      .catch(() => setInsightsError(true));
+    // La force ne sert qu'à la phrase d'interprétation, qui n'est pas affichée ici.
+    loadBodyComposition([])
+      .then(setBody)
+      .catch(() => undefined);
+    loadExperiments()
+      .then(setExperiments)
+      .catch(() => undefined);
   }, []);
   useFocusEffect(refresh);
-  // Après une synchro (nouvelles nuits), on recalcule.
   useEffect(refresh, [nights, refresh]);
 
-  const c = SETTINGS.correlations;
+  const measures = useMemo(() => METRICS.map((metric) => ({ metric, trend: measureTrend(nights, metric, today, periods) })), [nights, periods, today]);
+  const direction = weightDirection(body?.trend ?? null);
+
+  const insights = state?.insights ?? null;
+  const highlight = highlightOf(insights?.cards ?? [], links ?? []);
+  // Une analyse s'affiche sans attendre les liens ; un lien attend les analyses, qui passent avant lui.
+  const waiting = (state === null && !error) || (highlight === null && links === null && !linksError);
+  const results = state && links ? (insights?.cards.length ?? 0) + links.length : 0;
+  const pending = insights?.pending.length ?? 0;
 
   return (
     <Screen refreshing={syncing} syncing={syncing} onRefresh={sync}>
-      <View>
-        <AppText variant="small">Calculé sur tes {c.windowDays} derniers jours</AppText>
-        <AppText variant="title">Ce que tes données disent</AppText>
-      </View>
-
-      <View style={styles.pills}>
-        {DETAILS.map((d) => (
-          <Pressable
-            key={d.label}
-            accessibilityRole="button"
-            accessibilityHint={`Ouvre le détail ${d.label}`}
-            onPress={() => router.push(d.href)}
-            hitSlop={4}
-            style={({ pressed }) => [styles.pill, pressed && { opacity: 0.7 }]}>
-            <AppText style={styles.pillText}>{d.label}</AppText>
-          </Pressable>
-        ))}
-      </View>
-
-      <AppText variant="label">{INSIGHTS.section}</AppText>
-      {insightsError ? (
-        <AppText variant="bodySmall">{INSIGHTS.error}</AppText>
-      ) : insights === null ? (
-        <ActivityIndicator color={colors.text} />
-      ) : (
-        <>
-          {insights.insights === null ? (
-            <AppText variant="bodySmall" style={styles.soft}>
-              {INSIGHTS.notYet}
-            </AppText>
-          ) : (
-            <>
-              {insights.insights.cards.length === 0 && (
-                <AppText variant="bodySmall" style={styles.soft}>
-                  {INSIGHTS.empty}
-                </AppText>
-              )}
-              {insights.insights.cards.map((card) => (
-                <InsightCard
-                  key={card.id}
-                  insight={card}
-                  caloriesKcal={insights.caloriesKcal}
-                  // « Pourquoi ? » (lot 5c, étape 3) seulement si le modèle du coach est installé.
-                  onWhy={
-                    coach
-                      ? () =>
-                          setWhy({
-                            task: { kind: 'why-insight', facts: insightFacts(card), research: researchFor(card.id, card.unexpected) },
-                            date: null,
-                            title: INSIGHTS.name(card.id),
-                          })
-                      : undefined
-                  }
-                />
-              ))}
-              {insights.insights.pending.length > 0 && (
-                <View style={styles.pendingBlock}>
-                  <AppText variant="label">{INSIGHTS.pendingTitle}</AppText>
-                  {INSIGHTS.pendingLines(insights.insights.pending).map((line) => (
-                    <AppText key={line} style={styles.pending}>
-                      {`· ${line}`}
-                    </AppText>
-                  ))}
-                </View>
-              )}
-            </>
-          )}
-          <ChevronRow label={INSIGHTS.discoveriesRow(insights.followed)} onPress={() => router.push('/decouvertes')} />
-          <ChevronRow label={EXPERIMENTS.tendancesRow(insights.runningExperiments)} onPress={() => router.push('/experiences')} />
-        </>
-      )}
-      <AppText variant="small" style={styles.center}>
-        {INSIGHTS.reminder}
+      <AppText variant="title" accessibilityRole="header">
+        {TRENDS.title}
       </AppText>
 
-      <AppText variant="label">Liens observés</AppText>
-      {error ? (
-        <AppText variant="bodySmall">Impossible de calculer les liens. Tire vers le bas pour réessayer.</AppText>
-      ) : report === null ? (
-        <ActivityIndicator color={colors.text} />
-      ) : report.links.length === 0 ? (
-        <AppText variant="bodySmall" style={styles.soft}>
-          Pas encore assez de données pour repérer des liens fiables.
-        </AppText>
-      ) : (
-        report.links.map((link) => (
-          <LinkCard
-            key={link.id}
-            link={link}
-            // « Pourquoi ? » seulement si le modèle du coach est installé.
-            onWhy={
-              coach
-                ? () =>
-                    setWhy({ task: { kind: 'why-link', sentence: plainText(link.sentence) }, date: null, title: plainText(link.sentence) })
-                : undefined
-            }
+      <Section title={TRENDS.measures} updating={syncing}>
+        <View style={styles.tiles}>
+          {measures.map(({ metric, trend }) => {
+            const shown = trend.average === null ? { value: '—' } : formatMetric(metric, trend.average);
+            return (
+              <TrendTile
+                key={metric}
+                label={METRIC_LABEL[metric]}
+                {...shown}
+                word={trend.average !== null && trend.direction ? DIRECTION_LABEL[trend.direction] : undefined}
+                points={trend.points}
+                onPress={() => router.push({ pathname: '/detail/[metric]', params: { metric } })}
+              />
+            );
+          })}
+          <TrendTile
+            label={TRENDS.weight}
+            value={body?.average7d == null ? '—' : formatDecimal(body.average7d, 1)}
+            unit={body?.average7d == null ? undefined : 'kg'}
+            word={body?.average7d != null && direction ? DIRECTION_LABEL[direction] : undefined}
+            points={(body?.curve ?? []).slice(-SETTINGS.coach.context.longDays).map((p) => p.value)}
+            onPress={() => router.push('/detail/poids')}
           />
-        ))
-      )}
+        </View>
+        <AppText variant="small">{TRENDS.measuresNote}</AppText>
+      </Section>
 
-      <View style={styles.footer}>
-        <AppText variant="small" style={styles.center}>
-          Seuls les liens assez réguliers sur au moins {c.minDays} jours sont affichés.
-        </AppText>
-      </View>
+      <Section title={TRENDS.noticed}>
+        {waiting ? (
+          <ActivityIndicator color={colors.text} />
+        ) : highlight?.kind === 'insight' ? (
+          <InsightCard
+            insight={highlight.card}
+            caloriesKcal={state?.caloriesKcal ?? null}
+            summary
+            onWhy={coach ? () => setWhy(whyInsight(highlight.card)) : undefined}
+          />
+        ) : highlight?.kind === 'link' ? (
+          <LinkCard link={highlight.link} onWhy={coach ? () => setWhy(whyLink(highlight.link)) : undefined} />
+        ) : (
+          <AppText variant="bodySmall" style={styles.soft}>
+            {error
+              ? INSIGHTS.error
+              : linksError
+                ? TRENDS.linksError
+                : insights === null
+                  ? INSIGHTS.notYet
+                  : insights.cards.length > 0
+                    ? TRENDS.toConfirm
+                    : INSIGHTS.empty}
+          </AppText>
+        )}
+        {highlight && !waiting && <AppText variant="small">{INSIGHTS.reminder}</AppText>}
+      </Section>
+
+      <RowGroup>
+        <ListRow
+          row={{ title: TRENDS.allDiscoveries, value: results > 0 ? String(results) : undefined }}
+          onPress={() => router.push('/decouvertes')}
+        />
+        <ListRow row={experimentsRow(homeExperiment(experiments, periods, today))} onPress={() => router.push('/experiences')} />
+        {pending > 0 && <ListRow row={{ title: TRENDS.pending, value: String(pending) }} onPress={() => router.push('/analyses')} />}
+      </RowGroup>
+
       <WhySheet request={why} onClose={() => setWhy(null)} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pill: {
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    justifyContent: 'center',
-  },
-  pillText: { fontFamily: fonts.body500, fontSize: 13, color: colors.textSoft },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.grid },
   soft: { color: colors.textSoft },
-  pendingBlock: { gap: 4 },
-  pending: { fontFamily: fonts.body400, fontSize: 13, color: colors.textMuted },
-  footer: { gap: 4, marginTop: 8 },
-  center: { textAlign: 'center' },
 });

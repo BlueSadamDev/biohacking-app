@@ -1,5 +1,5 @@
 // Analyses affichées (DESIGN.md, « Écrans du lot 5c ») : carte d'une analyse de « Ce que tes données
-// montrent » (onglet Tendances) et carte d'un lien de l'écran Découvertes.
+// montrent » (Tendances et Découvertes) et carte d'un lien de l'écran Découvertes.
 
 import { StyleSheet, View } from 'react-native';
 
@@ -24,16 +24,28 @@ export function insightFacts(insight: Insight): string[] {
 /**
  * Carte d'une analyse : nom et jours étudiés, puis chaque constat (chiffre en relief) avec sa fourchette
  * et sa certitude en mots, puis l'action (ou, si le résultat va contre la recherche, la mention « à confirmer »).
+ * `summary` : seulement le constat le plus sûr (carte mise en avant de Tendances).
  */
-export function InsightCard({ insight, caloriesKcal, onWhy }: { insight: Insight; caloriesKcal: number | null; onWhy?: () => void }) {
+export function InsightCard({
+  insight,
+  caloriesKcal,
+  onWhy,
+  summary = false,
+}: {
+  insight: Insight;
+  caloriesKcal: number | null;
+  onWhy?: () => void;
+  summary?: boolean;
+}) {
   const main = insight.items[0];
+  const items = summary ? [main] : insight.items;
   return (
     <View style={styles.card}>
       <View style={styles.header}>
         <AppText style={styles.name}>{INSIGHTS.name(insight.id)}</AppText>
         <AppText variant="small">{INSIGHTS.days(insight.days, insight.yes)}</AppText>
       </View>
-      {insight.items.map((e) => (
+      {items.map((e) => (
         <View key={e.key} style={styles.item}>
           <RichText variant="constat" text={insightSentence(e)} />
           <AppText style={styles.range}>

@@ -1,10 +1,8 @@
-// Carte « Composition corporelle » de l'onglet Sport (DESIGN.md, « Écrans du lot 3 ») :
-// poids moyen 7 j (Space Grotesk 28/600), tendance en kg/semaine, courbe du poids lissé
-// avec la cible en pointillé, puis la phrase d'interprétation. Toucher la carte ouvre le détail du poids.
+// Composition corporelle, une carte par écran de détail (refonte, étape 3) : courbe du poids lissé (écran Poids),
+// masse grasse estimée, tour de taille. L'onglet Sport n'en montre qu'une ligne chacune.
 
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 
 import { scheduleMorningNotifications } from '@/background/morningNotification';
@@ -14,7 +12,6 @@ import type { BodyComposition } from '@/domain/bodyComposition';
 import { dayKey } from '@/domain/dates';
 import {
   BODY_MEASURES,
-  bodyConstat,
   fatNotEnough,
   fatValue,
   shortMonth,
@@ -22,13 +19,12 @@ import {
   weightLegend,
 } from '@/domain/texts/bodyMeasures';
 import { BODY } from '@/domain/texts/sport';
+import { SPORT_ROWS } from '@/domain/texts/sportRows';
 
 import { AppText } from './AppText';
 import { SecondaryButton } from './Buttons';
 import { Card } from './Card';
 import { formatDecimal } from './format';
-import { ChevronIcon } from './Icons';
-import { RichText } from './RichText';
 import { colors, fonts } from './theme';
 import { WaistSheet } from './WaistSheet';
 
@@ -128,22 +124,51 @@ function WaistMonths({ months }: { months: { month: string; value: number }[] })
   );
 }
 
-export function BodyCompositionCard({ data, extras, onWaistSaved }: { data: BodyComposition; extras: BodyExtras | null; onWaistSaved: () => void }) {
-  const router = useRouter();
+/** Courbe du poids lissé sur 8 semaines, avec la cible, et les pesées retenues (écran Poids). */
+export function WeightCurveCard({ data, weighings }: { data: BodyComposition; weighings: BodyExtras['weighings'] | null }) {
+  return (
+    <Card style={styles.card}>
+      <AppText variant="label">{SPORT_ROWS.curve}</AppText>
+      {data.curve.some((p) => p.value !== null) && <WeightCurve points={data.curve} target={data.targetKg} color={colors.info} />}
+      {data.targetKg !== null && (
+        <AppText variant="small" style={styles.legendText}>
+          {SPORT_ROWS.curveTarget}
+        </AppText>
+      )}
+      <AppText variant="small">{weightLegend(weighings)}</AppText>
+    </Card>
+  );
+}
+
+/** Masse grasse : toujours une estimation, jamais une mesure exacte. */
+export function FatCard({ fat }: { fat: BodyExtras['fat'] }) {
+  return (
+    <Card style={styles.card}>
+      <AppText variant="label">{BODY_MEASURES.fatEstimate}</AppText>
+      {fat.state === 'ok' ? (
+        <>
+          <AppText style={styles.value}>{fatValue(fat)}</AppText>
+          {fat.curve.some((p) => p.value !== null) && <WeightCurve points={fat.curve} target={null} color={colors.bar} dashed />}
+          <AppText variant="small">{BODY_MEASURES.fatLegend}</AppText>
+        </>
+      ) : (
+        <AppText variant="bodySmall" style={styles.soft}>
+          {fatNotEnough(fat.count, fat.required)}
+        </AppText>
+      )}
+    </Card>
+  );
+}
+
+/** Tour de taille : dernière mesure, un point par mois et le bouton de mesure. */
+export function WaistCard({ waist, onSaved }: { waist: BodyExtras['waist']; onSaved: () => void }) {
   const [sheet, setSheet] = useState(false);
-  const target = targetText(data);
-  const hasCurve = data.curve.some((p) => p.value !== null);
-  const constat = extras ? bodyConstat(extras.fat, extras.waist) : null;
-  const fat = extras?.fat;
-  const waist = extras?.waist;
-  const fatText = fat ? fatValue(fat) : null;
-  const fatHasCurve = fat?.state === 'ok' && fat.curve.some((p) => p.value !== null);
 
   async function saveWaist(cm: number): Promise<boolean> {
     try {
       await saveMeasure('waist', dayKey(new Date()), cm);
       setSheet(false);
-      onWaistSaved();
+      onSaved();
       scheduleMorningNotifications().catch(() => undefined);
       return true;
     } catch {
@@ -152,114 +177,30 @@ export function BodyCompositionCard({ data, extras, onWaistSaved }: { data: Body
   }
 
   return (
-    <Card style={styles.card}>
-      <View style={styles.header}>
-        <AppText variant="label">Composition corporelle</AppText>
-      </View>
-      {constat && <RichText variant="bodySmall" text={constat} />}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint="Ouvre le détail du poids"
-        onPress={() => router.push('/detail/poids')}
-        style={({ pressed }) => [styles.section, pressed && { opacity: 0.8 }]}>
-        <View style={styles.header}>
-          <AppText variant="label">{BODY_MEASURES.weightTitle}</AppText>
-          <ChevronIcon size={18} color={colors.textMuted} />
-        </View>
-        {data.average7d === null ? (
-          <AppText variant="bodySmall" style={styles.soft}>
-            Aucune pesée sur les 7 derniers jours. Pèse-toi le matin à jeun (saisie du matin ou balance Zepp).
-          </AppText>
-        ) : (
+    <>
+      <Card style={styles.card}>
+        {waist.last ? (
           <>
-            <View style={styles.valueRow}>
-              <AppText style={styles.value}>{formatDecimal(data.average7d, 1)}</AppText>
-              <AppText variant="unit"> kg · moyenne 7 j</AppText>
-            </View>
-            <AppText variant="small">
-              {data.trendKgPerWeek === null ? 'Tendance non calculable' : `${formatTrend(data.trendKgPerWeek)} (28 j)`}
-              {target ? ` · ${target}` : ''}
-            </AppText>
+            <AppText style={styles.value}>{waistValue(waist)}</AppText>
+            {waist.months.length > 0 && <WaistMonths months={waist.months} />}
           </>
+        ) : (
+          <AppText variant="bodySmall" style={styles.soft}>
+            {BODY_MEASURES.waistNone}
+          </AppText>
         )}
-        {hasCurve && (
-          <View style={styles.curve}>
-            <WeightCurve points={data.curve} target={data.targetKg} color={colors.info} />
-            <View style={styles.legend}>
-              <AppText variant="small" style={styles.legendText}>
-                Poids lissé · 8 semaines
-              </AppText>
-              {data.targetKg !== null && (
-                <AppText variant="small" style={styles.legendText}>
-                  - - Cible
-                </AppText>
-              )}
-            </View>
-          </View>
-        )}
-        <AppText variant="small" style={styles.legendText}>
-          {weightLegend(extras?.weighings ?? null)}
-        </AppText>
-        <AppText variant="bodySmall" style={{ color: TONE_COLOR[data.tone] }}>
-          {data.sentence}
-        </AppText>
-      </Pressable>
-
-      {fat && (
-        <View style={styles.section}>
-          <View style={styles.titleRow}>
-            <AppText variant="label">{BODY_MEASURES.fatTitle}</AppText>
-            <AppText variant="small" style={styles.legendText}>
-              {BODY_MEASURES.fatEstimate}
-            </AppText>
-          </View>
-          {fat.state === 'ok' ? (
-            <>
-              <AppText style={styles.value}>{fatText}</AppText>
-              {fatHasCurve && <WeightCurve points={fat.curve} target={null} color={colors.bar} dashed />}
-              <AppText variant="small" style={styles.legendText}>
-                {BODY_MEASURES.fatLegend}
-              </AppText>
-            </>
-          ) : (
-            <AppText variant="bodySmall" style={styles.soft}>
-              {fatNotEnough(fat.count, fat.required)}
-            </AppText>
-          )}
-        </View>
-      )}
-
-      {waist && (
-        <View style={styles.section}>
-          <AppText variant="label">{BODY_MEASURES.waistTitle}</AppText>
-          {waist.last ? (
-            <>
-              <AppText style={styles.value}>{waistValue(waist)}</AppText>
-              {waist.months.length > 0 && <WaistMonths months={waist.months} />}
-            </>
-          ) : (
-            <AppText variant="bodySmall" style={styles.soft}>
-              {BODY_MEASURES.waistNone}
-            </AppText>
-          )}
-          <SecondaryButton title={BODY_MEASURES.waistButton} onPress={() => setSheet(true)} />
-        </View>
-      )}
+        <AppText variant="small">{BODY_MEASURES.sheetFrequency}</AppText>
+      </Card>
+      <SecondaryButton title={BODY_MEASURES.waistButton} onPress={() => setSheet(true)} />
       <WaistSheet visible={sheet} onSave={saveWaist} onClose={() => setSheet(false)} />
-    </Card>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   card: { gap: 12 },
-  section: { gap: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 },
-  titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   monthRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   soft: { color: colors.textSoft },
-  valueRow: { flexDirection: 'row', alignItems: 'baseline' },
   value: { fontFamily: fonts.display600, fontSize: 28, color: colors.text },
-  curve: { gap: 4, marginVertical: 4 },
-  legend: { flexDirection: 'row', justifyContent: 'space-between' },
   legendText: { fontSize: 11 },
 });

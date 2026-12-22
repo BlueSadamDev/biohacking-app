@@ -962,8 +962,39 @@ Maquettes : canevas « Aube – Refonte des écrans » (valeurs fictives). Princ
   quand l'heure est limitée ou la dette non calculable, lumière du jour. Sans heure : la raison et l'action.
 - **Écran « Ton effort »** : cartes « Cible d’effort du jour » et « Charge récente ».
 
-### Étapes suivantes (validées, à faire)
-- Tendances et Sport : résumé d'abord, une ligne par mesure.
+### Étape 3 : Tendances et Sport
+- **Tendances**, dans l'ordre :
+  1. « Tes mesures » : 4 tuiles sur 2 colonnes (HRV, FC au repos, Sommeil, Poids) : libellé, moyenne sur
+     7 jours, mot de tendance (« En hausse », « Stable », « En baisse », 13 `textSoft`, sans jugement ni
+     couleur) et courbe de 30 jours sans axe (40 px, trait `bar` 2,5, dernier point `text`, interrompue les
+     jours sans mesure). Un toucher ouvre le détail. Dessous : « Moyenne sur 7 jours, courbe sur 30 » ;
+  2. « Ce que l'app a remarqué » : un seul résultat (son constat le plus sûr), « Pourquoi ? », puis le
+     rappel « Un lien observé n'est pas une preuve de cause. ». Analyse nette, sinon probable, sinon lien
+     observé le plus fort ; jamais un résultat contraire à la recherche ;
+  3. trois lignes : « Toutes les découvertes » (nombre de résultats), « Mes expériences » (« Jour 6 sur 20 »),
+     « Analyses en préparation » (nombre ; ligne absente s'il n'y en a pas).
+- **Mot de tendance** : moyenne 7 jours comparée à la moyenne 30 jours ; « Stable » jusqu'à 20 min d'écart
+  (sommeil), 1 bpm (FC au repos), 3 % (HRV) ; le poids garde sa règle sur 28 jours. Pas de mot avec moins de
+  3 nuits sur 7 ou de 14 nuits sur 30, ni si une période touche les 7 derniers jours.
+- **Découvertes** : « Ce que tes données montrent » (toutes les cartes), « Liens observés », puis « Parcours des
+  liens » (Suivis, Disparus) et le sens des états.
+- **Analyses en préparation** : une ligne par analyse, avec ce qu'il lui manque.
+- **Sport** (titre « Sport », semaine au-dessus), dans l'ordre :
+  1. « Séances à noter », seulement s'il y en a : une ligne par séance ;
+  2. résumé de la semaine : « Séances » et « Zone 2 » (Space Grotesk 24/600, cible en petit, jauge `info` de
+     8 px), puis la charge en une phrase (15, `textSoft`), **sans conseil** : le conseil du jour est à
+     l'accueil. Ouvre « Ta semaine » ;
+  3. « Force » : une ligne par exercice (1RM, tendance écrite en détail) ;
+  4. « Corps » : poids, masse grasse (toujours « Estimation »), tour de taille (« Mesurer » sans mesure) ; le
+     constat « Ton tour de taille a baissé de *2 cm* en un mois. » au-dessus quand il y en a un ;
+  5. « Idée de la semaine », absente s'il ne manque rien ;
+  6. bouton « Saisir ma séance de musculation ».
+- **Écrans de détail de Sport** : « Ta semaine » (séances, activité, zones cardiaques, carte « Charge
+  récente ») ; un écran par exercice (1RM en 48, tendance, une barre par semaine sur 12 semaines avec sa
+  valeur, dernière barre dans la couleur de la tendance) ; Poids (avec la courbe lissée sur 8 semaines et les
+  pesées écartées) ; Masse grasse ; Tour de taille (bouton de mesure) ; Idée de la semaine (carte suggestion).
+
+### Étape suivante (validée, à faire)
 - Coach et Réglages : Réglages quitte la barre de navigation (4 onglets) et s'ouvre depuis l'accueil.
 
 ## États à toujours prévoir

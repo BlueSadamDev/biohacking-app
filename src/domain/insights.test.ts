@@ -2,7 +2,8 @@
 
 import type { AnalysisEstimate, AnalysisResult } from './analyses';
 import type { Discovery } from './discoveries';
-import { discoveryJourneys, insightsOf } from './insights';
+import type { Link } from './correlations';
+import { discoveryJourneys, highlightOf, insightsOf } from './insights';
 import { textProblems } from './texts/guard';
 import { INSIGHTS, insightAction, insightRange, insightSentence } from './texts/insights';
 import { plainText } from './texts/markup';
@@ -193,5 +194,26 @@ describe('parcours des découvertes', () => {
     const latest = [computed('alcohol-caffeine', [est('alcoholHrv', 4, 1, 7, 'moyenne', true)])];
     expect(discoveryJourneys([row(K, '2026-12-01', 'probable', 4)], latest).followed[0].unexpected).toBe(true);
     expect(discoveryJourneys([row(K, '2026-12-01', 'probable', 4)]).followed[0].unexpected).toBe(false);
+  });
+});
+
+describe('résultat mis en avant dans Tendances', () => {
+  const links = [{ id: 'fort' }, { id: 'faible' }] as Link[];
+  const probable = computed('late-meal', [est('lateMealHrv', -3, -6, -1, 'moyenne')]);
+  const net = computed('alcohol-caffeine', [est('alcoholHrv', -5, -8, -2, 'forte')]);
+  const surprise = computed('fitness-fatigue', [est('fatigueDays', 5, 4, 6, 'forte', true)]);
+  const shown = (results: AnalysisResult[], l = links) => {
+    const h = highlightOf(insightsOf(results).cards, l);
+    return h === null ? null : h.kind === 'insight' ? h.card.id : h.link.id;
+  };
+  it('analyse nette, sinon probable, sinon le lien le plus fort', () => {
+    expect(shown([probable, net])).toBe('alcohol-caffeine');
+    expect(shown([probable])).toBe('late-meal');
+    expect(shown([])).toBe('fort');
+    expect(shown([], [])).toBeNull();
+  });
+  it('jamais un résultat contraire à la recherche', () => {
+    expect(shown([surprise, probable])).toBe('late-meal');
+    expect(shown([surprise], [])).toBeNull();
   });
 });

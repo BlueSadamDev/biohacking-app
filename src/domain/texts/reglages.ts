@@ -196,7 +196,7 @@ function frenchNumber(n: number, decimals = 1): string {
  */
 export const ANALYSES = {
   title: 'Analyses en préparation',
-  help: 'Calculées une fois par jour. Celles qui sont assez sûres s’affichent dans Tendances ; le parcours de chaque lien est dans Découvertes.',
+  help: 'Calculées une fois par jour. Celles qui sont assez sûres s’affichent dans Tendances, « Toutes les découvertes », avec le parcours de chaque lien.',
   none: 'Pas encore calculées : elles le seront après la première synchro du matin.',
   computedAt: (date: string, time: string) => `Calculées le ${date} à ${time}.`,
   names: {

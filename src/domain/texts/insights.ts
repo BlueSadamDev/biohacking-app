@@ -1,5 +1,5 @@
 // Textes des analyses affichées (lot 5c, étape 2 ; F9 et DESIGN.md « Écrans du lot 5c ») : section
-// « Ce que tes données montrent » de Tendances et écran Découvertes. Constat (chiffre clé en relief),
+// « Ce que tes données montrent » de l'écran Découvertes, carte mise en avant de Tendances. Constat (chiffre clé en relief),
 // fourchette et certitude en mots, action (en relief) en dernière ligne. Les chiffres arrivent déjà
 // calculés par analyses.ts : ici, seulement leur mise en mots.
 
@@ -218,9 +218,10 @@ export const INSIGHTS = {
   empty: 'Pas encore de résultat assez sûr.',
   notYet: 'Pas encore calculé : ce sera fait après la première synchro du matin.',
   /** « En préparation » : un titre, puis une ligne par analyse (audit de décembre 2026, au lieu d'un paragraphe). */
-  pendingTitle: 'En préparation',
+  pendingTitle: 'Analyses en préparation',
+  pendingHelp: 'Ce qu’il manque à chaque analyse pour donner un résultat assez sûr.',
+  pendingNone: 'Aucune analyse en attente.',
   pendingLines: (items: readonly PendingInsight[]) => items.map((p) => capitalize(pendingText(p))),
-  discoveriesRow: (followed: number) => `Découvertes · ${countOf(followed, 'lien suivi', 'liens suivis')}`,
   reminder: 'Un lien observé n’est pas une preuve de cause.',
   error: 'Impossible de lire les analyses. Tire vers le bas pour réessayer.',
 } as const;
@@ -234,6 +235,7 @@ const STATUS_LABEL: Record<DiscoveryStatus, string> = {
 
 export const DISCOVERIES = {
   title: 'Découvertes',
+  journeys: 'Parcours des liens',
   help: 'Le parcours de chaque lien depuis son premier calcul. Rien n’est effacé.',
   followed: 'Suivis',
   disappeared: 'Disparus',

@@ -6,6 +6,7 @@
 //   `discovery`, en deux groupes « Suivis » et « Disparus ».
 
 import type { AnalysisEstimate, AnalysisId, AnalysisResult } from './analyses';
+import type { Link } from './correlations';
 import type { Discovery, DiscoveryStatus } from './discoveries';
 
 export type InsightCard = {
@@ -50,6 +51,19 @@ function pendingOf(r: AnalysisResult): PendingInsight {
   if (r.yes === 0 && r.days > 0) return { id: r.id, kind: 'none-concerned' };
   if (r.missing) return { id: r.id, kind: r.missing.kind, have: r.missing.have, need: r.missing.need };
   return { id: r.id, kind: 'days', have: r.days, need: r.required };
+}
+
+export type Highlight = { kind: 'insight'; card: InsightCard } | { kind: 'link'; link: Link };
+
+/**
+ * Le résultat mis en avant dans Tendances (refonte, étape 3) : analyse nette, sinon analyse probable, sinon le lien
+ * observé le plus fort (`links` est déjà trié). Un résultat contraire à la recherche n'est jamais mis en avant.
+ */
+export function highlightOf(cards: readonly InsightCard[], links: readonly Link[]): Highlight | null {
+  const expected = cards.filter((c) => !c.unexpected);
+  const card = expected.find((c) => c.items[0].certainty === 'forte') ?? expected[0];
+  if (card) return { kind: 'insight', card };
+  return links.length > 0 ? { kind: 'link', link: links[0] } : null;
 }
 
 // ---------------------------------------------------------------------------

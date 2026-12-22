@@ -46,7 +46,7 @@ export function LoadCard({ load, updating }: { load: LoadSummary | null; updatin
         <AppText variant="bodySmall" style={styles.soft}>
           {LOAD.profileMissing(what)}
         </AppText>
-        <SecondaryButton title={LOAD.openSettings} onPress={() => router.push('/reglages')} />
+        <SecondaryButton title={LOAD.openSettings} onPress={() => router.push('/reglages/profil')} />
       </>
     );
   } else if (load.state === 'calibrating') {

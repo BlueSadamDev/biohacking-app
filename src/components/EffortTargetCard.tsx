@@ -37,7 +37,7 @@ export function EffortTargetCard({ target, updating }: { target: EffortTarget | 
         <AppText variant="bodySmall" style={styles.soft}>
           {EFFORT_TARGET.profileMissing(what)}
         </AppText>
-        <SecondaryButton title={LOAD.openSettings} onPress={() => router.push('/reglages')} />
+        <SecondaryButton title={LOAD.openSettings} onPress={() => router.push('/reglages/profil')} />
       </>
     );
   } else if (target.state === 'calibrating') {

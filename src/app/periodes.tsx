@@ -122,7 +122,7 @@ export default function PeriodsScreen() {
       <BackHeader title="Mes périodes" onBack={() => router.back()} />
       <AppText variant="bodySmall" style={{ color: colors.textMuted }}>
         Les jours d’une période sont exclus de tes normes, et les alertes sont en pause pendant la période. Pour en
-        commencer une, touche le drapeau sur l’accueil.
+        commencer une, ouvre Réglages depuis l’accueil, puis « Mettre en pause ».
       </AppText>
 
       {periods.length === 0 && <AppText variant="small">Aucune période pour l’instant.</AppText>}

@@ -233,7 +233,7 @@ export default function CoachScreen() {
               Pas de bilan de la semaine ni de réponse à tes questions tant qu’il est désactivé. Le modèle reste
               installé et ta conversation est gardée : tu peux le réactiver dans Réglages.
             </AppText>
-            <SecondaryButton title="Ouvrir les Réglages" onPress={() => router.navigate('/reglages')} />
+            <SecondaryButton title="Ouvrir les Réglages" onPress={() => router.push('/reglages/coach')} />
           </Card>
         ) : !installed ? (
           <Card style={styles.intro}>

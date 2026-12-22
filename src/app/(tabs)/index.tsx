@@ -9,19 +9,19 @@ import { scheduleMorningNotifications } from '@/background/morningNotification';
 import { AccessBanner } from '@/components/AccessBanner';
 import { AppText } from '@/components/AppText';
 import { AlertsButton, levelColor } from '@/components/AlertViews';
-import { PrimaryButton } from '@/components/Buttons';
-import { PeriodBanner, PeriodButton, PeriodSheet } from '@/components/PeriodViews';
+import { PrimaryButton, RoundButton } from '@/components/Buttons';
+import { PeriodBanner } from '@/components/PeriodViews';
 import { getUserSettings } from '@/db/appSettings';
 import { loadExperiments } from '@/db/experiments';
-import { newPeriodId, savePeriod } from '@/db/periods';
+import { savePeriod } from '@/db/periods';
 import { dayKey } from '@/domain/dates';
 import { homeExperiment, reminderTime, type HomeExperiment } from '@/domain/experimentView';
 import { homeMoment } from '@/domain/homeView';
-import { validatePeriod, type Period, type PeriodType } from '@/domain/periods';
+import type { Period } from '@/domain/periods';
 import { Card } from '@/components/Card';
 import { RichText } from '@/components/RichText';
 import { formatHeaderDate } from '@/components/format';
-import { FlaskIcon, JournalIcon, MealIcon, MoonIcon, SportIcon } from '@/components/Icons';
+import { FlaskIcon, JournalIcon, MealIcon, MoonIcon, SettingsIcon, SportIcon } from '@/components/Icons';
 import { ListRow, RowGroup, Section } from '@/components/ListRows';
 import { OpenZeppCard } from '@/components/OpenZeppCard';
 import { MetricTile } from '@/components/MetricTile';
@@ -33,7 +33,6 @@ import { Logo } from '@/components/Logo';
 import { colors, fonts, space, zoneColor } from '@/components/theme';
 import { useHealthData } from '@/components/useHealthData';
 import type { Metric, MorningRecap } from '@/domain/recap';
-import { ERRORS } from '@/domain/texts/common';
 import { alertRow, bedRow, effortRow, experimentRow, HOME_ROWS, proteinRow } from '@/domain/texts/home';
 import { HOME } from '@/domain/texts/today';
 
@@ -72,27 +71,11 @@ export default function HomeScreen() {
   const router = useRouter();
   const { loading, syncing, access, recap, nights, periods, effortTarget, sleepPrep, alerts, nutrition, journalFilled, error, sync, syncOnReturn, reload } =
     useHealthData();
-  const [sheetOpen, setSheetOpen] = useState(false);
   const [experiment, setExperiment] = useState<ExperimentCardState>(null);
   // Heure affichée : relue au retour sur l'accueil et au retour dans l'app (bascule du soir, rappel passé, date).
   const [now, setNow] = useState(() => new Date());
   const today = dayKey(now);
   const period = recap?.period ?? null;
-
-  /** Nouvelle période : contrôlée (chevauchement, 14 jours au plus), enregistrée, puis tout est recalculé. */
-  async function startPeriod(type: PeriodType, start: string): Promise<string | null> {
-    const candidate = { id: newPeriodId(), type, start, end: null };
-    const error = validatePeriod(candidate, periods, today, { isNew: true });
-    if (error) return error;
-    try {
-      await savePeriod(candidate);
-    } catch {
-      return ERRORS.save;
-    }
-    setSheetOpen(false);
-    await afterPeriodChange();
-    return null;
-  }
 
   /** « Terminer la période » : la fin est aujourd'hui ; les alertes reprennent demain. */
   async function endPeriod(p: Period) {
@@ -162,15 +145,16 @@ export default function HomeScreen() {
           </AppText>
         </View>
         <View style={styles.headerButtons}>
-          <PeriodButton onPress={() => setSheetOpen(true)} />
           <AlertsButton
             unread={alerts?.unread ?? 0}
             level={alerts?.unreadLevel ?? null}
             onPress={() => router.push('/alertes')}
           />
+          <RoundButton label="Réglages" onPress={() => router.push('/reglages')}>
+            <SettingsIcon size={22} />
+          </RoundButton>
         </View>
       </View>
-      <PeriodSheet visible={sheetOpen} today={today} onStart={startPeriod} onClose={() => setSheetOpen(false)} />
 
       <AccessBanner access={access} />
       {/* Le détail technique de l'erreur reste réservé à l'écran de diagnostic. */}

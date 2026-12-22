@@ -1018,6 +1018,42 @@ Maquettes : canevas « Aube – Refonte des écrans » (valeurs fictives). Princ
   Le badge « 100 % sur ton téléphone » est retiré.
 - **Historique** (coach) : deux lignes, « Bilans précédents » et « Conversations précédentes ».
 
+## Écrans du lot 6b
+Maquettes : canevas « Aube – Lot 6b, apprendre de mes données » (valeurs fictives). Aucun nouvel écran : des cartes
+dans les écrans existants. Rien n'est lancé ni appliqué sans accord.
+
+### Mes expériences : « Proposée pour toi » (étape 1)
+- En haut de l'écran, sous la phrase d'aide ; absente sans candidat, pendant une expérience en cours ou une période.
+- Carte au style de l'ajustement d'une alerte (`info` à 14 %, bordure 1 px) : libellé « Proposée pour toi », constat
+  avec « semble » (« Le repas tardif *semble accélérer ton cœur* la nuit. On le vérifie ? »), certitude en mots et
+  jours étudiés, nom et durée de l'expérience (`textSoft` 13), puis « Lancer » (principal, ouvre la présentation de
+  l'expérience) et « Pas maintenant » (secondaire) côte à côte. Dessous, 12 : « « Pas maintenant » la met de côté
+  pendant 60 jours. »
+- Carte du lien concerné (Découvertes) : dernière ligne « À vérifier par une expérience » (lien `#7DB8FF` 14/600,
+  chevron, 44 px), qui ouvre Mes expériences.
+
+### Découvertes : habitudes ensemble (étape 2)
+- Carte d'une analyse dont l'effet a changé : sous la fourchette, encadré `surfaceAlt` (rayon 10, 13) « Une fois
+  l'alcool pris en compte, l'effet est *plus faible* qu'avant. » (ou « plus fort »).
+- Habitudes impossibles à séparer : une carte à la place des deux, titre « Alcool et repas tardif », à droite
+  « Ensemble 8 soirs sur 10 », constat, action « *Teste-les séparément* : une expérience ne change qu'une habitude à
+  la fois. », puis le lien vers l'expérience.
+- Contrôle des données : pour chaque habitude, effet avant et après la prise en compte des autres.
+
+### Réglages > Mon profil : score ajusté (étape 3, pas avant mars 2027)
+- Groupe « Ton score de récupération », seulement quand il y a une proposition ou un ajustement. Proposition : même
+  carte que ci-dessus, gain en mots, trois lignes « avant → après » (HRV, FC au repos, Sommeil), « Tes scores passés
+  ne changent pas. », « Appliquer » et « Garder l'actuel ».
+- Une fois appliqué : date, poids choisis et bouton secondaire « Rétablir les poids d'origine ».
+
+### Découvertes : récupération par sport (étape 4)
+- Une seule carte pour tous les sports : constat, une ligne par sport (nom, nombre de séances, jours à droite, jauge de
+  3 segments : 1 segment = 1 jour), certitude en mots, action, « Pourquoi ? ».
+- Un sport sans assez de séances ou de nuits va dans « Analyses en préparation ».
+
+### Coach (étape 5)
+- Pas de nouvel élément : le résumé fourni au modèle s'enrichit.
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.

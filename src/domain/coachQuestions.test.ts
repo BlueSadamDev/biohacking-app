@@ -1,4 +1,4 @@
-import { COACH_EFFORT_TARGET, COACH_EXPERIMENTS, coachInputs } from './__fixtures__/coach';
+import { coachInputs } from './__fixtures__/coach';
 import { buildCoachContext } from './coachContext';
 import { appAnswer, buildUserMessage, focusSections, isOpenQuestion } from './coachPrompt';
 import { asksForValue, exchangesByDay, normalizeQuestion, questionTask, suggestedQuestions, visibleExchanges, type CoachExchange } from './coachQuestions';
@@ -61,19 +61,11 @@ describe('questions libres du coach', () => {
   });
 
   it('répond sans le modèle aux questions hors des sujets suivis', () => {
-    // Lot 5e : une expérience en cours et une cible d'effort, pour les questions proposées sur ces sujets.
-    const ctx = buildCoachContext(coachInputs({ experiments: COACH_EXPERIMENTS, effortTarget: COACH_EFFORT_TARGET }));
+    const ctx = buildCoachContext(coachInputs());
     const ask = (text: string) => appAnswer(ctx, { kind: 'question', text });
     expect(ask('Quel est mon tour de cou ?')).toEqual({ text: SETTINGS.coach.questions.outOfScope, facts: [] });
     expect(ask('Que faire demain ?')).toBeNull(); // question générale : le modèle répond
     expect(ask('Comment je vais en ce moment ?')).toBeNull();
-    // Aucune question proposée par l'app n'est refusée.
-    const proposed = [
-      ...Object.values(SETTINGS.coach.questions.bySection),
-      ...SETTINGS.coach.questions.general,
-      ...Object.values(SETTINGS.coach.questions.followUps).flat(),
-    ];
-    expect(proposed.filter((q) => ask(q) !== null)).toEqual([]);
   });
 
   it('dit ce qui manque quand la rubrique de la question n’a pas de verdict', () => {

@@ -86,6 +86,7 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
     nights,
     recap,
     load,
+    hrMax: loadInputs?.hrMax ?? null,
     nutrition,
     proteinMeals,
     week,

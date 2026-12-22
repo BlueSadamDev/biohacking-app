@@ -994,8 +994,29 @@ Maquettes : canevas « Aube – Refonte des écrans » (valeurs fictives). Princ
   valeur, dernière barre dans la couleur de la tendance) ; Poids (avec la courbe lissée sur 8 semaines et les
   pesées écartées) ; Masse grasse ; Tour de taille (bouton de mesure) ; Idée de la semaine (carte suggestion).
 
-### Étape suivante (validée, à faire)
-- Coach et Réglages : Réglages quitte la barre de navigation (4 onglets) et s'ouvre depuis l'accueil.
+### Étape 4 : Coach et Réglages
+- **Navigation** : 4 onglets (Aujourd'hui, Tendances, Sport, Coach). Réglages s'ouvre depuis l'en-tête de
+  l'accueil (bouton rond 44 px, icône à curseurs), à côté des Alertes ; il remplace le drapeau.
+- **Réglages**, un sommaire en lignes groupées (icône, titre, état en détail, chevron) :
+  1. « Mettre en pause » seule dans sa carte : ouvre le panneau « Signaler une période » ; pendant une pause,
+     le détail la nomme et la ligne ouvre « Mes périodes » ;
+  2. « Mes cibles » (poids, protéines, calories, séances, zone 2, sommeil visé), « Mon profil » (année de
+     naissance, sexe, FC max, ville ; détail « À compléter pour calculer ta charge » s'il manque), « Notifications »
+     (récap, heures de silence, alertes, rappels, propositions d'ajustement ; le détail signale une
+     proposition en attente), « Coach » (interrupteur, modèle, effacer la conversation), « Mes données »
+     (sources, périodes, export, restauration, effacement).
+  Chaque écran : retour, titre, les mêmes groupes et composants qu'avant.
+- **Liens** : les cartes Charge et Cible d'effort ouvrent « Mon profil », la carte Nutrition « Mes cibles »,
+  la carte « Le coach est désactivé » ouvre « Coach » dans les Réglages.
+- **Coach** : titre « Coach » et bouton « historique » (masqué sans modèle ou coach désactivé), puis :
+  1. « Ta semaine » (dates, « · provisoire » pour un bilan à la demande) : synthèse (Space Grotesk 21/600),
+     « À faire cette semaine », actions numérotées, puis « Voir les chiffres » qui ouvre le bilan complet
+     (ce qui a marché, ce qui coince, chiffres ouverts, « Relancer le bilan ») ;
+  2. « De nouvelles données… » et « Relancer le bilan » seulement s'il y a du nouveau ou aucun bilan ;
+  3. conversation, puis « Demande-lui » (pastilles de 44 px), champ de question en bas et une seule mention
+     dessous : « Tout reste sur ton téléphone. Il n'invente pas de chiffre, et ce n'est pas un avis médical. »
+  Le badge « 100 % sur ton téléphone » est retiré.
+- **Historique** (coach) : deux lignes, « Bilans précédents » et « Conversations précédentes ».
 
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.

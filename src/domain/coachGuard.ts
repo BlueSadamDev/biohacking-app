@@ -32,7 +32,9 @@ export type GuardProblem =
   | { kind: 'unmeasured'; text: string }
   | { kind: 'overclaim'; text: string }
   | { kind: 'no-action' }
-  | { kind: 'repeat'; text: string };
+  | { kind: 'repeat'; text: string }
+  | { kind: 'false'; text: string }
+  | { kind: 'hollow'; text: string };
 
 /** Phrase retirée de la réponse, avec sa raison. */
 export type GuardRemoval = { problem: GuardProblem; sentence: string };
@@ -168,6 +170,13 @@ function sentenceProblems(sentence: string, context: CoachContext, task: CoachTa
   const overclaim =
     findAffirmed(lower, g.overclaim, settings) ?? firstMatch(lower, g.injury.filter((p) => !new RegExp(p).test(contextLower)));
   if (overclaim) problems.push({ kind: 'overclaim', text: overclaim });
+
+  // Affirmation fausse (« en zone 2, la préparation mentale ») ou phrase creuse (« suis les recommandations de l'app »).
+  const topic = task ? focusSections(task, settings)[0] : undefined;
+  const wrong = findAffirmed(lower, g.falseClaims.filter((c) => !c.topics || (!!topic && c.topics.includes(topic))).map((c) => c.pattern), settings);
+  if (wrong) problems.push({ kind: 'false', text: wrong });
+  const hollow = firstMatch(lower, g.hollow);
+  if (hollow) problems.push({ kind: 'hollow', text: hollow.trim() });
 
   // Le bilan s'appuie sur des verdicts de l'app : un « je ne sais pas » n'y a pas sa place.
   if (task?.kind === 'weekly' && /je ne sais pas/.test(lower)) problems.push({ kind: 'unsure' });
@@ -327,6 +336,10 @@ export function describeProblem(p: GuardProblem): string {
       return `parle d'une notion que l'app ne mesure pas (« ${p.text} »)`;
     case 'overclaim':
       return `présente un résultat comme une preuve ou parle de blessure (« ${p.text} ») : un résultat vaut pour l'utilisateur, sans effet démontré`;
+    case 'false':
+      return `affirmation fausse (« ${p.text} ») : appuie-toi seulement sur ce qui est écrit « À savoir »`;
+    case 'hollow':
+      return `phrase creuse (« ${p.text} ») : dis précisément quoi faire`;
     case 'repeat':
       return `redit presque une phrase précédente (« ${p.text} ») : chaque phrase apporte une idée nouvelle`;
     case 'unsure':

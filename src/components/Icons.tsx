@@ -36,7 +36,7 @@ export function TodayIcon(props: IconProps) {
   );
 }
 
-/** Onglet « Réglages » : curseurs. */
+/** Réglages (bouton de l’accueil) : curseurs. */
 export function SettingsIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -94,6 +94,43 @@ export function FlagIcon(props: IconProps) {
     <Icon {...props}>
       <Line x1="5" y1="21" x2="5" y2="4" />
       <Path d="M5 4h11l-2 4 2 4H5" />
+    </Icon>
+  );
+}
+
+/** Réglages > Mes cibles. */
+export function TargetIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <Circle cx="12" cy="12" r="8" />
+      <Circle cx="12" cy="12" r="3" />
+    </Icon>
+  );
+}
+
+/** Réglages > Mon profil : cœur. */
+export function ProfileIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <Path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z" />
+    </Icon>
+  );
+}
+
+/** Réglages > Mes données : base empilée. */
+export function DataIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <Path d="M5 6c0-4 14-4 14 0v12c0 4-14 4-14 0zM5 6c0 4 14 4 14 0M5 12c0 4 14 4 14 0" />
+    </Icon>
+  );
+}
+
+/** Coach : historique (flèche circulaire et aiguilles). */
+export function HistoryIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <Path d="M4 12a8 8 0 1 0 3-6.2L4 8M4 4v4h4M12 8v5l3 2" />
     </Icon>
   );
 }

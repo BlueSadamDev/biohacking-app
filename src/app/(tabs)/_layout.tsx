@@ -1,9 +1,9 @@
-// Barre de navigation : 72 px, 5 onglets (Aujourd'hui, Tendances, Sport, Coach, Réglages).
+// Barre de navigation : 72 px, 4 onglets (Aujourd'hui, Tendances, Sport, Coach).
 
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CoachIcon, SettingsIcon, SportIcon, TodayIcon, TrendsIcon } from '@/components/Icons';
+import { CoachIcon, SportIcon, TodayIcon, TrendsIcon } from '@/components/Icons';
 import { colors, fonts } from '@/components/theme';
 
 export default function TabsLayout() {
@@ -41,10 +41,6 @@ export default function TabsLayout() {
         name="coach"
         // Barre d'onglets masquée pendant la saisie : le champ de question reste visible au-dessus du clavier.
         options={{ title: 'Coach', tabBarHideOnKeyboard: true, tabBarIcon: ({ color }) => <CoachIcon color={color} /> }}
-      />
-      <Tabs.Screen
-        name="reglages"
-        options={{ title: 'Réglages', tabBarIcon: ({ color }) => <SettingsIcon color={color} /> }}
       />
     </Tabs>
   );

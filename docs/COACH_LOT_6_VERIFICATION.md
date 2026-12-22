@@ -1,5 +1,7 @@
 # Lot 6 : vérification du coach sur le téléphone
 
+> 22 décembre 2026 : les questions du tableau proposées par l’app reçoivent maintenant une réponse écrite par l’app. Pour tester le modèle, taper une autre question.
+
 À faire une fois, avec **chacun des deux modèles** (LFM2.5 1.2B puis Luth-LFM2 1.2B, changement dans l'écran « Modèle du coach »). Ce fichier ne contient aucune valeur de santé : on ne note que ce qui est juste ou faux.
 
 ## Questions à poser (onglet Coach)

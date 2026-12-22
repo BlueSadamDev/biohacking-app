@@ -1,8 +1,9 @@
 import { coachInputs } from './__fixtures__/coach';
 import { series } from './__fixtures__/nights';
 import { buildCoachContext } from './coachContext';
-import { buildUserMessage, factsFor, fallbackAdvice, focusSections } from './coachPrompt';
+import { buildUserMessage, factsFor, focusSections } from './coachPrompt';
 import { runCoach, type CoachModel } from './coachRun';
+import { COACH_ANSWERS } from './texts/coachAnswers';
 import { buildRecap } from './recap';
 import { buildSleepPrep } from './sleepPrep';
 
@@ -24,7 +25,7 @@ function fakeModel(answers: (string | { text: string; stopped: boolean })[]): Co
 }
 
 const GOOD = 'Tes protéines restent sous la cible.\nAction : ajoute une portion de protéines au déjeuner.';
-const question = { kind: 'question', text: 'Est-ce que je mange assez de protéines ?' } as const;
+const question = { kind: 'question', text: 'Est-ce que je mange bien ?' } as const; // question tapée, sans réponse écrite
 
 describe('demande au coach avec garde-fous', () => {
   it('affiche le conseil accepté et le constat écrit par l’app', async () => {
@@ -48,7 +49,10 @@ describe('demande au coach avec garde-fous', () => {
     const model = fakeModel(['Tu as une bonne base nutritionnelle.', 'Tu es proche de ta cible !']);
     const out = await runCoach(model, ctx, question);
     expect(out.kind).toBe('fallback');
-    expect(out.text).toBe(fallbackAdvice(question));
+    // Repli : la réponse écrite la plus proche, annoncée comme telle.
+    expect(out.text).toBe(
+      `${COACH_ANSWERS.nearest}\nPas assez : tu étais sous ta cible 4 jours sur 7. Hier, tu as mangé 118 g pour 140 g visés.\nAction : ajoute une portion de protéines à un repas chaque jour.`,
+    );
     expect(out.facts[0]).toContain('sous la cible');
     expect(out.rejections).toHaveLength(2);
   });
@@ -91,7 +95,9 @@ describe('demande au coach avec garde-fous', () => {
     ];
     for (const answer of bad) {
       const out = await runCoach(fakeModel([answer, answer]), ctx, question);
-      expect(out.text).not.toMatch(/\d/);
+      // Seuls les textes de l'app s'affichent (réponse la plus proche), jamais un mot du modèle refusé.
+      expect(out.text.startsWith(COACH_ANSWERS.nearest)).toBe(true);
+      expect(out.text).not.toMatch(/160|22 g/);
       expect(out.text.toLowerCase()).not.toMatch(/maladi|médecin|assez de prot/);
       expect(out.facts[0]).toContain('sous la cible'); // le constat de l'app reste juste
     }
@@ -165,19 +171,24 @@ describe('demande au coach avec garde-fous', () => {
     expect(buildUserMessage(calibrating, question)).toContain('Calibration en cours');
   });
 
-  // Lot 6, étape 1 : la dette est calculée par l'app. Le modèle explique, l'app écrit le constat chiffré.
-  it('répond sur la dette de sommeil avec le modèle, et affiche le constat chiffré de l’app', async () => {
-    const advice = 'Tu dors moins que visé depuis quelques nuits.\nAction : couche-toi à l’heure conseillée ce soir.';
+  // Lot 6, étape 1 : la dette est calculée par l'app. Depuis le 22 décembre 2026, elle répond sans le modèle.
+  it('répond elle-même sur la dette de sommeil, avec le constat chiffré', async () => {
     for (const text of ['Quelle est ma dette de sommeil ?', "Non mais a combien d'heures est ma dette ?"]) {
-      const model = fakeModel([advice]);
+      const model = fakeModel([GOOD]);
       const out = await runCoach(model, ctx, { kind: 'question', text });
-      expect(model.calls).toHaveLength(1);
-      expect(out.kind).toBe('answer');
-      expect(out.text).not.toContain('Je ne calcule pas encore');
+      expect(model.calls).toHaveLength(0);
+      expect(out.text).toContain('Il te manque 7 h 35 de sommeil');
+      expect(out.text).toContain('Action : couche-toi vers 22 h 45 ce soir.');
       expect(out.facts[0]).toContain('dette de sommeil de 7 h 35');
-      expect(out.facts[0]).toContain('heure de coucher conseillée ce soir : 22 h 45');
-      expect(model.calls[0]).toContain('Préparation de la nuit : dette de sommeil de 7 h 35');
     }
+  });
+
+  it('laisse au modèle la cause de la dette, avec le constat de la nuit', async () => {
+    const model = fakeModel(['Tu dors moins que visé depuis quelques nuits.\nAction : couche-toi à l’heure conseillée ce soir.']);
+    const out = await runCoach(model, ctx, { kind: 'question', text: 'Pourquoi ai-je une dette de sommeil ?' });
+    expect(model.calls).toHaveLength(1);
+    expect(model.calls[0]).toContain('Préparation de la nuit : dette de sommeil de 7 h 35');
+    expect(out.kind).toBe('answer');
   });
 
   it('répond lui-même quand la nuit ne permet ni dette ni heure conseillée', async () => {
@@ -192,7 +203,7 @@ describe('demande au coach avec garde-fous', () => {
 
   it('redemande puis remplace une réponse sans action', async () => {
     const model = fakeModel(['Tu es sous la cible de sommeil. Cela aide à la récupération.', 'Tu es sous la cible de sommeil.']);
-    const out = await runCoach(model, ctx, { kind: 'question', text: 'Est-ce que je dors assez ?' });
+    const out = await runCoach(model, ctx, { kind: 'question', text: 'Mon sommeil est-il régulier ?' });
     expect(model.calls).toHaveLength(2);
     expect(out.kind).toBe('fallback');
     expect(out.rejections.flat().map((p) => p.kind)).toEqual(['no-action', 'no-action']);

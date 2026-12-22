@@ -107,7 +107,7 @@ export function NutritionCard({ view, updating }: { view: NutritionDayView | nul
         </>
       )}
       {day !== null && view.calories.target === null && (
-        <AppText variant="small" style={styles.link} onPress={() => router.push('/reglages')} accessibilityRole="link">
+        <AppText variant="small" style={styles.link} onPress={() => router.push('/reglages/cibles')} accessibilityRole="link">
           {NUTRITION.setTargets}
         </AppText>
       )}

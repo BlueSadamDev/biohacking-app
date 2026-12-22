@@ -12,6 +12,20 @@ const DAY_TYPE: Record<DayType, string> = { work: 'semaine', free: 'week-end' };
 /** Initiale du jour sous chaque barre, selon le jour de la semaine (0 = dimanche). */
 export const DAY_INITIALS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'] as const;
 
+/**
+ * Réponse de l'app à une question sur la dette de sommeil (coach, sans le modèle). `debtMinutes` null :
+ * dette non calculable ; `bedMinutes` null : pas d'heure conseillée ; `nights` : nuits de la fenêtre.
+ */
+export function debtAnswer(d: { debtMinutes: number | null; nights: number; bedMinutes: number | null }): string {
+  const action = d.bedMinutes === null ? '' : `\nAction : couche-toi vers ${clock(d.bedMinutes)} ce soir.`;
+  if (d.debtMinutes === null) return `Je ne peux pas calculer ta dette de sommeil : il manque des nuits mesurées cette semaine.${action}`;
+  if (d.debtMinutes === 0) return `Tu n’as pas de dette de sommeil sur les ${d.nights} dernières nuits.${action}`;
+  const debt = `Il te manque ${hoursMinutes(d.debtMinutes)} de sommeil sur les ${d.nights} dernières nuits.`;
+  return action
+    ? `${debt} Cela se rattrape sur plusieurs soirs, sans trop avancer ton coucher d’un coup.${action}`
+    : `${debt} Je n’ai pas encore d’heure à te conseiller : il manque des nuits pour connaître ton heure de lever.`;
+}
+
 export const SLEEP_PREP = {
   title: 'Ta nuit',
   window: '7 dernières nuits',

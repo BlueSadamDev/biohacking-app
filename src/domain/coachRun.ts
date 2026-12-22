@@ -7,7 +7,8 @@
 
 import type { CoachContext } from './coachContext';
 import { checkAnswer, describeProblem, sanitize, type GuardProblem, type GuardRemoval } from './coachGuard';
-import { appAnswer, buildUserMessage, COACH_SYSTEM_PROMPT, factLines, fallbackAdvice, type CoachTask } from './coachPrompt';
+import { nearestAnswer } from './coachAnswers';
+import { appAnswer, buildUserMessage, COACH_SYSTEM_PROMPT, factLines, fallbackAdvice, questionTopics, type CoachTask } from './coachPrompt';
 import { SETTINGS, type Settings } from './settings';
 
 /** Ce que l'app attend d'un modèle de langage local. */
@@ -94,5 +95,10 @@ export async function runCoach(
       .join(' ; ')}. Réécris-la en respectant strictement les consignes, sans aucun chiffre.`;
   }
 
+  // Question tapée : la réponse écrite la plus proche du sujet, annoncée comme telle, plutôt qu'un aveu d'échec.
+  const nearest = task.kind === 'question' ? nearestAnswer(context, questionTopics(task, settings), settings) : null;
+  if (nearest) {
+    return { kind: 'fallback', text: nearest.text, facts: nearest.facts, attempts: maxAttempts, rejections, rejectedTexts, removed: [] };
+  }
   return { kind: 'fallback', text: fallbackAdvice(task), facts, attempts: maxAttempts, rejections, rejectedTexts, removed: [], salvaged };
 }

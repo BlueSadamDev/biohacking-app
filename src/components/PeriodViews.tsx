@@ -1,5 +1,4 @@
-// Étiquettes de période (DESIGN.md, « Écrans du lot 5a ») : bouton Période de l'en-tête,
-// panneau « Signaler une période », bandeau de période de l'accueil, choix d'une date.
+// Étiquettes de période (DESIGN.md, « Écrans du lot 5a ») : panneau « Signaler une période », bandeau de période de l'accueil, choix d'une date.
 
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
@@ -12,23 +11,9 @@ import { SETTINGS } from '@/domain/settings';
 import { AppText } from './AppText';
 import { PrimaryButton, SecondaryButton } from './Buttons';
 import { dateFromKey } from './format';
-import { FlagIcon } from './Icons';
 import { RichText } from './RichText';
 import { TimeStepper } from './SettingsControls';
 import { colors, fonts, radius, tint, TOUCH } from './theme';
-
-/** Bouton rond 44 × 44 (en-tête de l'accueil), à côté du bouton Alertes. */
-export function PeriodButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Signaler une période"
-      onPress={onPress}
-      style={({ pressed }) => [styles.round, pressed && { opacity: 0.7 }]}>
-      <FlagIcon size={22} />
-    </Pressable>
-  );
-}
 
 /** « Aujourd'hui », « Hier », « Il y a 3 jours · lundi 10 novembre ». */
 export function relativeDayLabel(day: string, today: string): string {
@@ -186,14 +171,6 @@ export function PeriodBanner({ period, today, onEnd }: { period: Period; today: 
 }
 
 const styles = StyleSheet.create({
-  round: {
-    width: TOUCH,
-    height: TOUCH,
-    borderRadius: radius.round,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   backdrop: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.55)' },
   sheet: {
     backgroundColor: colors.surface,

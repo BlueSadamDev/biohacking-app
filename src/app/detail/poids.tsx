@@ -1,6 +1,6 @@
 // Détail du poids (même gabarit que le détail d'un indicateur, DESIGN.md écran 2) :
 // poids moyen 7 j, tendance sur 28 jours, écart à la cible, onglets 7 / 30 / 90 j,
-// une barre par pesée avec la cible en pointillé, puis la phrase d'interprétation.
+// une barre par pesée avec la cible en pointillé, courbe du poids lissé sur 8 semaines, puis la phrase d'interprétation.
 // La valeur retenue chaque jour : la saisie manuelle, sinon la pesée Zepp (jamais de moyenne des deux).
 
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -8,13 +8,13 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { formatTrend, targetText, TONE_COLOR } from '@/components/BodyCompositionCard';
+import { formatTrend, targetText, TONE_COLOR, WeightCurveCard } from '@/components/BodyCompositionCard';
 import { Card, Pill } from '@/components/Card';
 import { PeriodTabs } from '@/components/Controls';
 import { formatDecimal } from '@/components/format';
 import { BackHeader, Screen } from '@/components/Screen';
 import { TrendChart } from '@/components/TrendChart';
-import { loadBodyComposition, loadWeightReview } from '@/db/sportData';
+import { loadBodyComposition, loadBodyExtras, loadWeightReview, type BodyExtras } from '@/db/sportData';
 import { loadStrengthHistory } from '@/db/strength';
 import { weightChartData, type BodyComposition, type WeightTrend } from '@/domain/bodyComposition';
 import type { DailyWeight } from '@/domain/daily';
@@ -33,7 +33,7 @@ const TREND_LABEL: Record<WeightTrend, string> = {
 export default function WeightDetailScreen() {
   const router = useRouter();
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>(30);
-  const [data, setData] = useState<{ body: BodyComposition; weights: Map<string, DailyWeight> } | null>(null);
+  const [data, setData] = useState<{ body: BodyComposition; weights: Map<string, DailyWeight>; weighings: BodyExtras['weighings'] | null } | null>(null);
   const [error, setError] = useState(false);
   const today = dayKey(new Date());
 
@@ -41,11 +41,12 @@ export default function WeightDetailScreen() {
     const now = new Date();
     (async () => {
       const entries = await loadStrengthHistory(now);
-      const [body, raw] = await Promise.all([
+      const [body, raw, extras] = await Promise.all([
         loadBodyComposition(strengthProgress(entries, dayKey(now)), now),
         loadWeightReview(PERIODS[PERIODS.length - 1] + 1, now),
+        loadBodyExtras(now).catch(() => null),
       ]);
-      setData({ body, weights: raw.weights });
+      setData({ body, weights: raw.weights, weighings: extras?.weighings ?? null });
       setError(false);
     })().catch(() => setError(true));
   }, []);
@@ -88,6 +89,8 @@ export default function WeightDetailScreen() {
           />
         </Card>
       )}
+
+      {data && <WeightCurveCard data={data.body} weighings={data.weighings} />}
 
       {body && (
         <Card style={styles.sentence}>

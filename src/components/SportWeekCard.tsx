@@ -1,29 +1,24 @@
-// Carte « Cette semaine » de l'onglet Sport (DESIGN.md, « Écrans du lot 3 ») :
-// séances faites / cible, temps d'activité, charge de la semaine (en mots depuis le lot 5a.1),
-// puis barre des zones cardiaques.
+// Carte « Cette semaine » de l'écran « Ta semaine » (ouvert depuis l'onglet Sport) : séances faites / cible,
+// temps d'activité, puis barre des zones cardiaques. La charge a sa propre carte (LoadCard) juste en dessous.
 // Quand un élément n'est pas calculable, la carte dit pourquoi (jamais de valeur inventée).
 
 import { StyleSheet, View } from 'react-native';
 
 import type { SportWeek } from '@/db/sportData';
-import type { LoadSummary } from '@/domain/load';
-import { plainText } from '@/domain/texts/markup';
 import { SPORT } from '@/domain/texts/sport';
-import { LOAD, loadSentence } from '@/domain/texts/today';
 
 import { AppText } from './AppText';
 import { Card } from './Card';
 import { formatDuration } from './format';
 import { HeartZonesBar } from './HeartZonesBar';
-import { statusView } from './LoadCard';
 import { colors } from './theme';
 
-function Stat({ label, value, unit, color }: { label: string; value: string; unit?: string; color?: string }) {
+function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
     <View style={styles.stat}>
       <AppText variant="small">{label}</AppText>
-      {/* Une seule ligne : un mot (« Équilibrée ») rétrécit au lieu d'être coupé en deux. */}
-      <AppText variant="tileValue" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={color ? { color } : undefined}>
+      {/* Une seule ligne : une valeur longue rétrécit au lieu d'être coupé en deux. */}
+      <AppText variant="tileValue" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
         {value}
         {unit ? <AppText variant="unit"> {unit}</AppText> : null}
       </AppText>
@@ -31,37 +26,14 @@ function Stat({ label, value, unit, color }: { label: string; value: string; uni
   );
 }
 
-function loadValue(load: LoadSummary | null): { value: string; note: string | null; color?: string } {
-  if (!load) return { value: '—', note: null };
-  switch (load.state) {
-    case 'ok': {
-      const view = statusView(load.status);
-      return { value: view.text, note: plainText(loadSentence(load.status, load.ratio)), color: view.color };
-    }
-    case 'calibrating':
-      return { value: '—', note: SPORT.loadCalibrating(load.days, load.required) };
-    case 'profile-missing':
-      return { value: '—', note: SPORT.loadProfileMissing };
-    case 'no-load':
-      return { value: '—', note: SPORT.loadNoSession };
-    case 'unreliable':
-      return { value: SPORT.loadUnreliableValue, note: plainText(LOAD.unreliable(load.unmeasured, load.total)) };
-  }
-}
-
-export function SportWeekCard({ week, load }: { week: SportWeek; load: LoadSummary | null }) {
-  const charge = loadValue(load);
+export function SportWeekCard({ week }: { week: SportWeek }) {
   return (
     <Card style={styles.card}>
       <AppText variant="label">Cette semaine</AppText>
       <View style={styles.stats}>
         <Stat label="Séances" value={`${week.sessions}`} unit={`/ ${week.sessionsTarget}`} />
         <Stat label="Activité" value={formatDuration(week.activeMinutes)} />
-        <Stat label={SPORT.loadLabel} value={charge.value} color={charge.color} />
       </View>
-      {charge.note ? (
-        <AppText variant="small">{charge.note}</AppText>
-      ) : null}
 
       {week.hrMaxMissing ? (
         <AppText variant="bodySmall" style={styles.soft}>

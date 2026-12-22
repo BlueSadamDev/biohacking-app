@@ -979,6 +979,20 @@ Maquettes : canevas « Aube – Refonte des écrans » (valeurs fictives). Princ
 - **Découvertes** : « Ce que tes données montrent » (toutes les cartes), « Liens observés », puis « Parcours des
   liens » (Suivis, Disparus) et le sens des états.
 - **Analyses en préparation** : une ligne par analyse, avec ce qu'il lui manque.
+- **Sport** (titre « Sport », semaine au-dessus), dans l'ordre :
+  1. « Séances à noter », seulement s'il y en a : une ligne par séance ;
+  2. résumé de la semaine : « Séances » et « Zone 2 » (Space Grotesk 24/600, cible en petit, jauge `info` de
+     8 px), puis la charge en une phrase (15, `textSoft`), **sans conseil** : le conseil du jour est à
+     l'accueil. Ouvre « Ta semaine » ;
+  3. « Force » : une ligne par exercice (1RM, tendance écrite en détail) ;
+  4. « Corps » : poids, masse grasse (toujours « Estimation »), tour de taille (« Mesurer » sans mesure) ; le
+     constat « Ton tour de taille a baissé de *2 cm* en un mois. » au-dessus quand il y en a un ;
+  5. « Idée de la semaine », absente s'il ne manque rien ;
+  6. bouton « Saisir ma séance de musculation ».
+- **Écrans de détail de Sport** : « Ta semaine » (séances, activité, zones cardiaques, carte « Charge
+  récente ») ; un écran par exercice (1RM en 48, tendance, une barre par semaine sur 12 semaines avec sa
+  valeur, dernière barre dans la couleur de la tendance) ; Poids (avec la courbe lissée sur 8 semaines et les
+  pesées écartées) ; Masse grasse ; Tour de taille (bouton de mesure) ; Idée de la semaine (carte suggestion).
 
 ### Étape suivante (validée, à faire)
 - Coach et Réglages : Réglages quitte la barre de navigation (4 onglets) et s'ouvre depuis l'accueil.

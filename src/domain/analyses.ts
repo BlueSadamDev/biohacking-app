@@ -51,6 +51,8 @@ export type AnalysisEstimate = {
   certainty: Certainty;
   /** Sens contraire à une preuve forte (docs/PREUVES.md, section 5). */
   unexpected: boolean;
+  /** Effet tiré des seules données, avant la valeur de départ (comportements ; absent des calculs anciens). */
+  data?: number;
 };
 
 export type AnalysisResult = {
@@ -138,7 +140,8 @@ function adjustedEffect(key: string, rows: Row[], col: number, prior: Normal, ex
   );
   if (!ci) return null;
   const se = Math.max((ci.high - ci.low) / 3.92, 1e-9);
-  return fromPosterior(key, posterior(prior, fit.coefficients[col], se, fit.residualSd, settings.evidence.priorWeightDays), expected, settings);
+  const post = posterior(prior, fit.coefficients[col], se, fit.residualSd, settings.evidence.priorWeightDays);
+  return { ...fromPosterior(key, post, expected, settings), data: fit.coefficients[col] };
 }
 
 /** Jours étudiés : les 90 derniers jours non étiquetés dont la nuit suivante existe. */

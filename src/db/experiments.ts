@@ -5,6 +5,8 @@
 import { SETTINGS } from '@/domain/settings';
 import type { Arm, DayAnswer, Experiment, ExperimentKind, ExperimentResult, ExperimentStatus } from '@/domain/experiments';
 
+import type { Skip } from '@/domain/proposal';
+
 import { getDb, writeSql } from './database';
 
 type ExperimentRow = {
@@ -152,4 +154,16 @@ export async function saveExperimentAnswer(
 /** Identifiant d'une nouvelle expérience. */
 export function newExperimentId(now = Date.now()): string {
   return `experiment-${now}`;
+}
+
+/** Propositions écartées (lot 6b). Un comportement inconnu est ignoré. */
+export async function loadExperimentSkips(): Promise<Skip[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ kind: string; day: string }>('SELECT kind, day FROM experiment_skip');
+  return rows.flatMap((r) => (isKind(r.kind) ? [{ kind: r.kind, day: r.day }] : []));
+}
+
+/** « Pas maintenant ». */
+export async function skipExperiment(kind: ExperimentKind, day: string): Promise<void> {
+  await writeSql('INSERT OR REPLACE INTO experiment_skip (kind, day) VALUES (?, ?)', kind, day);
 }

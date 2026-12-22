@@ -1029,7 +1029,7 @@ dans les écrans existants. Rien n'est lancé ni appliqué sans accord.
   jours étudiés, nom et durée de l'expérience (`textSoft` 13), puis « Lancer » (principal, ouvre la présentation de
   l'expérience) et « Pas maintenant » (secondaire) côte à côte. Dessous, 12 : « « Pas maintenant » la met de côté
   pendant 60 jours. »
-- Carte du lien concerné (Découvertes) : dernière ligne « À vérifier par une expérience » (lien `#7DB8FF` 14/600,
+- Carte du lien concerné (Découvertes et Tendances) : dernière ligne « À vérifier par une expérience » (lien `#7DB8FF` 14/600,
   chevron, 44 px), qui ouvre Mes expériences.
 
 ### Découvertes : habitudes ensemble (étape 2)

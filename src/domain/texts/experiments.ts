@@ -8,6 +8,7 @@
 // - séance intense tardive : la consigne porte sur l'heure de la séance, jamais sur le fait de s'entraîner ;
 // - aucun résultat n'est présenté comme une preuve.
 
+import type { Certainty as AnalysisCertainty } from '../analyses';
 import type { Arm, Certainty, ExperimentKind, ExperimentResult, Metric, RemovedCounts, RemovedReason } from '../experiments';
 import type { PeriodType } from '../periods';
 import { SETTINGS, type Settings } from '../settings';
@@ -519,4 +520,45 @@ export const EXPERIMENT_CHECK = {
     `${capitalize(METRICS[metric])} : effet ${signedValue(metric, effect)} (de ${signedValue(metric, low)} à ${signedValue(metric, high)}), valeur p ${String(Math.round(p * 1000) / 1000).replace('.', ',')}, ${withDays} jours avec, ${withoutDays} sans.`,
   finishedRow: (name: string, end: string) => `${name}, terminée le ${end}`,
   stoppedRow: (name: string, end: string) => `${name}, arrêtée le ${end}`,
+} as const;
+
+// ---------------------------------------------------------------------------------------------
+// Prochaine expérience proposée (lot 6b, étape 1)
+
+const SUSPECTS: Record<ExperimentKind, string> = {
+  caffeine: 'La caféine de l’après-midi',
+  alcohol: 'L’alcool',
+  'late-meal': 'Le repas tardif',
+  screen: 'L’écran du soir',
+  'late-session': 'La séance intense tardive',
+};
+
+const HARMS: Record<Metric | 'score', string> = {
+  sleep: 'raccourcir ta nuit',
+  hrv: 'faire baisser ta HRV la nuit',
+  nightHr: 'accélérer ton cœur la nuit',
+  bedtime: 'retarder ton coucher',
+  score: 'faire baisser ton score de récupération',
+};
+
+export const PROPOSAL = {
+  label: 'Proposée pour toi',
+  finding: (kind: ExperimentKind, metric: Metric | 'score') => `${SUSPECTS[kind]} *semble ${HARMS[metric]}*. On le vérifie ?`,
+  evidence: (certainty: AnalysisCertainty, source: 'analysis' | 'link', days: number, yes: number | null) => {
+    const studied =
+      source === 'link'
+        ? `lien observé sur ${countOf(days, 'jour')}`
+        : `${countOf(days, 'jour')} étudiés${yes === null ? '' : `, dont ${yes} « oui »`}`;
+    return `${INSIGHTS.certainty(certainty).replace(/\.$/, '')} : ${studied}.`;
+  },
+  length: (kind: ExperimentKind, settings: Settings = SETTINGS) => {
+    const e = settings.experiments;
+    const days = kind === 'late-session' ? `jusqu’à ${e.sessionMaxDays} jours` : `${e.plannedDays} jours`;
+    return `Expérience « ${NAMES[kind]} », ${days}.`;
+  },
+  start: 'Lancer',
+  later: 'Pas maintenant',
+  laterHelp: (days: number) => `« Pas maintenant » la met de côté pendant ${days} jours.`,
+  saveFailed: 'Impossible d’enregistrer ce choix. Réessaie.',
+  check: 'À vérifier par une expérience',
 } as const;

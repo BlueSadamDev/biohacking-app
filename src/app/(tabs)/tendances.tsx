@@ -18,6 +18,7 @@ import { colors, space } from '@/components/theme';
 import { TrendTile } from '@/components/TrendTile';
 import { useHealthData } from '@/components/useHealthData';
 import { useInsights, whyInsight, whyLink } from '@/components/useInsights';
+import { useProposal } from '@/components/useProposal';
 import { loadExperiments } from '@/db/experiments';
 import { loadBodyComposition } from '@/db/sportData';
 import type { BodyComposition } from '@/domain/bodyComposition';
@@ -58,6 +59,7 @@ export default function TrendsScreen() {
   const direction = weightDirection(body?.trend ?? null);
 
   const insights = state?.insights ?? null;
+  const { proposal } = useProposal(links);
   const highlight = highlightOf(insights?.cards ?? [], links ?? []);
   // Une analyse s'affiche sans attendre les liens ; un lien attend les analyses, qui passent avant lui.
   const waiting = (state === null && !error) || (highlight === null && links === null && !linksError);
@@ -106,9 +108,14 @@ export default function TrendsScreen() {
             caloriesKcal={state?.caloriesKcal ?? null}
             summary
             onWhy={coach ? () => setWhy(whyInsight(highlight.card)) : undefined}
+            onCheck={proposal?.analyses.includes(highlight.card.id) ? () => router.push('/experiences') : undefined}
           />
         ) : highlight?.kind === 'link' ? (
-          <LinkCard link={highlight.link} onWhy={coach ? () => setWhy(whyLink(highlight.link)) : undefined} />
+          <LinkCard
+            link={highlight.link}
+            onWhy={coach ? () => setWhy(whyLink(highlight.link)) : undefined}
+            onCheck={proposal?.links.includes(highlight.link.id) ? () => router.push('/experiences') : undefined}
+          />
         ) : (
           <AppText variant="bodySmall" style={styles.soft}>
             {error

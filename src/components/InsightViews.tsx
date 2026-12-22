@@ -10,6 +10,7 @@ import { plainText } from '@/domain/texts/markup';
 
 import { AppText } from './AppText';
 import { WhyLink } from './CoachViews';
+import { CheckLink } from './ProposalViews';
 import { RichText } from './RichText';
 import { colors, fonts, radius, tint } from './theme';
 
@@ -30,11 +31,14 @@ export function InsightCard({
   insight,
   caloriesKcal,
   onWhy,
+  onCheck,
   summary = false,
 }: {
   insight: Insight;
   caloriesKcal: number | null;
   onWhy?: () => void;
+  /** Cette carte porte l'expérience proposée (lot 6b). */
+  onCheck?: () => void;
   summary?: boolean;
 }) {
   const main = insight.items[0];
@@ -61,6 +65,7 @@ export function InsightCard({
         <RichText style={styles.action} text={insightAction(main, caloriesKcal)} />
       )}
       {onWhy && <WhyLink onPress={onWhy} />}
+      {onCheck && <CheckLink onPress={onCheck} />}
     </View>
   );
 }

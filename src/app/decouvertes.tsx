@@ -15,6 +15,7 @@ import { Section } from '@/components/ListRows';
 import { BackHeader, Screen } from '@/components/Screen';
 import { colors } from '@/components/theme';
 import { useInsights, whyInsight, whyLink } from '@/components/useInsights';
+import { useProposal } from '@/components/useProposal';
 import { SETTINGS } from '@/domain/settings';
 import { DISCOVERIES, INSIGHTS } from '@/domain/texts/insights';
 import { LINKS } from '@/domain/texts/links';
@@ -32,6 +33,8 @@ export default function DiscoveriesScreen() {
   const router = useRouter();
   const { state, error, links, linksError, coach } = useInsights();
   const [why, setWhy] = useState<WhyRequest | null>(null);
+  const { proposal } = useProposal(links);
+  const check = () => router.push('/experiences');
   const c = SETTINGS.correlations;
 
   return (
@@ -52,6 +55,7 @@ export default function DiscoveriesScreen() {
               insight={card}
               caloriesKcal={state.caloriesKcal}
               onWhy={coach ? () => setWhy(whyInsight(card)) : undefined}
+              onCheck={proposal?.analyses.includes(card.id) ? check : undefined}
             />
           ))
         )}
@@ -65,7 +69,14 @@ export default function DiscoveriesScreen() {
         ) : links.length === 0 ? (
           <Note text={LINKS.none} />
         ) : (
-          links.map((link) => <LinkCard key={link.id} link={link} onWhy={coach ? () => setWhy(whyLink(link)) : undefined} />)
+          links.map((link) => (
+            <LinkCard
+              key={link.id}
+              link={link}
+              onWhy={coach ? () => setWhy(whyLink(link)) : undefined}
+              onCheck={proposal?.links.includes(link.id) ? check : undefined}
+            />
+          ))
         )}
         <AppText variant="small">{LINKS.rule(c.minDays)}</AppText>
       </Section>

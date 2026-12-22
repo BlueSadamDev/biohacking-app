@@ -1476,6 +1476,13 @@ export const SETTINGS = {
     caffeineReminderBeforeMinutes: 30,
     /** Accueil : carte « Ton expérience est terminée » pendant N jours après la fin. */
     finishedCardDays: 3,
+    /**
+     * Lot 6b (F13) : prochaine expérience proposée. Pas de nouvelle proposition pour un comportement dont
+     * l'expérience s'est terminée depuis moins de `repeatAfterDays` jours, ni pendant `skipDays` jours après
+     * « Pas maintenant » (ou un arrêt). `minSignal` : l'effet d'une analyse doit dépasser N fois son
+     * incertitude (écart-type).
+     */
+    proposal: { repeatAfterDays: 182, skipDays: 60, minSignal: 1 },
   },
 
   /** Base de données locale. */

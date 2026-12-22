@@ -297,7 +297,7 @@ function loadSection(i: CoachInputs, s: Settings): CoachSection {
       return section(
         'load',
         title,
-        `cette semaine, tu t’entraînes ${plainText(loadComparison(l.ratio))}, charge ${LOAD_STATUS[l.status]} (équilibrée entre ${signedPct(
+        `ces derniers jours, tu t’entraînes ${plainText(loadComparison(l.ratio))}, charge ${LOAD_STATUS[l.status]} (équilibrée entre ${signedPct(
           s.load.underMax,
         )} et ${signedPct(s.load.balancedMax)} par rapport à ton rythme habituel, trop élevée au-delà de ${signedPct(s.load.highMin)}), ${countOf(
           l.sessions7d,
@@ -569,7 +569,7 @@ function effortTargetSection(i: CoachInputs, s: Settings): CoachSection {
   parts.push(`déjà fait aujourd’hui : ${t.done}`);
   parts.push(`récupération ${BAND[t.band]} ce matin (score ${t.score} sur 100)`);
   parts.push(`calculée d’après ta charge habituelle de ${Math.round(t.detail.base)} par jour`);
-  if (t.capped) parts.push('réduite parce que ta semaine est déjà plus chargée que d’habitude, pour éviter une hausse brutale');
+  if (t.capped) parts.push('réduite parce que tes derniers jours sont déjà plus chargés que d’habitude, pour éviter une hausse brutale');
   if (t.progress === 'within') parts.push('tu es dans ta fourchette');
   if (t.progress === 'above') parts.push('tu as dépassé le haut de ta fourchette : repos pour le reste de la journée');
   parts.push('c’est un repère de prudence, pas une promesse de résultat');

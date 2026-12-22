@@ -249,8 +249,8 @@ export const SETTINGS = {
     restingHrHighBpm: 3,
     /** Sommeil : barre en ambre en dessous de N minutes. */
     sleepShortMinutes: 6 * 60,
-    /** Titre de l'accueil : « Ton récap du matin » avant cette heure, « Ton récap du jour » ensuite. */
-    morningTitleUntilHour: 12,
+    /** Accueil du soir (heure de coucher d'abord) à partir de cette heure, si une heure est conseillée. */
+    eveningFromHour: 18,
     /** Contrôle des données : éléments les plus récents montrés par liste, les autres repliés. */
     diagnosticListShown: 4,
   },
@@ -334,13 +334,10 @@ export const SETTINGS = {
    * combinée du lot 5d si active). Recalculée à chaque affichage, jamais enregistrée.
    */
   effortTarget: {
-    /** Score de récupération à partir duquel on prend la tranche haute, puis la tranche moyenne. */
-    highScoreMin: 70,
-    midScoreMin: 40,
-    /** Fourchette = base × [bas, haut] selon la tranche du score. */
+    /** Fourchette = base × [bas, haut] selon la tranche du score : mêmes seuils que les couleurs (`zones`). */
     highScoreFactor: [1.0, 1.5] as readonly [number, number],
     midScoreFactor: [0.6, 1.0] as readonly [number, number],
-    /** Score sous `midScoreMin` : fourchette de 0 à base × N. */
+    /** Tranche basse : fourchette de 0 à base × N. */
     lowScoreFactorMax: 0.5,
     /** Plafond : charge du jour qui porterait le rapport aigu / chronique à N (= `load.balancedMax`). */
     maxRatio: 1.3,

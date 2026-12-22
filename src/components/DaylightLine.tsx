@@ -1,4 +1,4 @@
-// Ligne « lumière du jour » de l'accueil (lot 6, étape 4 ; DESIGN.md « Accueil : lumière du jour ») :
+// Ligne « lumière du jour » de l'écran « Ta nuit » (lot 6, étape 4 ; DESIGN.md « Accueil : lumière du jour ») :
 // horizon en trait, heures du soleil et durée du jour. Sans carte, sans conseil, recalculée à chaque affichage.
 
 import { StyleSheet, View } from 'react-native';

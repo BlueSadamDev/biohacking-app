@@ -18,8 +18,6 @@ export const PROTEIN_MEALS = {
   noMeals: 'Aucun repas reçu de Suivi macro hier.',
   /** Ajouté quand les repas du jour atteignent déjà le seuil mais qu'il y en a moins que le repère. */
   addMeal: 'Ajoute *un repas avec assez de protéines* dans ta journée.',
-  /** Lien de la carte « Nutrition d'hier » de l'accueil. */
-  detailLink: 'Voir les repas protéinés',
   screenTitle: 'Nutrition',
   mealLabel: (minuteOfDay: number) => `Repas de ${clock(minuteOfDay)}`,
   barLabel: (minuteOfDay: number, grams: number | null) =>

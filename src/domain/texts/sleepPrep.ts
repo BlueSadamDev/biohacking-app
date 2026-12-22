@@ -4,7 +4,7 @@
 
 import type { BedtimeAdvice, DayType, SleepPrep } from '../sleepPrep';
 import { SETTINGS } from '../settings';
-import { hoursMinutes } from './common';
+import { countOf, hoursMinutes, pluralWord } from './common';
 import { clock } from './experiments';
 
 const DAY_TYPE: Record<DayType, string> = { work: 'semaine', free: 'week-end' };
@@ -17,9 +17,8 @@ export const SLEEP_PREP = {
   window: '7 dernières nuits',
   /** Légende des barres : le sommeil visé. */
   legend: (needMinutes: number) => `Pointillés : ${hoursMinutes(needMinutes)} visées.`,
-  /** Dernière ligne de la carte, seulement si le rappel part ce soir. */
+  /** Écran « Ta nuit », seulement si le rappel part ce soir. */
   reminder: (at: number) => `Rappel à ${clock(at)}.`,
-  debtNone: 'Ta dette de sommeil est *rattrapée*.',
   debtMissing: 'Pas de dette calculable : il manque des nuits cette semaine.',
   /** Ajouté à la raison quand l'heure a été limitée à une heure avant le coucher habituel. */
   limited: 'Plus tôt, ton coucher deviendrait irrégulier : rattrape le reste les soirs suivants.',
@@ -64,50 +63,60 @@ export function bedtimeRecapLine(prep: SleepPrep): string | null {
   return SLEEP_PREP.recap(prep.advice.bedMinutes, prep.debt.state === 'ok' ? prep.debt.minutes : 0);
 }
 
-export type NightCardText = {
-  /** Constat en tête (avec relief). */
-  constat: string;
-  /** Dette et raison, en `textSoft` (peut être vide). */
-  detail: string;
-  /** Barres des 7 nuits affichées ? (absentes sans heure de lever connue). */
-  bars: boolean;
+/** Écran « Ta nuit » (refonte, étape 2). */
+export const NIGHT_DETAIL = {
+  bedLabel: 'Coucher conseillé ce soir',
+  why: 'D’où vient cette heure',
+  rounded: (minutes: number) => `Arrondie à ${minutes} min`,
+  wake: 'Lever prévu demain',
+  need: 'Sommeil visé',
+  fallAsleep: 'Temps pour t’endormir',
+  catchUp: 'Rattrapage ce soir',
+  debt: 'Dette de sommeil',
+  debtNone: 'Rattrapée',
+  debtUnknown: 'Non calculable',
+  loading: 'Calcul de ta nuit en cours…',
+} as const;
+
+export type NightDetail = {
+  /** Heure de coucher conseillée (« 22 h 50 ») ; null sans heure. */
+  bed: string | null;
+  /** Sans heure conseillée : pourquoi (avec relief), et quoi faire. */
+  missing: { constat: string; detail: string } | null;
+  /** D'où vient l'heure, ligne par ligne. */
+  rows: { label: string; value: string }[];
+  /** Phrases sous les lignes : heure limitée, dette non calculable. */
+  notes: string[];
 };
 
-/** Textes de la carte « Ta nuit » de l'accueil (DESIGN.md : variantes dette nulle, pas de lever, dette manquante…). */
-export function nightCardText(prep: SleepPrep, minNights: number = SETTINGS.sleepPrep.typicalMinNights): NightCardText {
+/** Contenu de l'écran « Ta nuit » (variantes : dette nulle, pas de lever connu, dette non calculable, heure limitée). */
+export function nightDetail(prep: SleepPrep, settings: typeof SETTINGS = SETTINGS): NightDetail {
   const { advice, debt, typical } = prep;
-  if (advice.state !== 'ok' && typical.state === 'insufficient') {
+  if (advice.state !== 'ok') {
+    if (typical.state !== 'insufficient') return { bed: null, missing: { constat: SLEEP_PREP.debtMissing, detail: '' }, rows: [], notes: [] };
+    const day = DAY_TYPE[typical.dayType];
     return {
-      constat: `Pas d’heure conseillée ce soir : il faut *${minNights} nuits* de ${DAY_TYPE[typical.dayType]} pour connaître ton heure de lever.`,
-      detail: `${typical.nights} ${typical.nights > 1 ? 'nuits' : 'nuit'} de ${DAY_TYPE[typical.dayType]} retenue${typical.nights > 1 ? 's' : ''}. Porte le bracelet la nuit.`,
-      bars: false,
+      bed: null,
+      missing: {
+        constat: `Pas d’heure conseillée ce soir : il faut *${settings.sleepPrep.typicalMinNights} nuits* de ${day} pour connaître ton heure de lever.`,
+        detail: `${countOf(typical.nights, 'nuit')} de ${day} ${pluralWord(typical.nights, 'retenue')}. Porte le bracelet la nuit.`,
+      },
+      rows: [],
+      notes: [],
     };
   }
-  if (advice.state !== 'ok') return { constat: SLEEP_PREP.debtMissing, detail: '', bars: false };
-
-  const wake = `Demain, tu te lèves vers ${clock(advice.wakeMinutes)}`;
-  const need = hoursMinutes(advice.needMinutes);
-  if (debt.state === 'insufficient') {
-    return {
-      constat: `Couche-toi vers *${clock(advice.bedMinutes)}* ce soir.`,
-      detail: `${SLEEP_PREP.debtMissing} ${wake} : ce coucher te donne tes ${need} visées.`,
-      bars: true,
-    };
-  }
-  if (debt.minutes === 0) {
-    return {
-      constat: SLEEP_PREP.debtNone,
-      detail: `${wake}. Couche-toi vers ${clock(advice.bedMinutes)} pour garder tes ${need} visées.`,
-      bars: true,
-    };
-  }
-  const catchUp = advice.catchUpMinutes > 0 ? ` et ${advice.catchUpMinutes} min de rattrapage` : '';
-  const reason = `${wake} : ce coucher te donne tes ${need} visées${catchUp}.${advice.limited ? ` ${SLEEP_PREP.limited}` : ''}`;
-  return {
-    constat: `Couche-toi vers *${clock(advice.bedMinutes)}* ce soir.`,
-    detail: `Il te manque ${hoursMinutes(debt.minutes)} de sommeil sur tes ${debt.nights.length} dernières nuits. ${reason}`,
-    bars: true,
-  };
+  const d = NIGHT_DETAIL;
+  const rows: NightDetail['rows'] = [
+    { label: d.wake, value: clock(advice.wakeMinutes) },
+    { label: d.need, value: hoursMinutes(advice.needMinutes) },
+    { label: d.fallAsleep, value: `${settings.sleepPrep.fallAsleepMinutes} min` },
+  ];
+  if (advice.catchUpMinutes > 0) rows.push({ label: d.catchUp, value: `${advice.catchUpMinutes} min` });
+  rows.push({ label: d.debt, value: debt.state !== 'ok' ? d.debtUnknown : debt.minutes === 0 ? d.debtNone : hoursMinutes(debt.minutes) });
+  const notes: string[] = [];
+  if (advice.limited) notes.push(SLEEP_PREP.limited);
+  if (debt.state !== 'ok') notes.push(SLEEP_PREP.debtMissing);
+  return { bed: clock(advice.bedMinutes), missing: null, rows, notes };
 }
 
 /** Carte « Nuit » de Contrôle des données (texte nu, sans relief) : le calcul nuit par nuit. */

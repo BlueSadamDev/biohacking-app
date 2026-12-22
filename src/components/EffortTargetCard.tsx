@@ -1,4 +1,4 @@
-// Carte « Cible d'effort du jour » de l'accueil (lot 5e, F11 point 4 ; DESIGN.md, « Écrans du lot 5e ») :
+// Carte « Cible d'effort du jour » de l'écran « Ton effort » (lot 5e, F11 point 4 ; DESIGN.md, « Écrans du lot 5e ») :
 // fourchette de charge pour aujourd'hui, équivalent en minutes, jauge (déjà fait + fourchette en
 // pointillés) et, toujours, la phrase de prudence. Sans cible : la raison en une phrase, avec l'action.
 

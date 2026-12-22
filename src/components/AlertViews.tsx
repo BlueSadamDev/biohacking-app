@@ -1,5 +1,5 @@
 // Composants des alertes (DESIGN.md, « Écrans du lot 2 ») : bouton Alertes de l'en-tête,
-// carte alerte du jour (accueil), carte alerte de l'historique.
+// cartes de l'historique et avis. L'alerte du jour est une ligne de l'accueil (index.tsx).
 // Niveaux : « À surveiller » = `mid`, « Important » = `low`, toujours écrits en toutes lettres.
 
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -8,14 +8,13 @@ import type { StoredAlert } from '@/db/alerts';
 import { ALERT_FEEDBACKS, LEVEL_LABEL, THEME_LABEL, type AlertFeedback, type AlertLevel } from '@/domain/alerts';
 import { ALERT_UI } from '@/domain/texts/alerts';
 import { useState } from 'react';
-import { plainText } from '@/domain/texts/markup';
 
 import { AppText } from './AppText';
 import { ChevronRow } from './Buttons';
 import { RichText } from './RichText';
 import { WhyLink } from './CoachViews';
 import { formatShortDate } from './format';
-import { BellIcon, ChevronIcon } from './Icons';
+import { BellIcon } from './Icons';
 import { colors, fonts, radius, TOUCH } from './theme';
 
 export function levelColor(level: AlertLevel): string {
@@ -58,45 +57,6 @@ export function FeedbackChips({ value, onChange }: { value: AlertFeedback | null
           </Pressable>
         );
       })}
-    </View>
-  );
-}
-
-/** Carte alerte du jour : le haut de la carte ouvre l'historique ; dessous, l'avis (lot 5b). */
-export function TodayAlertCard({
-  alert,
-  onPress,
-  onFeedback,
-}: {
-  alert: StoredAlert;
-  onPress: () => void;
-  onFeedback?: (v: AlertFeedback | null) => void;
-}) {
-  const color = levelColor(alert.level);
-  return (
-    <View style={styles.todayCard}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${LEVEL_LABEL[alert.level]}, ${alert.title}. Ouvrir les alertes`}
-        onPress={onPress}
-        style={({ pressed }) => [styles.today, pressed && { opacity: 0.7 }]}>
-        <View style={[styles.point, { backgroundColor: color }]} />
-        <View style={styles.todayText}>
-          <AppText style={[styles.kicker, { color }]}>
-            Alerte · {THEME_LABEL[alert.theme]} · {LEVEL_LABEL[alert.level]}
-          </AppText>
-          <AppText style={styles.todayTitle}>{alert.title}</AppText>
-          <AppText style={styles.oneLine} numberOfLines={1}>
-            {plainText(alert.finding)}
-          </AppText>
-        </View>
-        <ChevronIcon size={20} color={colors.textMuted} />
-      </Pressable>
-      {onFeedback && (
-        <View style={styles.todayFeedback}>
-          <FeedbackChips value={alert.feedback} onChange={onFeedback} />
-        </View>
-      )}
     </View>
   );
 }
@@ -189,24 +149,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dot: { position: 'absolute', top: 8, right: 9, width: 9, height: 9, borderRadius: 4.5 },
-  todayCard: { backgroundColor: colors.surface, borderRadius: radius.tile },
-  today: {
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  todayFeedback: { paddingHorizontal: 14, paddingBottom: 14, paddingLeft: 34 },
   feedback: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   feedbackChip: { height: 32, paddingHorizontal: 12, borderRadius: radius.round, alignItems: 'center', justifyContent: 'center' },
   feedbackOn: { backgroundColor: colors.text },
   feedbackOff: { borderWidth: 1, borderColor: colors.border },
   feedbackText: { fontFamily: fonts.body500, fontSize: 12 },
-  point: { width: 8, height: 8, borderRadius: 4 },
-  todayText: { flex: 1, gap: 2 },
   kicker: { fontFamily: fonts.body600, fontSize: 12 },
-  todayTitle: { fontFamily: fonts.body600, fontSize: 14, color: colors.text },
-  oneLine: { fontFamily: fonts.body400, fontSize: 13, color: colors.textMuted },
   card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: 16, gap: 6 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },

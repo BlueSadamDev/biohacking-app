@@ -1,12 +1,10 @@
-// Titre de l'accueil selon l'heure (décembre 2026).
+// Textes de l'accueil (refonte, étape 2) : le titre selon l'heure a disparu, la nuit décalée reste datée.
 
 import { HOME } from './today';
 
-describe('titre de l’accueil', () => {
-  it('« du matin » avant l’heure réglée, « du jour » ensuite', () => {
-    expect(HOME.titleAt(6, 12)).toBe('Ton récap du matin');
-    expect(HOME.titleAt(11, 12)).toBe('Ton récap du matin');
-    expect(HOME.titleAt(12, 12)).toBe('Ton récap du jour');
-    expect(HOME.titleAt(22, 12)).toBe('Ton récap du jour');
+describe('textes de l’accueil', () => {
+  it('nuit décalée : heure de fin, sans minutes à l’heure pile', () => {
+    expect(HOME.lateNight(15, 5)).toBe('Nuit décalée : sommeil terminé à 15 h 05.');
+    expect(HOME.lateNight(16, 0)).toBe('Nuit décalée : sommeil terminé à 16 h.');
   });
 });

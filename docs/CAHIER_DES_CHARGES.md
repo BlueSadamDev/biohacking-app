@@ -297,10 +297,11 @@ Vérifier sur moi, en tirant les jours au sort, si un comportement change vraime
 - **Ce que c'est** : une fourchette de charge d'entraînement pour aujourd'hui, sur l'accueil et dans le récap du matin, mise à jour avec les séances du jour (« déjà fait : 35 sur 60 à 90 »), avec un équivalent en mots (« environ 40 à 60 min d'effort modéré »).
 - **D'où elle vient** (calculs déjà faits par l'app) :
   1. base : ma charge chronique par jour (moyenne exponentielle sur 28 jours, lot 5b ; charge combinée du lot 5d si elle est active) ;
-  2. selon le score de récupération du jour : 70 ou plus → base × 1,0 à 1,5 ; 40 à 69 → base × 0,6 à 1,0 ; moins de 40 → base × 0,5 au plus ;
+  2. selon le score de récupération du jour : 67 ou plus → base × 1,0 à 1,5 ; 34 à 66 → base × 0,6 à 1,0 ; 33 ou moins → base × 0,5 au plus (mêmes seuils que la couleur de l'anneau depuis le 21 décembre 2026 ; avant : 70 et 40) ;
   3. plafond : la charge qui ferait dépasser 1,3 au ratio aigu / chronique (limite haute de la zone équilibrée).
 - **Pas de cible** (raison affichée) : charge non fiable, calibration en cours, jour étiqueté (la phrase de F7 reste), pas de score de récupération ce matin (nuit pas encore synchronisée).
-- *Décisions de l'étape 3 (10 décembre 2026)* : la base est la charge chronique d'**hier** (la fourchette ne bouge pas dans la journée, seul « déjà fait » avance) ; score de moins de 40 : fourchette de 0 à base × 0,5 ; si le plafond passe sous le bas de la fourchette, la fourchette devient 0 à plafond (« repos ou effort très léger » quand le plafond est à 0) ; effort modéré = fréquence cardiaque à 60 % de la réserve ; ligne du récap du matin seulement quand il y a une cible. Détails d'affichage dans DESIGN.md.
+- *Conseil unique (21 décembre 2026, refonte des écrans)* : la recommandation du jour tient compte de la nuit **et** de cette cible. Semaine chargée : elle s'adoucit (modérée, légère, repos) selon la place qui reste sous le plafond, sans séance lourde quand la semaine est déjà au-dessus de 1,3. Effort du jour déjà fait : elle invite à s'arrêter. Elle ne devient jamais plus dure ; l'anneau garde la couleur de la nuit. Même texte dans le récap du matin (sans la ligne « Cible d'effort » quand le conseil est le repos).
+- *Décisions de l'étape 3 (10 décembre 2026)* : la base est la charge chronique d'**hier** (la fourchette ne bouge pas dans la journée, seul « déjà fait » avance) ; tranche basse du score : fourchette de 0 à base × 0,5 ; si le plafond passe sous le bas de la fourchette, la fourchette devient 0 à plafond (« repos ou effort très léger » quand le plafond est à 0) ; effort modéré = fréquence cardiaque à 60 % de la réserve ; ligne du récap du matin seulement quand il y a une cible. Détails d'affichage dans DESIGN.md.
 - Coefficients dans `settings.ts`. Aucune nouvelle alerte.
 
 **Coach** : le résumé fourni au modèle reçoit l'expérience en cours (nom, jour, comptages), les résultats terminés et la cible du jour, sous forme de faits chiffrés écrits par l'app ; le coach ne calcule rien. Consignes vérifiées avec les deux modèles. *Décisions de l'étape 4 (11 décembre 2026)* : jamais l'effet d'une expérience en cours dans le résumé ; résultats terminés repris seulement s'ils concluent (net, probable, pas d'effet notable), au plus 3, les plus récents d'abord ; bilan de la semaine : rubrique Expériences reçue, jamais classée en « ce qui a marché » ni « ce qui coince », pas de cible d'effort (elle change chaque jour) ; « Pourquoi ? » sur le résultat (4 certitudes ; masqué pour « pas assez de jours », « arrêtée » et sans coach), rappel « vaut pour toi, sur cette période, pas une preuve » ; pas de « Pourquoi ? » sur la carte Cible d'effort (questions libres, relance « D'où vient ma cible d'effort ? ») ; sans cible, l'app répond elle-même avec la raison ; contrôle des réponses : phrase retirée si un résultat est dit « prouvé » ou « démontré », ou si elle parle de blessure (sauf période « Blessure »).
@@ -452,7 +453,7 @@ Aujourd'hui, les liens observés (onglet Tendances) comparent chaque comportemen
 
 **Découpage** (une PR par étape) :
 
-0. Documents : F13, maquettes (dont la réorganisation de Tendances), DESIGN.md ; réorganisation de Tendances et de l'accueil.
+0. Documents : F13, DESIGN.md. La réorganisation de Tendances et de l'accueil est faite avant, dans la refonte des écrans (section 7).
 1. Prochaine expérience proposée (calcul et tests, carte de l'écran Expériences, ligne de Tendances).
 2. Habitudes analysées ensemble (calcul et tests, Contrôle des données avant et après, textes des cartes).
 3. Score ajusté à mon ressenti (calcul et tests, proposition dans Réglages, carte de Contrôle des données), dès que les 90 jours sont là.
@@ -600,8 +601,15 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     tour de taille mensuel), durée du jour et lever du soleil, notification
     « cible d'effort atteinte » (ajoutée le 18 décembre 2026). Détaillé en
     F12 (section 4).
-15. **Lot 6b – Apprendre de mes données** : réorganisation de l'onglet
-    Tendances (étape 0), prochaine expérience proposée, score de
+    **Refonte des écrans** (validée le 21 décembre 2026, avant le lot 6b) :
+    une décision par écran, le détail à un toucher ; aucune donnée retirée.
+    Étape 1 : conseil unique (nuit et semaine), couleurs des tuiles
+    accordées à leur texte. Étape 2 : accueil sur un écran (plan du jour ;
+    dès 18 h, l'heure de coucher d'abord) et écrans « Ta nuit » et
+    « Ton effort » (cible et charge). Étape 3 :
+    Tendances et Sport. Étape 4 : Coach et Réglages (ouverts depuis
+    l'accueil, 4 onglets en bas). Aucune nouvelle dépendance ni permission.
+15. **Lot 6b – Apprendre de mes données** : prochaine expérience proposée, score de
     récupération ajusté à mon ressenti (dès 90 jours de journal),
     plusieurs habitudes analysées ensemble, récupération par type de
     séance. Détaillé en F13 (section 4).

@@ -85,8 +85,9 @@ describe('phrases de la carte et du récap', () => {
 
   it('plafond à 0 : repos ou effort très léger', () => {
     const t = target({ capped: true, low: 0, high: 0, minutesLow: 0, minutesHigh: 0 });
-    expect(plainText(effortTargetConstat(t))).toBe('Ta semaine est déjà chargée : repos ou effort très léger aujourd’hui.');
-    expect(effortTargetRecapLine(t)).toBe('Cible d’effort : repos ou effort très léger.');
+    expect(plainText(effortTargetConstat(t))).toBe('Tu as beaucoup forcé ces derniers jours : repos ou effort très léger aujourd’hui.');
+    // Le conseil du jour dit déjà « repos » : pas de ligne en double dans la notification.
+    expect(effortTargetRecapLine(t)).toBeNull();
   });
 
   it('avancement : rien en dessous, une phrase dans la fourchette et au-dessus', () => {
@@ -106,7 +107,7 @@ describe('carte de Contrôle des données', () => {
   it('détail du calcul en texte nu', () => {
     expect(effortTargetCheckLines(target({ capped: true }))).toEqual([
       'Charge habituelle par jour (hier) : 60.',
-      'Charge de la semaine par jour (hier) : 60.',
+      'Charge récente par jour (hier) : 60.',
       'Score 80, tranche haute : coefficients 1 à 1,5.',
       'Plafond : 170 (appliqué).',
       'Cible : 60 à 90, affichée 60 à 90.',

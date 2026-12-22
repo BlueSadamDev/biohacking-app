@@ -25,6 +25,7 @@ import { SETTINGS } from '@/domain/settings';
 import type { SyncOrigin, SyncStep } from '@/domain/syncRuns';
 import type { NutritionDayView } from '@/domain/nutrition';
 import { dayKey } from '@/domain/dates';
+import { withDayAdvice } from '@/domain/dayAdvice';
 import { buildEffortTarget, type EffortTarget } from '@/domain/effortTarget';
 import { buildLoadSummary, type LoadSummary } from '@/domain/load';
 import type { NightValue } from '@/domain/nightly';
@@ -127,7 +128,8 @@ export async function reloadFromDb(): Promise<void> {
     setState({
       nights,
       periods,
-      recap,
+      // Un seul conseil : la nuit, la semaine et l'effort déjà fait réunis.
+      recap: withDayAdvice(recap, effortTarget),
       load,
       effortTarget,
       sleepPrep,

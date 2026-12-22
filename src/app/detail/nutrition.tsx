@@ -1,5 +1,5 @@
 // Détail Nutrition (lot 6, étape 2 ; DESIGN.md, « Nutrition : repas protéinés ») : la carte « Nutrition
-// d'hier » (inchangée), puis la carte « Repas protéinés ». Ouvert depuis la carte de l'accueil.
+// d'hier » (inchangée), puis la carte « Repas protéinés ». Ouvert depuis la ligne « Protéines d'hier » de l'accueil.
 
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';

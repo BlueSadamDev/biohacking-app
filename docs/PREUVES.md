@@ -466,7 +466,7 @@ Aube n'a qu'une personne et peu de jours de données. Ce référentiel apporte c
 **Valeur de départ pour Aube**
 - La cible d'effort est un **repère de prudence**, pas une prescription : elle évite surtout les hausses brutales de charge. Elle ne promet aucun effet sur les blessures ni sur la performance.
 - Base : charge chronique par jour (moyenne exponentielle sur 28 jours, lot 5b).
-- Selon le score de récupération du jour : 70 ou plus → base × 1,0 à 1,5 ; 40 à 69 → base × 0,6 à 1,0 ; moins de 40 → base × 0,5 au plus. Ces coefficients sont des **choix pratiques**, pas des valeurs publiées.
+- Selon le score de récupération du jour : 67 ou plus → base × 1,0 à 1,5 ; 34 à 66 → base × 0,6 à 1,0 ; 33 ou moins → base × 0,5 au plus (seuils des couleurs de l'anneau, `zones`). Ces coefficients sont des **choix pratiques**, pas des valeurs publiées.
 - Plafond : la charge qui ferait dépasser 1,3 au ratio aigu / chronique (haut de la zone « équilibrée », déjà utilisée par Aube : `load.balancedMax`). Le seuil d'alerte reste 1,5.
 - Pas de cible quand la charge n'est pas fiable, pendant la calibration ou un jour étiqueté.
 
@@ -574,9 +574,9 @@ Noms proposés ; Claude Code les adapte aux conventions du fichier. Les effets s
 | `evidence.illness.consecutiveNights` | 2 | — | nuits | L14 |
 | `evidence.illness.respRateRise` | 3 | — | respirations par minute | L14 |
 | `evidence.zone2.restingHrBpmPer12Weeks` | −1 | 1,5 | bpm (pour +60 min/semaine) | L15 |
-| `effortTarget.highScoreFactor` | 1,0 à 1,5 | — | × charge chronique par jour (score ≥ 70) | L17 |
-| `effortTarget.midScoreFactor` | 0,6 à 1,0 | — | × charge chronique par jour (score 40 à 69) | L17 |
-| `effortTarget.lowScoreFactorMax` | 0,5 | — | × charge chronique par jour (score < 40) | L17 |
+| `effortTarget.highScoreFactor` | 1,0 à 1,5 | — | × charge chronique par jour (score ≥ 67) | L17 |
+| `effortTarget.midScoreFactor` | 0,6 à 1,0 | — | × charge chronique par jour (score 34 à 66) | L17 |
+| `effortTarget.lowScoreFactorMax` | 0,5 | — | × charge chronique par jour (score ≤ 33) | L17 |
 | `effortTarget.maxRatio` | 1,3 | — | ratio aigu / chronique (= `load.balancedMax`) | L17 |
 | `evidence.protein.perMealGPerKg` | 0,4 | — | g/kg par repas | L18 |
 | `evidence.protein.mealsReference` | 3 | — | repas protéinés par jour | L18 |

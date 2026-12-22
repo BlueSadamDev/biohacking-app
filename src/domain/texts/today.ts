@@ -25,9 +25,25 @@ export const RECOMMENDATION = {
   allInNorm: 'Toutes tes valeurs sont dans ta norme.',
 } as const;
 
+/** Conseil unique du jour (refonte, étape 1) : la semaine ou l'effort déjà fait adoucit la recommandation. */
+export const DAY_ADVICE = {
+  fitButLoaded: 'Tu es en forme, mais tu as beaucoup forcé ces derniers jours.',
+  loaded: 'Tu as beaucoup forcé ces derniers jours.',
+  loadedAndDone: 'Tu as beaucoup forcé ces derniers jours, et tu as déjà bougé aujourd’hui.',
+  above: 'Tu as dépassé ta cible d’effort du jour.',
+  within: 'Tu es dans ta cible d’effort du jour.',
+  actions: {
+    moderate: RECOMMENDATION.mid.action,
+    light: 'Garde une *séance légère* aujourd’hui.',
+    rest: 'Choisis le *repos ou un effort très léger* aujourd’hui.',
+    stop: 'Passe au *repos* pour le reste de la journée.',
+    enough: 'C’est *suffisant* pour aujourd’hui.',
+  },
+} as const;
+
 // ---------------------------------------------------------------------------------------------
 // Raisons du score. `note` : court, pour les tuiles et l'écran détail ; `sentence` : phrase de la
-// carte « Recommandation du jour ».
+// bloc du jour, à l'accueil.
 
 export type Reason = { note: string; sentence: string };
 
@@ -82,6 +98,10 @@ export const TILE = {
   restingHrContext: 'vs moyenne 30 j',
   equalAverage: '= moyenne',
   sleepReached: 'Objectif atteint',
+  /** Pastille de l'écran détail. */
+  good: 'Favorable',
+  bad: 'À surveiller',
+  sleepShort: 'Sous ton objectif',
   notComputable: 'Non calculable',
   calibration: 'Calibration en cours',
   normUnavailable: 'Norme indisponible',
@@ -104,7 +124,7 @@ export const NOTIFICATION = {
 // Charge de la semaine (charge des 7 derniers jours comparée au rythme habituel sur 28 jours).
 
 export const LOAD = {
-  title: 'Charge de la semaine',
+  title: 'Charge récente',
   pill: { balanced: 'Équilibrée', rising: 'En hausse', under: 'En baisse', high: 'Trop haute' },
   profileMissing: (what: string) => `Pour calculer ta charge, indique ${what} dans Réglages.`,
   missingSex: 'ton sexe',
@@ -140,13 +160,13 @@ export function loadSentence(status: 'balanced' | 'rising' | 'under' | 'high', r
   const cmp = comparedToUsual(loadPercent(ratio));
   switch (status) {
     case 'balanced':
-      return `Tu t’entraînes ${cmp} cette semaine, dans ton rythme habituel.`;
+      return `Tu t’entraînes ${cmp} ces derniers jours, dans ton rythme habituel.`;
     case 'rising':
-      return `Tu t’entraînes ${cmp} cette semaine.`;
+      return `Tu t’entraînes ${cmp} ces derniers jours.`;
     case 'under':
-      return `Tu t’entraînes ${cmp} cette semaine.`;
+      return `Tu t’entraînes ${cmp} ces derniers jours.`;
     case 'high':
-      return `Tu t’entraînes ${cmp} cette semaine. Allège tes prochaines séances.`;
+      return `Tu t’entraînes ${cmp} ces derniers jours. Allège tes prochaines séances.`;
   }
 }
 
@@ -203,19 +223,13 @@ function lateClock(hour: number, minute: number): string {
 }
 
 export const HOME = {
-  title: 'Ton récap du matin',
-  /** Titre selon l'heure locale (décembre 2026) : « du jour » l'après-midi et le soir. */
-  titleAt: (hour: number, morningUntilHour: number) =>
-    hour < morningUntilHour ? 'Ton récap du matin' : 'Ton récap du jour',
   /** Nuit décalée (décembre 2026) : sommeil terminé l'après-midi, compté comme la nuit du jour. */
   lateNight: (hour: number, minute: number) => `Nuit décalée : sommeil terminé à ${lateClock(hour, minute)}.`,
-  recommendationLabel: 'Recommandation du jour',
   noNights: 'Aucune nuit enregistrée pour l’instant',
   noNightsHelp:
     'Porte ton Helio Strap cette nuit et vérifie que l’app Zepp synchronise vers Health Connect. Tire l’écran vers le bas pour synchroniser.',
   loadError: 'Tes données n’ont pas pu être relues. *Tire l’écran vers le bas* pour réessayer.',
   journal: 'Journal du matin',
-  journalFilled: 'Journal rempli ✓',
   zeppTitle: 'Ta nuit n’est pas encore arrivée.',
   zeppBody: 'Zepp ne l’a pas encore envoyée à Health Connect. *Ouvre Zepp* : Aube se met à jour à ton retour.',
   zeppButton: 'Ouvrir Zepp',

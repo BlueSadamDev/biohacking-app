@@ -2,7 +2,7 @@
 // Un repère de prudence, pas une prescription : il évite surtout les hausses brutales de charge.
 // 1. Base : charge chronique par jour d'hier (moyenne exponentielle sur 28 jours, lot 5b ; charge
 //    combinée du lot 5d si elle est active), pour que la fourchette ne bouge pas dans la journée.
-// 2. Fourchette selon le score de récupération du jour (70 ou plus, 40 à 69, moins de 40).
+// 2. Fourchette selon le score de récupération du jour (mêmes seuils que la couleur de l'anneau : 67 et 34).
 // 3. Plafond : la charge du jour qui porterait le rapport aigu / chronique à `maxRatio`.
 // 4. Déjà fait : charge des activités du jour ; équivalent en minutes d'effort modéré.
 // Recalculée à chaque affichage, jamais enregistrée.
@@ -11,6 +11,7 @@ import { addDays, daysBetween } from './dates';
 import { buildLoadSummary, dailyLoads, loadRatio, sessionLoads, type LoadInputs } from './load';
 import type { PeriodType } from './periods';
 import type { MorningRecap } from './recap';
+import { zoneOf } from './recommendation';
 import { SETTINGS, type Settings } from './settings';
 
 export type ScoreBand = 'high' | 'mid' | 'low';
@@ -56,11 +57,10 @@ export type EffortTarget =
       };
     };
 
+/** Tranche du score : la même que la couleur de l'anneau, pour ne jamais dire « en forme » et « moyenne » à la fois. */
 export function scoreBand(score: number, settings: Settings = SETTINGS): ScoreBand {
-  const t = settings.effortTarget;
-  if (score >= t.highScoreMin) return 'high';
-  if (score >= t.midScoreMin) return 'mid';
-  return 'low';
+  const zone = zoneOf(score, settings);
+  return zone === 'good' ? 'high' : zone;
 }
 
 export function bandFactors(band: ScoreBand, settings: Settings = SETTINGS): readonly [number, number] {

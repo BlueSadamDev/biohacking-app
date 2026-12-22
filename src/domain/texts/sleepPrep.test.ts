@@ -1,11 +1,19 @@
-// Textes de la nuit (lot 6, étape 1) : variantes de la carte, ligne du récap, notification. Données FICTIVES.
+// Textes de la nuit (lot 6, étape 1) : variantes de l'écran, ligne du récap, notification. Données FICTIVES.
 
 import { night } from '../__fixtures__/nights';
 import { addDays } from '../dates';
 import type { NightValue } from '../nightly';
 import { buildSleepPrep, type SleepPrep } from '../sleepPrep';
 import { plainText } from './markup';
-import { bedtimeNotificationBody, bedtimeRecapLine, nightCardText, sleepPrepCheckLines } from './sleepPrep';
+import {
+  bedtimeNotificationBody,
+  bedtimeRecapLine,
+  NIGHT_DETAIL,
+  nightDetail,
+  SLEEP_PREP,
+  sleepPrepCheckLines,
+  type NightDetail,
+} from './sleepPrep';
 
 const TODAY = '2026-12-20';
 
@@ -26,42 +34,47 @@ function withShortWeek(recent: number): NightValue[] {
 
 const prepOf = (list: NightValue[]): SleepPrep => buildSleepPrep(list, TODAY, [], 450);
 
-describe('carte « Ta nuit »', () => {
-  it('avec dette : heure, dette en heures et minutes, raison', () => {
+describe('écran « Ta nuit »', () => {
+  const valueOf = (d: NightDetail, label: string) => d.rows.find((r) => r.label === label)?.value;
+
+  it('avec dette : heure, lever, sommeil visé, endormissement, rattrapage et dette en heures', () => {
     // 6 h 30 pendant la dernière semaine : dette de 7 h, rattrapage plafonné à 30 min.
-    const card = nightCardText(prepOf(withShortWeek(390)));
-    expect(plainText(card.constat)).toMatch(/^Couche-toi vers \d+ h( \d{2})? ce soir\.$/);
-    expect(card.detail).toContain('Il te manque 7 h de sommeil sur tes 7 dernières nuits.');
-    expect(card.detail).toContain('Demain, tu te lèves vers 7 h 05');
-    expect(card.detail).toContain('tes 7 h 30 visées et 30 min de rattrapage');
-    expect(card.bars).toBe(true);
-    expect(card.detail).not.toMatch(/%/);
+    const d = nightDetail(prepOf(withShortWeek(390)));
+    expect(d.bed).toMatch(/^\d+ h( \d{2})?$/);
+    expect(d.missing).toBeNull();
+    expect(valueOf(d, NIGHT_DETAIL.wake)).toBe('7 h 05');
+    expect(valueOf(d, NIGHT_DETAIL.need)).toBe('7 h 30');
+    expect(valueOf(d, NIGHT_DETAIL.fallAsleep)).toBe('15 min');
+    expect(valueOf(d, NIGHT_DETAIL.catchUp)).toBe('30 min');
+    expect(valueOf(d, NIGHT_DETAIL.debt)).toBe('7 h');
+    expect(JSON.stringify(d)).not.toMatch(/%/);
   });
 
-  it('dette nulle', () => {
-    const card = nightCardText(prepOf(nights(30, 450)));
-    expect(plainText(card.constat)).toBe('Ta dette de sommeil est rattrapée.');
-    expect(card.detail).toContain('pour garder tes 7 h 30 visées.');
+  it('dette nulle : « Rattrapée », sans ligne de rattrapage', () => {
+    const d = nightDetail(prepOf(nights(30, 450)));
+    expect(valueOf(d, NIGHT_DETAIL.debt)).toBe('Rattrapée');
+    expect(valueOf(d, NIGHT_DETAIL.catchUp)).toBeUndefined();
+    expect(d.notes).toEqual([]);
   });
 
-  it('pas d’heure de lever connue (3 nuits dont 1 de semaine) : nuits retenues et pas de barres', () => {
-    const card = nightCardText(prepOf(nights(3, 450)));
-    expect(plainText(card.constat)).toContain('il faut 5 nuits de semaine');
-    expect(card.detail).toBe('1 nuit de semaine retenue. Porte le bracelet la nuit.');
-    expect(card.bars).toBe(false);
+  it('pas d’heure de lever connue (3 nuits dont 1 de semaine) : la raison et l’action', () => {
+    const d = nightDetail(prepOf(nights(3, 450)));
+    expect(d.bed).toBeNull();
+    expect(plainText(d.missing!.constat)).toContain('il faut 5 nuits de semaine');
+    expect(d.missing!.detail).toBe('1 nuit de semaine retenue. Porte le bracelet la nuit.');
   });
 
   it('dette non calculable mais heure connue : pas de rattrapage', () => {
-    const list = nights(30, 450).filter((n) => n.date < '2026-12-17');
-    const card = nightCardText(prepOf(list));
-    expect(card.detail).toContain('Pas de dette calculable : il manque des nuits cette semaine.');
-    expect(card.detail).not.toContain('rattrapage');
+    const d = nightDetail(prepOf(nights(30, 450).filter((n) => n.date < '2026-12-17')));
+    expect(d.bed).not.toBeNull();
+    expect(valueOf(d, NIGHT_DETAIL.debt)).toBe('Non calculable');
+    expect(valueOf(d, NIGHT_DETAIL.catchUp)).toBeUndefined();
+    expect(d.notes).toContain(SLEEP_PREP.debtMissing);
   });
 
   it('heure limitée : la raison l’explique', () => {
     // Coucher habituel tard (réveil 11 h, 6 h dormies : coucher 5 h) mais besoin long : l'heure voulue est plus de 1 h avant.
-    const card = nightCardText(prepOf(nights(30, 360, [11, 0])));
-    expect(card.detail).toContain('Plus tôt, ton coucher deviendrait irrégulier');
+    expect(nightDetail(prepOf(nights(30, 360, [11, 0]))).notes).toEqual([SLEEP_PREP.limited]);
   });
 });
 

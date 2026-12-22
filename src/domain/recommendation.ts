@@ -27,6 +27,8 @@ export type Recommendation = {
   action: string;
   /** Pourquoi, en phrases, affiché avant l'action ('' si rien à dire). */
   reason: string;
+  /** Conseil adouci par la semaine ou par l'effort déjà fait (dayAdvice.ts) : carte sans couleur d'état. */
+  tempered?: boolean;
 };
 
 const ACTIONS: Record<Exclude<Zone, 'neutral' | 'paused'>, { status: string; action: string }> = {

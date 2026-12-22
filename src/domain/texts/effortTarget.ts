@@ -6,12 +6,14 @@ import type { EffortTarget, ScoreBand } from '../effortTarget';
 
 export const EFFORT_TARGET = {
   title: 'Cible d’effort du jour',
+  /** Écran ouvert depuis le plan du jour de l'accueil. */
+  screenTitle: 'Ton effort',
   /** Toujours en dernière ligne de la carte. */
   prudence: 'Un repère de prudence, pas un objectif à atteindre.',
   range: (low: number, high: number) => `Vise entre *${low} et ${high}* de charge aujourd’hui.`,
   atMost: (high: number) => `Vise *${high} au plus* de charge aujourd’hui.`,
   /** Plafond à 0 : la semaine est déjà très chargée. */
-  rest: 'Ta semaine est déjà chargée : *repos ou effort très léger* aujourd’hui.',
+  rest: 'Tu as beaucoup forcé ces derniers jours : *repos ou effort très léger* aujourd’hui.',
   minutes: (low: number, high: number) => `Environ ${low} à ${high} min d’effort modéré.`,
   minutesAtMost: (high: number) => `Environ ${high} min d’effort modéré au plus.`,
   reason: {
@@ -19,7 +21,7 @@ export const EFFORT_TARGET = {
     mid: 'Ta récupération est moyenne : reste autour de ton rythme habituel.',
     low: 'Ta récupération est basse : garde une journée légère.',
   } satisfies Record<ScoreBand, string>,
-  capped: 'Ta semaine est déjà plus chargée que d’habitude : la cible évite une hausse brutale.',
+  capped: 'Tes derniers jours sont plus chargés que d’habitude : la cible évite une hausse brutale.',
   within: 'Tu es *dans ta fourchette* du jour.',
   above: 'Tu as dépassé le haut de ta fourchette : *repos* pour le reste de la journée.',
   done: (done: number) => `Déjà fait : ${done}`,
@@ -56,10 +58,9 @@ export function effortTargetProgress(t: OkTarget): string | null {
   return null;
 }
 
-/** Ligne du récap du matin (texte nu) ; null sans cible. */
+/** Ligne du récap du matin (texte nu) ; null sans cible, ou à 0 : le conseil du jour dit déjà « repos ». */
 export function effortTargetRecapLine(t: EffortTarget | null): string | null {
-  if (!t || t.state !== 'ok') return null;
-  if (t.high === 0) return 'Cible d’effort : repos ou effort très léger.';
+  if (!t || t.state !== 'ok' || t.high === 0) return null;
   const range = t.low === 0 ? `${t.high} au plus` : `${t.low} à ${t.high}`;
   const minutes =
     t.minutesLow === null || t.minutesHigh === null || t.minutesHigh === 0
@@ -78,7 +79,7 @@ const n1 = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
 export const EFFORT_TARGET_CHECK = {
   title: 'Cible d’effort du jour',
   base: (base: number) => `Charge habituelle par jour (hier) : ${n1(base)}.`,
-  acute: (acute: number) => `Charge de la semaine par jour (hier) : ${n1(acute)}.`,
+  acute: (acute: number) => `Charge récente par jour (hier) : ${n1(acute)}.`,
   score: (score: number, band: ScoreBand, low: number, high: number) =>
     `Score ${score}, tranche ${band === 'high' ? 'haute' : band === 'mid' ? 'moyenne' : 'basse'} : coefficients ${n1(low)} à ${n1(high)}.`,
   cap: (cap: number, capped: boolean) => `Plafond : ${Number.isFinite(cap) ? n1(cap) : 'aucun'}${capped ? ' (appliqué)' : ''}.`,

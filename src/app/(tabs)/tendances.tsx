@@ -63,7 +63,7 @@ export default function TrendsScreen() {
   const highlight = highlightOf(insights?.cards ?? [], links ?? []);
   // Une analyse s'affiche sans attendre les liens ; un lien attend les analyses, qui passent avant lui.
   const waiting = (state === null && !error) || (highlight === null && links === null && !linksError);
-  const results = state && links ? (insights?.cards.length ?? 0) + links.length : 0;
+  const results = state && links ? (insights?.cards.length ?? 0) + (insights?.linked.length ?? 0) + links.length : 0;
   const pending = insights?.pending.length ?? 0;
 
   return (

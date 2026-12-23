@@ -437,7 +437,7 @@ Aujourd'hui, les liens observés (onglet Tendances) comparent chaque comportemen
 
 - **Calcul** : les analyses « à conditions égales » (alcool, caféine, repas tardif, séance intense tardive) ajoutent les autres comportements du journal à leurs conditions égales, quand chacun a au moins 5 jours « oui » et 5 « non » (`analyses.behaviorMinYes`). Les jours où l'un d'eux est inconnu sont laissés de côté ; s'il reste moins de 30 jours, ce comportement n'est pas ajouté.
 - **Comportements liés** : deux comportements présents ensemble plus de 70 % du temps (jours où les deux sont « oui », divisés par les jours où au moins un des deux l'est) ne peuvent pas être séparés : la carte le dit (« L'alcool et le repas tardif vont presque toujours ensemble chez toi : impossible de savoir lequel compte. ») et propose l'expérience correspondante (partie 1).
-- **Affichage** : pas de nouvel écran. Les cartes existantes indiquent quand l'effet a changé une fois les autres habitudes prises en compte (« Une fois le repas tardif pris en compte, l'effet de l'alcool est plus faible. »). Phrase affichée seulement si l'effet change d'au moins 25 %. Détail dans Contrôle des données (avant et après).
+- **Affichage** : pas de nouvel écran. Les cartes existantes indiquent quand l'effet a changé une fois les autres habitudes prises en compte (« En tenant compte aussi du repas tardif, l'effet de l'alcool est plus faible. »). Phrase affichée seulement si l'effet change d'au moins 25 %. Détail dans Contrôle des données (avant et après).
 - **Certitude** : plus de facteurs, donc plus de jours nécessaires. Une analyse sans assez de jours garde son calcul actuel.
 
 **4. Récupération par type de séance** (prolongement de « forme et fatigue », L1 ; ajouté le 16 décembre 2026)

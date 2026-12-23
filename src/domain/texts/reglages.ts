@@ -220,6 +220,11 @@ export const ANALYSES = {
   computed: (days: number) => `Calculée sur ${countOf(days, 'jour')}.`,
   unexpected: 'Résultat inattendu (contraire à la recherche) : il faut deux fois plus de jours avant de le retenir.',
   certainty: (c: string) => `certitude ${c}`,
+  /** Lot 6b : effet sur les mêmes jours, sans puis avec les autres habitudes. */
+  adjusted: (key: string, before: number, others: readonly string[]) =>
+    `  sans les autres habitudes : ${ESTIMATES[key] ? ESTIMATES[key].format(before) : frenchNumber(before)} (tenu compte de : ${others.join(', ')})`,
+  linked: (a: string, b: string, share: number) => `Inséparables : ${a} et ${b}, ensemble ${Math.round(share * 100)} % du temps.`,
+  habits: { alcohol: 'alcool', caffeine: 'caféine', 'late-meal': 'repas tardif', 'late-session': 'séance tardive' } as Record<string, string>,
   estimate: (key: string, value: number, low: number, high: number, certainty: string): string => {
     const f = ESTIMATES[key];
     if (!f) return `${key} : ${frenchNumber(value)} (de ${frenchNumber(low)} à ${frenchNumber(high)}), certitude ${certainty}`;

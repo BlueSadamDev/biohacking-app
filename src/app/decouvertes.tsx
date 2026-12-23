@@ -9,7 +9,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Card } from '@/components/Card';
 import { WhySheet, type WhyRequest } from '@/components/CoachViews';
-import { InsightCard, JourneyCard } from '@/components/InsightViews';
+import { InsightCard, JourneyCard, LinkedCard } from '@/components/InsightViews';
 import { LinkCard } from '@/components/LinkCard';
 import { Section } from '@/components/ListRows';
 import { BackHeader, Screen } from '@/components/Screen';
@@ -46,18 +46,27 @@ export default function DiscoveriesScreen() {
           <Note text={INSIGHTS.error} />
         ) : state === null ? (
           <ActivityIndicator color={colors.text} />
-        ) : !state.insights?.cards.length ? (
+        ) : !state.insights?.cards.length && !state.insights?.linked.length ? (
           <Note text={state.insights === null ? INSIGHTS.notYet : INSIGHTS.empty} />
         ) : (
-          state.insights.cards.map((card) => (
-            <InsightCard
-              key={card.id}
-              insight={card}
-              caloriesKcal={state.caloriesKcal}
-              onWhy={coach ? () => setWhy(whyInsight(card)) : undefined}
-              onCheck={proposal?.analyses.includes(card.id) ? check : undefined}
-            />
-          ))
+          <>
+            {state.insights.cards.map((card) => (
+              <InsightCard
+                key={card.id}
+                insight={card}
+                caloriesKcal={state.caloriesKcal}
+                onWhy={coach ? () => setWhy(whyInsight(card)) : undefined}
+                onCheck={proposal?.analyses.includes(card.id) ? check : undefined}
+              />
+            ))}
+            {state.insights.linked.map((pair) => (
+              <LinkedCard
+                key={pair.habits.join()}
+                pair={pair}
+                onExperiment={(kind) => router.push({ pathname: '/experience', params: { kind } })}
+              />
+            ))}
+          </>
         )}
       </Section>
 

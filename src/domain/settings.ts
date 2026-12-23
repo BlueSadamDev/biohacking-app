@@ -604,6 +604,13 @@ export const SETTINGS = {
     behaviorMinDays: 30,
     /** Jours « oui » nécessaires pour un comportement (alcool, caféine, repas tardif, séance tardive). */
     behaviorMinYes: 5,
+    /**
+     * Lot 6b (F13) : habitudes analysées ensemble. Deux habitudes présentes ensemble plus de `linkedShare`
+     * du temps (jours « oui » aux deux ÷ jours « oui » à l'une au moins) ne peuvent pas être séparées. La
+     * carte dit que l'effet a changé à partir de `adjustedChangeShare` d'écart avec l'effet sans les autres.
+     */
+    linkedShare: 0.7,
+    adjustedChangeShare: 0.25,
     /** L12 : pesées minimales dans la fenêtre de 28 jours pour tracer la tendance du poids. */
     maintenanceMinWeighings: 8,
     scoreEnergyMinDays: 30,

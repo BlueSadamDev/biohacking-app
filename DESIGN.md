@@ -1033,8 +1033,9 @@ dans les écrans existants. Rien n'est lancé ni appliqué sans accord.
   chevron, 44 px), qui ouvre Mes expériences.
 
 ### Découvertes : habitudes ensemble (étape 2)
-- Carte d'une analyse dont l'effet a changé : sous la fourchette, encadré `surfaceAlt` (rayon 10, 13) « Une fois
-  l'alcool pris en compte, l'effet est *plus faible* qu'avant. » (ou « plus fort »).
+- Carte d'une analyse dont l'effet a changé : sous la fourchette, encadré `surfaceAlt` (rayon 10, 13) «
+  En tenant compte aussi du repas tardif, l'effet de l'alcool est *plus faible*. » (ou « plus fort », « change de
+  sens »). Pas sur la carte résumée de Tendances.
 - Habitudes impossibles à séparer : une carte à la place des deux, titre « Alcool et repas tardif », à droite
   « Ensemble 8 soirs sur 10 », constat, action « *Teste-les séparément* : une expérience ne change qu'une habitude à
   la fois. », puis le lien vers l'expérience.

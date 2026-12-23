@@ -46,10 +46,10 @@ export function ProposalCard({
   );
 }
 
-export function CheckLink({ onPress }: { onPress: () => void }) {
+export function CheckLink({ onPress, title = PROPOSAL.check }: { onPress: () => void; title?: string }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.check, pressed && { opacity: 0.7 }]}>
-      <AppText style={styles.checkText}>{PROPOSAL.check}</AppText>
+      <AppText style={styles.checkText}>{title}</AppText>
       <ChevronIcon size={20} color={colors.infoText} />
     </Pressable>
   );

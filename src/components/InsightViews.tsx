@@ -5,7 +5,9 @@ import { StyleSheet, View } from 'react-native';
 
 import type { DiscoveryStatus } from '@/domain/discoveries';
 import type { InsightCard as Insight, Journey } from '@/domain/insights';
-import { DISCOVERIES, INSIGHTS, insightAction, insightRange, insightSentence } from '@/domain/texts/insights';
+import type { LinkedHabits } from '@/domain/analyses';
+import { EXPERIMENTS } from '@/domain/texts/experiments';
+import { adjustmentNote, DISCOVERIES, INSIGHTS, insightAction, insightRange, insightSentence, LINKED } from '@/domain/texts/insights';
 import { plainText } from '@/domain/texts/markup';
 
 import { AppText } from './AppText';
@@ -55,6 +57,11 @@ export function InsightCard({
           <AppText style={styles.range}>
             {insightRange(e)} {INSIGHTS.certainty(e.certainty)}
           </AppText>
+          {!summary && adjustmentNote(e) !== null && (
+            <View style={styles.note}>
+              <RichText style={styles.noteText} text={adjustmentNote(e)!} />
+            </View>
+          )}
         </View>
       ))}
       {insight.unexpected ? (
@@ -66,6 +73,22 @@ export function InsightCard({
       )}
       {onWhy && <WhyLink onPress={onWhy} />}
       {onCheck && <CheckLink onPress={onCheck} />}
+    </View>
+  );
+}
+
+/** Deux habitudes inséparables (lot 6b) : une carte à la place de leurs effets, et l'expérience à faire. */
+export function LinkedCard({ pair, onExperiment }: { pair: LinkedHabits; onExperiment: (kind: LinkedHabits['habits'][number]) => void }) {
+  const [a, b] = pair.habits;
+  return (
+    <View style={styles.card}>
+      <View style={styles.header}>
+        <AppText style={styles.name}>{LINKED.title(a, b)}</AppText>
+        <AppText variant="small">{LINKED.share(pair.share)}</AppText>
+      </View>
+      <RichText variant="constat" text={LINKED.finding(a, b)} />
+      <RichText style={styles.action} text={LINKED.action} />
+      <CheckLink title={LINKED.experiment(EXPERIMENTS.name(a))} onPress={() => onExperiment(a)} />
     </View>
   );
 }
@@ -107,6 +130,8 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.body600, fontSize: 12, color: colors.infoText, flexShrink: 1 },
   item: { gap: 4 },
   range: { fontFamily: fonts.body400, fontSize: 13, color: colors.textSoft },
+  note: { backgroundColor: colors.surfaceAlt, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12, marginTop: 4 },
+  noteText: { fontSize: 13 },
   action: { fontSize: 14 },
   unexpected: { backgroundColor: tint(colors.mid), borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12 },
   unexpectedText: { fontFamily: fonts.body500, fontSize: 13, color: colors.mid },

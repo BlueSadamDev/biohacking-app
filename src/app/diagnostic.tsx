@@ -562,7 +562,19 @@ function AnalysesSection({ run }: { run: { day: string; computedMs: number; resu
               </Text>
               {r.unexpected && <Text style={styles.warning}>{ANALYSES.unexpected}</Text>}
               {r.estimates.map((e) => (
-                <Text key={e.key}>{ANALYSES.estimate(e.key, e.estimate, e.low, e.high, e.certainty)}</Text>
+                <View key={e.key}>
+                  <Text>{ANALYSES.estimate(e.key, e.estimate, e.low, e.high, e.certainty)}</Text>
+                  {e.before !== undefined && (
+                    <Text style={styles.muted}>
+                      {ANALYSES.adjusted(e.key, e.before, (e.others ?? []).map((h) => ANALYSES.habits[h]))}
+                    </Text>
+                  )}
+                </View>
+              ))}
+              {r.linked?.map((p) => (
+                <Text key={p.habits.join()} style={styles.warning}>
+                  {ANALYSES.linked(ANALYSES.habits[p.habits[0]], ANALYSES.habits[p.habits[1]], p.share)}
+                </Text>
               ))}
             </View>
           ))}

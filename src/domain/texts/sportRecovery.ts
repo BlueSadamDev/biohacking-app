@@ -33,6 +33,7 @@ export const SPORT_RECOVERY = {
   title: 'Récupération par sport',
   name: (sport: SportGroup) => words(sport).name,
   sessions: (n: number) => countOf(n, 'séance'),
+  duration: delay,
   delay: (days: number | null) => (days === null ? `plus de ${MAX} j` : `${days} j`),
   gauge: (name: string, days: number | null) => `${name} : retour en ${delay(days)}`,
   /** Les trois sports les plus lents à récupérer (les lignes de la carte les donnent tous). */

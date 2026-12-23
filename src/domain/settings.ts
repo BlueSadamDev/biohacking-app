@@ -933,7 +933,9 @@ export const SETTINGS = {
      */
     focus: [
       // Lot 5e : expériences et cible d'effort du jour (en tête : sujet principal même si la question parle aussi de charge ou de caféine).
-      { pattern: 'expérience|experience|tirage|tiré au sort|tire au sort|consigne', sections: ['experiments'] },
+      { pattern: 'expérience|experience|tirage|tiré au sort|tire au sort|consigne', sections: ['experiments', 'proposal'] },
+      // Lot 6b : récupération par sport (espacement des séances).
+      { pattern: '(r[ée]cup|apr[èe]s).{0,30}(course|courir|s[ée]ance|muscu|v[ée]lo|natation|rando)|entre (deux|mes) (courses|s[ée]ances|sorties)|espacer', sections: ['sportRecovery', 'load'] },
       { pattern: 'cible d.effort|effort du jour|repère|repere|fourchette|combien.{0,20}(entra[iî]n|effort)', sections: ['effortTarget', 'load'] },
       { pattern: 'prot[ée]ine|manger|mange|nutrition|calorie|repas|alimentation', sections: ['nutrition', 'weight'] },
       // Lot 6 : dette de sommeil et heure de coucher conseillée (en tête : sujet principal).

@@ -94,4 +94,8 @@ export const COACH_TOPICS: Partial<Record<SectionKey, string>> = {
     'La cible d’effort part de la charge habituelle, ajustée selon la récupération du matin. C’est un repère de prudence, pas un objectif à atteindre.',
   experiments:
     'Dans une expérience, les jours sont tirés au sort pour limiter le hasard. Le résultat ne s’affiche qu’à la fin et vaut seulement pour la personne, sur cette période.',
+  proposal:
+    'Une expérience proposée part d’un soupçon tiré de mes données, pas d’une preuve. Elle ne commence que si je la lance.',
+  sportRecovery:
+    'Après une séance, la HRV met un à plusieurs jours à revenir. La durée varie selon le sport, son intensité et le sommeil : c’est une moyenne, pas une règle.',
 };

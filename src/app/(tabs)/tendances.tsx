@@ -19,6 +19,7 @@ import { TrendTile } from '@/components/TrendTile';
 import { useHealthData } from '@/components/useHealthData';
 import { useInsights, whyInsight, whyLink } from '@/components/useInsights';
 import { useProposal } from '@/components/useProposal';
+import { useSportRecovery } from '@/components/useSportRecovery';
 import { loadExperiments } from '@/db/experiments';
 import { loadBodyComposition } from '@/db/sportData';
 import type { BodyComposition } from '@/domain/bodyComposition';
@@ -60,11 +61,12 @@ export default function TrendsScreen() {
 
   const insights = state?.insights ?? null;
   const { proposal } = useProposal(links);
+  const sports = useSportRecovery();
   const highlight = highlightOf(insights?.cards ?? [], links ?? []);
   // Une analyse s'affiche sans attendre les liens ; un lien attend les analyses, qui passent avant lui.
   const waiting = (state === null && !error) || (highlight === null && links === null && !linksError);
-  const results = state && links ? (insights?.cards.length ?? 0) + (insights?.linked.length ?? 0) + links.length : 0;
-  const pending = insights?.pending.length ?? 0;
+  const results = state && links ? (insights?.cards.length ?? 0) + (insights?.linked.length ?? 0) + (sports.ready.length > 0 ? 1 : 0) + links.length : 0;
+  const pending = (insights?.pending.length ?? 0) + sports.waiting.length;
 
   return (
     <Screen refreshing={syncing} syncing={syncing} onRefresh={sync}>

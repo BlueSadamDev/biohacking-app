@@ -14,6 +14,8 @@ import { colors, fonts } from '@/components/theme';
 
 import { formatDuration } from '@/components/format';
 import { useHealthData } from '@/components/useHealthData';
+import { useSportRecovery } from '@/components/useSportRecovery';
+import { SPORT_RECOVERY } from '@/domain/texts/sportRecovery';
 import { countRows, loadExerciseMerges, loadExercises, loadNights } from '@/db/healthData';
 import { loadEffortLoadView, loadSessionChecks, type EffortLoadView } from '@/db/loadData';
 import { loadRatedAlerts } from '@/db/alerts';
@@ -283,6 +285,7 @@ export default function InventoryScreen() {
           <AlertFeedbackSection counts={feedback} />
           {__DEV__ && <AlertTuningTestSection />}
           <AnalysesSection run={analyses} />
+          <SportRecoverySection />
           <ExperimentsSection />
           <EffortTargetSection />
           <SleepPrepSection />
@@ -579,6 +582,27 @@ function AnalysesSection({ run }: { run: { day: string; computedMs: number; resu
             </View>
           ))}
         </>
+      )}
+    </View>
+  );
+}
+
+/** Récupération par sport (lot 6b) : séances, puis écart et nombre de nuits pour J+1 à J+3. */
+function SportRecoverySection() {
+  const { ready, waiting } = useSportRecovery();
+  const sports = [...ready, ...waiting];
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{SPORT_RECOVERY.check.title}</Text>
+      <Text style={styles.muted}>{SPORT_RECOVERY.check.help}</Text>
+      {sports.length === 0 ? (
+        <Text style={styles.block}>{SPORT_RECOVERY.check.none}</Text>
+      ) : (
+        sports.map((s) => (
+          <Text key={s.sport} style={styles.block}>
+            {SPORT_RECOVERY.check.line(s)}
+          </Text>
+        ))
       )}
     </View>
   );

@@ -611,6 +611,12 @@ export const SETTINGS = {
      */
     linkedShare: 0.7,
     adjustedChangeShare: 0.25,
+    /**
+     * Lot 6b (F13) : récupération par sport. Au moins `minSessions` séances sur `windowDays` jours, et
+     * `minNights` nuits utilisables pour chacun des `maxDays` jours qui suivent. La HRV est revenue dans la
+     * norme quand l'écart moyen n'est pas plus bas que −`backWithinSd` écart-type (valeur de départ).
+     */
+    sportRecovery: { windowDays: 180, minSessions: 6, minNights: 4, maxDays: 3, backWithinSd: 0.5 },
     /** L12 : pesées minimales dans la fenêtre de 28 jours pour tracer la tendance du poids. */
     maintenanceMinWeighings: 8,
     scoreEnergyMinDays: 30,

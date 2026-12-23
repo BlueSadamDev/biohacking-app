@@ -29,6 +29,8 @@ describe('résumé chiffré du coach', () => {
       'experiments',
       'effortTarget',
       'sleepPrep',
+      'proposal',
+      'sportRecovery',
     ]);
     expect(ctx.text.startsWith(`Résumé de mes données calculé par l’app Aube (au ${COACH_TODAY})`)).toBe(true);
   });
@@ -166,7 +168,7 @@ describe('résumé chiffré du coach', () => {
     const ctx = buildCoachContext(coachInputs());
     const nutrition = ctx.sections.find((s) => s.key === 'nutrition')!;
     expect(nutrition.values).toMatchObject({ proteinG: 118, proteinTargetG: 140, proteinReached: false, proteinDaysBelow7d: 4 });
-    expect(JSON.parse(JSON.stringify(ctx)).sections).toHaveLength(18);
+    expect(JSON.parse(JSON.stringify(ctx)).sections).toHaveLength(20);
     expect(COACH_NIGHTS).toHaveLength(60);
   });
 
@@ -231,5 +233,30 @@ describe('résumé chiffré du coach', () => {
     const line = lineOf('sleepPrep', buildCoachContext(coachInputs()));
     expect(line).toMatch(/durée du jour : \d+ h( \d{2})?, \d+ min de moins qu’hier/);
     expect(lineOf('sleepPrep', buildCoachContext(coachInputs({ daylight: null })))).not.toContain('durée du jour');
+  });
+});
+
+describe('expérience proposée et récupération par sport (lot 6b)', () => {
+  const section = (ctx: ReturnType<typeof buildCoachContext>, key: string) => ctx.sections.find((s) => s.key === key)!;
+  const empty = { today: '2026-12-20', nights: [], recap: buildRecap([], '2026-12-20'), load: null, hrMax: null, nutrition: null, week: null, strength: [], body: null, alerts: [], links: [] };
+
+  it('écrit le soupçon avec sa raison, et les jours par sport', () => {
+    const ctx = buildCoachContext({
+      ...empty,
+      proposal: { kind: 'late-meal', metric: 'nightHr', certainty: 'moyenne', source: 'analysis', days: 40, yes: 12, analyses: [], links: [] },
+      sportRecovery: [
+        { sport: 'run', sessions: 10, nights: [], status: 'ready', days: 2, certainty: 'moyenne' },
+        { sport: 'ride', sessions: 3, nights: [], status: 'waiting', reason: 'sessions' },
+      ],
+    });
+    expect(section(ctx, 'proposal').line).toContain('Raison : Le repas tardif semble accélérer ton cœur la nuit.');
+    expect(section(ctx, 'sportRecovery').line).toContain('course : 2 jours');
+    expect(section(ctx, 'sportRecovery').line).not.toContain('vélo');
+  });
+
+  it('sans proposition ni sport prêt : non disponible', () => {
+    const ctx = buildCoachContext(empty);
+    expect(section(ctx, 'proposal').available).toBe(false);
+    expect(section(ctx, 'sportRecovery').available).toBe(false);
   });
 });

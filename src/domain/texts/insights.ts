@@ -3,11 +3,11 @@
 // fourchette et certitude en mots, action (en relief) en dernière ligne. Les chiffres arrivent déjà
 // calculés par analyses.ts : ici, seulement leur mise en mots.
 
-import type { AnalysisEstimate, AnalysisId, Certainty } from '../analyses';
+import type { AnalysisEstimate, AnalysisId, Certainty, HabitId } from '../analyses';
 import type { DiscoveryStatus } from '../discoveries';
 import type { PendingInsight } from '../insights';
 import { SETTINGS, type Settings } from '../settings';
-import { countOf } from './common';
+import { countOf, joinList } from './common';
 import { capitalize } from './journal';
 
 /** Nombre au format français : décimales au plus, espace des milliers, signe « − ». */
@@ -182,6 +182,51 @@ export function insightAction(e: Estimate, caloriesKcal: number | null, settings
   if (!f) return '';
   return unfavorable(f.what, v) ? f.action : '*Continue à le noter dans le journal pour confirmer.*';
 }
+
+/** Habitudes (lot 6b) : sujet d'une phrase et complément (« de l’alcool »). */
+const HABITS: Record<HabitId, { the: string; of: string }> = {
+  alcohol: { the: 'l’alcool', of: 'de l’alcool' },
+  caffeine: { the: 'la caféine après 14 h', of: 'de la caféine après 14 h' },
+  'late-meal': { the: 'le repas tardif', of: 'du repas tardif' },
+  'late-session': { the: 'la séance intense tardive', of: 'de la séance intense tardive' },
+};
+
+/** Habitude dont une estimation mesure l'effet. */
+const HABIT_OF: Record<string, HabitId> = {
+  alcoholHrv: 'alcohol',
+  alcoholNightHr: 'alcohol',
+  alcoholSleep: 'alcohol',
+  alcoholHrvDay2: 'alcohol',
+  caffeineSleep: 'caffeine',
+  caffeineHrv: 'caffeine',
+  lateMealNightHr: 'late-meal',
+  lateMealHrv: 'late-meal',
+  lateSessionSleep: 'late-session',
+  lateSessionHrv: 'late-session',
+};
+
+/** « En tenant compte aussi du repas tardif, l’effet de l’alcool est plus faible » ; null sans changement net. */
+export function adjustmentNote(
+  e: Pick<AnalysisEstimate, 'key' | 'estimate' | 'before' | 'others'>,
+  settings: Settings = SETTINGS,
+): string | null {
+  const habit = HABIT_OF[e.key];
+  if (!habit || e.before === undefined || !e.others?.length) return null;
+  if (Math.abs(e.estimate - e.before) < settings.analyses.adjustedChangeShare * Math.abs(e.before)) return null;
+  const change =
+    e.estimate * e.before < 0 ? '*change de sens*' : Math.abs(e.estimate) < Math.abs(e.before) ? 'est *plus faible*' : 'est *plus fort*';
+  return `En tenant compte aussi ${joinList(e.others.map((h) => HABITS[h].of))}, l’effet ${HABITS[habit].of} ${change}.`;
+}
+
+/** Carte de deux habitudes inséparables (lot 6b). */
+export const LINKED = {
+  title: (a: HabitId, b: HabitId) => capitalize(`${HABITS[a].the.replace(/^(l’|la |le )/, '')} et ${HABITS[b].the.replace(/^(l’|la |le )/, '')}`),
+  share: (share: number) => `Ensemble ${Math.round(share * 10)} soirs sur 10`,
+  finding: (a: HabitId, b: HabitId) =>
+    `${capitalize(HABITS[a].the)} et ${HABITS[b].the} vont *presque toujours ensemble* chez toi : impossible de savoir lequel compte.`,
+  action: '*Teste-les séparément* : une expérience ne change qu’une habitude à la fois.',
+  experiment: (name: string) => `Voir l’expérience « ${name} »`,
+} as const;
 
 /** Une ligne de la section « En préparation ». */
 function pendingText(p: PendingInsight): string {

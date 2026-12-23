@@ -90,3 +90,24 @@ describe('conseil du jour', () => {
     for (const t of [...Object.values(actions), ...Object.values(reasons)]) expect(textProblems(t)).toEqual([]);
   });
 });
+
+describe('effort commencé, sous la cible (échelle à cinq niveaux)', () => {
+  const started = (done: number, over: Partial<Ok> = {}): Ok => target(75, 50, { low: 50, progress: 'below', done, ...over });
+
+  it('loin sous la moitié du bas, presque à partir de la moitié', () => {
+    expect(dayAdvice(good, started(24))).toMatchObject({ tempered: true, reason: good.reason, action: DAY_ADVICE.actions.far });
+    expect(dayAdvice(good, started(25)).action).toBe(DAY_ADVICE.actions.almost);
+    expect(dayAdvice(mid, started(40)).action).toBe(DAY_ADVICE.actions.almost);
+  });
+
+  it('rien de fait : le conseil du matin reste', () => {
+    expect(dayAdvice(good, target(75, 50, { low: 50 }))).toBe(good);
+  });
+
+  it('jamais d’encouragement avec un corps fatigué ou une semaine chargée', () => {
+    expect(dayAdvice(low, started(10))).toBe(low);
+    expect(dayAdvice(good, started(10, { capped: true, high: 45, detail: { ...ok.detail, base: 50, acuteYesterday: 70, rawHigh: 45 } })).action).toBe(
+      DAY_ADVICE.actions.moderate,
+    );
+  });
+});

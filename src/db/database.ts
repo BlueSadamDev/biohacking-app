@@ -425,6 +425,14 @@ const MIGRATIONS: string[] = [
     total_ms INTEGER NOT NULL
   );
   `,
+  // 23 – Lot 6b (étape 1) : « Pas maintenant » sur l'expérience proposée. Ajout seulement.
+  `
+  CREATE TABLE experiment_skip (
+    kind TEXT NOT NULL,
+    day TEXT NOT NULL,
+    PRIMARY KEY (kind, day)
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

@@ -51,7 +51,20 @@ export type AnalysisEstimate = {
   certainty: Certainty;
   /** Sens contraire à une preuve forte (docs/PREUVES.md, section 5). */
   unexpected: boolean;
+  /** Effet tiré des seules données, avant la valeur de départ (comportements ; absent des calculs anciens). */
+  data?: number;
+  /** Lot 6b : autres habitudes prises en compte, et effet sur les mêmes jours sans elles. */
+  others?: HabitId[];
+  before?: number;
+  /** Lot 6b : habitude presque toujours présente avec celle-ci : effet impossible à attribuer. */
+  linkedWith?: HabitId;
 };
+
+/** Habitudes analysées « à conditions égales » (mêmes identifiants que les expériences F11). */
+export type HabitId = 'alcohol' | 'caffeine' | 'late-meal' | 'late-session';
+
+/** Deux habitudes inséparables ; `share` : part du temps où elles vont ensemble. */
+export type LinkedHabits = { habits: [HabitId, HabitId]; share: number };
 
 export type AnalysisResult = {
   id: AnalysisId;
@@ -70,6 +83,8 @@ export type AnalysisResult = {
   /** Ce qui manque encore quand les jours suffisent (pesées, jours « oui » ou « non »). */
   missing?: { kind: 'weighings' | 'yes' | 'no'; have: number; need: number };
   estimates: AnalysisEstimate[];
+  /** Lot 6b : paires inséparables qui touchent cette analyse. */
+  linked?: LinkedHabits[];
 };
 
 export type AnalysisInputs = {
@@ -95,7 +110,44 @@ export type AnalysisInputs = {
   today: string;
 };
 
-const BEHAVIOR = { alcohol: 'alcohol', caffeine: 'caffeine' } as const;
+const HABITS: readonly HabitId[] = ['alcohol', 'caffeine', 'late-meal', 'late-session'];
+
+/** Habitude présente le jour J (nuit suivante `n1`) : oui, non, ou null si inconnue. */
+type Exposure = (habit: HabitId, day: string, n1: NightValue) => boolean | null;
+
+function exposureOf(input: AnalysisInputs, settings: Settings): Exposure {
+  const ends = intenseSessionEnds(input.sessions, input.samples, input.hrMax, settings);
+  return (habit, day, n1) => {
+    if (habit === 'late-session') return ends ? lateIntenseSession(ends, n1.sleep.start, settings) : null;
+    const id = habit === 'late-meal' ? settings.journal.lateMealBehaviorId : habit;
+    const s = behaviorStatus(input.behaviorLog, day, id);
+    return s === 'unknown' ? null : s === 'yes';
+  };
+}
+
+/** Paires d'habitudes presque toujours présentes ensemble (assez de jours connus et de « oui » pour chacune). */
+function linkedHabits(input: AnalysisInputs, exposure: Exposure, settings: Settings): LinkedHabits[] {
+  const a = settings.analyses;
+  const nightByDate = new Map(input.nights.map((n) => [n.date, n]));
+  const days = studyDays(input, settings).flatMap((day) => {
+    const n1 = nightByDate.get(addDays(day, 1));
+    return n1 ? [{ day, n1 }] : [];
+  });
+  return HABITS.flatMap((x, i) =>
+    HABITS.slice(i + 1).flatMap((y): LinkedHabits[] => {
+      const known = days.flatMap(({ day, n1 }) => {
+        const p = exposure(x, day, n1);
+        const q = exposure(y, day, n1);
+        return p === null || q === null ? [] : [{ p, q }];
+      });
+      const yesX = known.filter((d) => d.p).length;
+      const yesY = known.filter((d) => d.q).length;
+      if (known.length < a.behaviorMinDays || yesX < a.behaviorMinYes || yesY < a.behaviorMinYes) return [];
+      const share = known.filter((d) => d.p && d.q).length / known.filter((d) => d.p || d.q).length;
+      return share > a.linkedShare ? [{ habits: [x, y], share }] : [];
+    }),
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Outils communs
@@ -138,7 +190,8 @@ function adjustedEffect(key: string, rows: Row[], col: number, prior: Normal, ex
   );
   if (!ci) return null;
   const se = Math.max((ci.high - ci.low) / 3.92, 1e-9);
-  return fromPosterior(key, posterior(prior, fit.coefficients[col], se, fit.residualSd, settings.evidence.priorWeightDays), expected, settings);
+  const post = posterior(prior, fit.coefficients[col], se, fit.residualSd, settings.evidence.priorWeightDays);
+  return { ...fromPosterior(key, post, expected, settings), data: fit.coefficients[col] };
 }
 
 /** Jours étudiés : les 90 derniers jours non étiquetés dont la nuit suivante existe. */
@@ -332,18 +385,22 @@ function exposureAnalysis(
   input: AnalysisInputs,
   id: AnalysisId,
   sheet: string,
-  exposure: (day: string, night1: NightValue) => boolean | null,
+  habit: HabitId,
   outcomes: Outcome[],
   settings: Settings,
   blocked?: 'profile',
 ): AnalysisResult {
   const a = settings.analyses;
+  const exposure = exposureOf(input, settings);
+  const linked = linkedHabits(input, exposure, settings).filter((p) => p.habits.includes(habit));
+  const partners = linked.map((p) => p.habits.find((h) => h !== habit)!);
   const nightByDate = new Map(input.nights.map((n) => [n.date, n]));
   const rows: { day: string; exposed: boolean; c: number[]; n1: NightValue; n2?: NightValue }[] = [];
   for (const day of studyDays(input, settings)) {
     const n1 = nightByDate.get(addDays(day, 1));
     if (!n1) continue;
-    const exposed = exposure(day, n1);
+    // Séance tardive sans FC max : l'analyse est bloquée, les jours restent comptés.
+    const exposed = exposure(habit, day, n1) ?? (habit === 'late-session' ? false : null);
     if (exposed === null) continue;
     rows.push({ day, exposed, c: controls(input, day, n1), n1, n2: nightByDate.get(addDays(day, 2)) });
   }
@@ -355,18 +412,40 @@ function exposureAnalysis(
       : no < a.behaviorMinYes
         ? { kind: 'no' as const, have: no, need: a.behaviorMinYes }
         : undefined;
+  // Lot 6b : autres habitudes ajoutées aux conditions égales, tant qu'il reste assez de jours.
+  const enough = (list: typeof rows, flags: boolean[]) => {
+    const n = flags.filter(Boolean).length;
+    return n >= a.behaviorMinYes && list.length - n >= a.behaviorMinYes;
+  };
+  let used = rows;
+  const others: HabitId[] = [];
+  for (const other of HABITS) {
+    if (other === habit || partners.includes(other)) continue;
+    const known = used.filter((r) => exposure(other, r.day, r.n1) !== null);
+    if (known.length < a.behaviorMinDays) continue;
+    if (!enough(known, known.map((r) => exposure(other, r.day, r.n1) === true)) || !enough(known, known.map((r) => r.exposed))) continue;
+    used = known;
+    others.push(other);
+  }
+  const extra = (r: (typeof rows)[number]) => others.map((o) => (exposure(o, r.day, r.n1) ? 1 : 0));
+
   const estimates: AnalysisEstimate[] = [];
   if (!blocked && rows.length >= a.behaviorMinDays && yes >= a.behaviorMinYes && rows.length - yes >= a.behaviorMinYes) {
     for (const o of outcomes) {
-      const data = rows
-        .map((r) => ({ x: [1, r.exposed ? 1 : 0, ...r.c], y: o.value(r.n1, r.n2) }))
-        .filter((r): r is Row => r.y !== null && Number.isFinite(r.y));
-      if (data.length < a.behaviorMinDays) continue;
-      const e = adjustedEffect(o.key, data, 1, o.prior, o.expected, settings);
-      if (e) estimates.push(e);
+      const dataOf = (list: typeof rows, withOthers: boolean) =>
+        list
+          .map((r) => ({ x: [1, r.exposed ? 1 : 0, ...r.c, ...(withOthers ? extra(r) : [])], y: o.value(r.n1, r.n2) }))
+          .filter((r): r is Row => r.y !== null && Number.isFinite(r.y));
+      const effect = (data: Row[]) => (data.length < a.behaviorMinDays ? null : adjustedEffect(o.key, data, 1, o.prior, o.expected, settings));
+      // Sans assez de jours avec les autres habitudes, le calcul sans elles est gardé.
+      const together = others.length ? effect(dataOf(used, true)) : null;
+      const before = together ? effect(dataOf(used, false)) : null;
+      const e = together && before ? { ...together, others, before: before.estimate } : effect(dataOf(rows, false));
+      if (e) estimates.push(partners.length ? { ...e, linkedWith: partners[0] } : e);
     }
   }
-  return finish({ id, sheet, required: a.behaviorMinDays, days: rows.length, yes, blocked, missing, estimates }, settings);
+  const result = finish({ id, sheet, required: a.behaviorMinDays, days: rows.length, yes, blocked, missing, estimates }, settings);
+  return linked.length ? { ...result, linked } : result;
 }
 
 const hrv1 = (n1: NightValue) => n1.hrvMs;
@@ -375,15 +454,11 @@ const sleep1 = (n1: NightValue) => n1.asleepMinutes;
 
 export function alcoholCaffeineAnalysis(input: AnalysisInputs, settings: Settings = SETTINGS): AnalysisResult {
   const ev = settings.evidence;
-  const status = (id: string) => (day: string) => {
-    const s = behaviorStatus(input.behaviorLog, day, id);
-    return s === 'unknown' ? null : s === 'yes';
-  };
   const alcohol = exposureAnalysis(
     input,
     'alcohol-caffeine',
     'L4, L5',
-    status(BEHAVIOR.alcohol),
+    'alcohol',
     [
       { key: 'alcoholHrv', value: hrv1, prior: ev.alcohol.hrvMs, expected: -1 },
       { key: 'alcoholNightHr', value: rhr1, prior: ev.alcohol.nightHrBpm, expected: 1 },
@@ -396,7 +471,7 @@ export function alcoholCaffeineAnalysis(input: AnalysisInputs, settings: Setting
     input,
     'alcohol-caffeine',
     'L4, L5',
-    status(BEHAVIOR.caffeine),
+    'caffeine',
     [
       { key: 'caffeineSleep', value: sleep1, prior: ev.caffeineLate.sleepMin, expected: -1 },
       { key: 'caffeineHrv', value: hrv1, prior: ev.caffeineLate.hrvMs, expected: null },
@@ -417,6 +492,9 @@ export function alcoholCaffeineAnalysis(input: AnalysisInputs, settings: Setting
     missing: computed.length ? undefined : main.missing,
     unexpected: alcohol.unexpected || caffeine.unexpected,
     estimates: computed.flatMap((r) => r.estimates),
+    linked: [...(alcohol.linked ?? []), ...(caffeine.linked ?? [])].filter(
+      (p, i, all) => all.findIndex((q) => q.habits.join() === p.habits.join()) === i,
+    ),
   };
 }
 
@@ -426,10 +504,7 @@ export function lateMealAnalysis(input: AnalysisInputs, settings: Settings = SET
     input,
     'late-meal',
     'L10',
-    (day) => {
-      const s = behaviorStatus(input.behaviorLog, day, settings.journal.lateMealBehaviorId);
-      return s === 'unknown' ? null : s === 'yes';
-    },
+    'late-meal',
     [
       { key: 'lateMealNightHr', value: rhr1, prior: ev.lateMeal.nightHrBpm, expected: null },
       { key: 'lateMealHrv', value: hrv1, prior: ev.lateMeal.hrvMs, expected: null },
@@ -479,12 +554,11 @@ export function lateIntenseSession(intenseEnds: readonly number[], bedtime: numb
 
 export function lateIntenseSessionAnalysis(input: AnalysisInputs, settings: Settings = SETTINGS): AnalysisResult {
   const ev = settings.evidence.lateIntenseSession;
-  const ends = intenseSessionEnds(input.sessions, input.samples, input.hrMax, settings) ?? [];
   return exposureAnalysis(
     input,
     'late-intense-session',
     'L3',
-    (_day, n1) => lateIntenseSession(ends, n1.sleep.start, settings),
+    'late-session',
     [
       { key: 'lateSessionSleep', value: sleep1, prior: ev.sleepMin, expected: null },
       { key: 'lateSessionHrv', value: hrv1, prior: ev.hrvMs, expected: null },

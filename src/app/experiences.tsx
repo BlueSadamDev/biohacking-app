@@ -4,31 +4,54 @@
 
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Card } from '@/components/Card';
 import { ResultPill, RunningExperimentCard } from '@/components/ExperimentViews';
 import { dateFromKey } from '@/components/format';
 import { ChevronIcon } from '@/components/Icons';
+import { ProposalCard } from '@/components/ProposalViews';
 import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
 import { colors, fonts, radius } from '@/components/theme';
 import { confirmStop, useExperiments } from '@/components/useExperiments';
+import { useInsights } from '@/components/useInsights';
+import { useProposal } from '@/components/useProposal';
+import { skipExperiment } from '@/db/experiments';
+import { dayKey } from '@/domain/dates';
 import { SETTINGS } from '@/domain/settings';
-import { EXPERIMENTS, resultPill } from '@/domain/texts/experiments';
+import { EXPERIMENTS, PROPOSAL, resultPill } from '@/domain/texts/experiments';
 
 const longDate = (key: string) => dateFromKey(key).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+
+/** Liens illisibles : la proposition se fait sur les analyses seules. */
+const NO_LINKS: never[] = [];
 
 export default function ExperimentsScreen() {
   const router = useRouter();
   const { state, reload } = useExperiments();
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const { links, linksError } = useInsights();
+  const { proposal, reload: reloadProposal } = useProposal(linksError ? NO_LINKS : links);
+
+  async function later() {
+    if (!proposal) return;
+    setBusy(true);
+    try {
+      await skipExperiment(proposal.kind, dayKey(new Date()));
+      await reloadProposal();
+    } catch {
+      Alert.alert(PROPOSAL.saveFailed);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function refresh() {
     setRefreshing(true);
-    await reload();
+    await Promise.all([reload(), reloadProposal()]);
     setRefreshing(false);
   }
 
@@ -49,6 +72,14 @@ export default function ExperimentsScreen() {
         </Card>
       ) : (
         <>
+          {proposal && !hasRunning && (
+            <ProposalCard
+              proposal={proposal}
+              busy={busy}
+              onStart={() => router.push({ pathname: '/experience', params: { kind: proposal.kind } })}
+              onLater={later}
+            />
+          )}
           {state.running && (
             <>
               <AppText variant="label">{EXPERIMENTS.running}</AppText>

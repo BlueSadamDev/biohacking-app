@@ -5,7 +5,7 @@
 // - Écran Découvertes : parcours de chaque lien (les dates où son état change), tiré de la table
 //   `discovery`, en deux groupes « Suivis » et « Disparus ».
 
-import type { AnalysisEstimate, AnalysisId, AnalysisResult } from './analyses';
+import type { AnalysisEstimate, AnalysisId, AnalysisResult, LinkedHabits } from './analyses';
 import type { Link } from './correlations';
 import type { Discovery, DiscoveryStatus } from './discoveries';
 
@@ -30,18 +30,24 @@ const RANK = { forte: 2, moyenne: 1, faible: 0 } as const;
 const sureEnough = (e: AnalysisEstimate) => e.certainty !== 'faible';
 
 /** Cartes à afficher et analyses en préparation, dans l'ordre de la liste fermée des analyses. */
-export function insightsOf(results: readonly AnalysisResult[]): { cards: InsightCard[]; pending: PendingInsight[] } {
+export function insightsOf(results: readonly AnalysisResult[]): {
+  cards: InsightCard[];
+  pending: PendingInsight[];
+  /** Lot 6b : habitudes inséparables, une carte à la place de leurs effets. */
+  linked: LinkedHabits[];
+} {
   const cards: InsightCard[] = [];
   const pending: PendingInsight[] = [];
   for (const r of results) {
-    const items = r.status === 'computed' ? r.estimates.filter(sureEnough) : [];
+    const items = r.status === 'computed' ? r.estimates.filter((e) => sureEnough(e) && !e.linkedWith) : [];
     if (items.length > 0) {
       // Tri stable : à certitude égale, l'ordre des estimations de l'analyse est gardé.
       const sorted = [...items].sort((a, b) => RANK[b.certainty] - RANK[a.certainty]);
       cards.push({ id: r.id, days: r.days, yes: r.yes ?? null, items: sorted, unexpected: sorted.some((e) => e.unexpected) });
-    } else pending.push(pendingOf(r));
+    } else if (!(r.estimates.length > 0 && r.estimates.every((e) => e.linkedWith))) pending.push(pendingOf(r));
   }
-  return { cards, pending };
+  const linked = new Map(results.flatMap((r) => r.linked ?? []).map((p) => [p.habits.join(), p]));
+  return { cards, pending, linked: [...linked.values()] };
 }
 
 function pendingOf(r: AnalysisResult): PendingInsight {

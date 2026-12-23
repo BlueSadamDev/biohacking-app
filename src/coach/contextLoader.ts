@@ -2,10 +2,12 @@
 // l'app (mêmes fonctions que les écrans Aujourd'hui, Sport et Tendances), puis construit le
 // résumé chiffré du coach. Rien ne sort du téléphone. Une source en erreur devient « non disponible ».
 
+import { loadSportRecovery } from '@/db/sportRecovery';
+import { proposeExperiment } from '@/domain/proposal';
 import { loadAlerts } from '@/db/alerts';
 import { loadDiscoveryHistory, loadLatestAnalysisRun } from '@/db/analyses';
 import { loadExperimentData } from '@/db/experimentData';
-import { loadExperiments } from '@/db/experiments';
+import { loadExperimentSkips, loadExperiments } from '@/db/experiments';
 import { loadNights } from '@/db/healthData';
 import { loadLoadInputs } from '@/db/loadData';
 import { loadYesterdayNutrition, loadYesterdayProteinMeals } from '@/db/nutritionData';
@@ -81,6 +83,13 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
   const strength = entries ? strengthProgress(entries, today) : [];
   const body = await orNull(loadBodyComposition(strength, now));
   const extras = await orNull(loadBodyExtras(now));
+  // Lot 6b : expérience proposée et récupération par sport, comme à l'écran.
+  const proposal = await orNull(
+    Promise.all([loadLatestAnalysisRun(), loadExperiments(), loadExperimentSkips()]).then(([run, list, skips]) =>
+      proposeExperiment({ results: run?.results ?? [], links: correlations?.links ?? [], experiments: list, skips, periods, today }),
+    ),
+  );
+  const sports = await orNull(loadSportRecovery(now));
   return buildCoachContext({
     today,
     nights,
@@ -100,6 +109,8 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
     discoveries: discoveries ?? [],
     experiments,
     effortTarget,
+    proposal,
+    sportRecovery: sports ?? [],
     // Lot 6 : dette de sommeil et heure de coucher conseillée (recalculées, jamais enregistrées).
     // Toutes les nuits : celles des jours étiquetés comptent dans la dette (la dette est réelle).
     daylight: safely(() => daylightOn(today, cityById(userSettings?.cityId))),

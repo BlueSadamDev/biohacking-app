@@ -13,6 +13,7 @@ import { linkHeader } from '@/domain/texts/links';
 import { AppText } from './AppText';
 import { WhyLink } from './CoachViews';
 import { formatDuration } from './format';
+import { CheckLink } from './ProposalViews';
 import { RichText } from './RichText';
 import { colors, fonts, radius } from './theme';
 
@@ -41,7 +42,7 @@ function Bar({ label, value, max, color, kind }: { label: string; value: number;
   );
 }
 
-export function LinkCard({ link, onWhy }: { link: Link; onWhy?: () => void }) {
+export function LinkCard({ link, onWhy, onCheck }: { link: Link; onWhy?: () => void; onCheck?: () => void }) {
   const color = linkColor(link);
   const max = Math.max(link.study.mean, link.reference.mean) || 1;
   return (
@@ -55,6 +56,7 @@ export function LinkCard({ link, onWhy }: { link: Link; onWhy?: () => void }) {
       <Bar label={link.study.label} value={link.study.mean} max={max} color={color} kind={link.kind} />
       <AppText style={styles.action}>{link.action}</AppText>
       {onWhy && <WhyLink onPress={onWhy} />}
+      {onCheck && <CheckLink onPress={onCheck} />}
     </View>
   );
 }

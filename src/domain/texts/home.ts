@@ -2,6 +2,8 @@
 // Une ligne = un libellé, une valeur courte, au plus un détail. Texte nu ; l'explication est dans l'écran ouvert.
 
 import { LEVEL_LABEL, THEME_LABEL, type AlertLevel, type AlertTheme } from '../alerts';
+import { SETTINGS } from '../settings';
+import { startedStep, weekLevel } from '../dayAdvice';
 import type { EffortTarget } from '../effortTarget';
 import type { HomeExperiment } from '../experimentView';
 import type { NutritionDayView } from '../nutrition';
@@ -27,7 +29,12 @@ export const HOME_ROWS = {
   goToBed: (bedMinutes: number) => `Couche-toi vers ${clock(bedMinutes)}`,
   wakeTomorrow: (wakeMinutes: number) => `Tu te lèves vers ${clock(wakeMinutes)} demain.`,
   effort: 'Effort',
-  moderateEffort: 'Effort modéré',
+  advisedEffort: 'Effort conseillé',
+  moderate: 'En effort modéré',
+  leftFar: 'À faire encore',
+  leftAlmost: 'Presque',
+  leftBusy: 'Effort restant',
+  doneSoFar: (done: number, low: number, high: number) => `Déjà fait : ${done} sur ${low} à ${high}`,
   effortDone: 'C’est fait',
   rest: 'Repos',
   veryLight: 'Très léger',
@@ -55,6 +62,20 @@ function range(low: number, high: number, unit: string): string {
   return low === high ? `${high}${unit}` : `${low} à ${high}${unit}`;
 }
 
+/** Effort commencé, sous la cible : les minutes modérées qui restent ; null sinon. */
+function startedRow(t: Extract<EffortTarget, { state: 'ok' }>): HomeRow | null {
+  const step = startedStep(t);
+  const perMinute = t.detail.perModerateMinute;
+  if (!step || !perMinute) return null;
+  const h = HOME_ROWS;
+  const to = SETTINGS.effortTarget.roundTo;
+  const left = (load: number) => Math.max(0, Math.round((load - t.detail.rawDone) / perMinute / to) * to);
+  // Au moins un pas : « 0 min » n'aurait pas de sens tant que la cible n'est pas atteinte.
+  const high = Math.max(to, left(t.detail.rawHigh));
+  const title = weekLevel(t) !== 'heavy' ? h.leftBusy : step === 'far' ? h.leftFar : h.leftAlmost;
+  return { title, value: range(left(t.detail.rawLow), high, ' min'), detail: h.doneSoFar(t.done, t.low, t.high) };
+}
+
 /** Cible d'effort en une ligne ; null tant qu'elle n'est pas calculée. */
 export function effortRow(t: EffortTarget | null): HomeRow | null {
   if (!t) return null;
@@ -76,7 +97,7 @@ export function effortRow(t: EffortTarget | null): HomeRow | null {
       if (t.progress === 'within') return { title: h.effort, value: h.effortDone, done: true };
       if (t.minutesHigh === 0) return { title: h.effort, value: h.veryLight };
       if (t.minutesLow === null || t.minutesHigh === null) return { title: h.effort, value: `Charge ${range(t.low, t.high, '')}` };
-      return { title: h.moderateEffort, value: range(t.low === 0 ? 0 : t.minutesLow, t.minutesHigh, ' min') };
+      return startedRow(t) ?? { title: h.advisedEffort, value: range(t.low === 0 ? 0 : t.minutesLow, t.minutesHigh, ' min'), detail: h.moderate };
   }
 }
 

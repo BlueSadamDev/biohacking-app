@@ -40,6 +40,8 @@ export function discoveriesOfDay(
   for (const r of results) {
     if (r.status !== 'computed') continue;
     for (const e of r.estimates) {
+      // Lot 6b : un effet qu'on ne peut pas attribuer n'est pas une découverte.
+      if (e.linkedWith) continue;
       const key = `${r.id}:${e.key}`;
       seen.add(key);
       const before = previous.get(key);

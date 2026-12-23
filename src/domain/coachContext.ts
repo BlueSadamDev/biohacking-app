@@ -28,8 +28,11 @@ import type { MorningRecap } from './recap';
 import { SETTINGS, type Settings } from './settings';
 import { EXERCISE_LABEL, type ExerciseProgress, type StrengthTrend } from './strength';
 import { countOf, hoursMinutes } from './texts/common';
-import { clock } from './texts/experiments';
+import { clock, PROPOSAL } from './texts/experiments';
 import { DISCOVERIES, insightRange, insightSentence } from './texts/insights';
+import { SPORT_RECOVERY } from './texts/sportRecovery';
+import type { Proposal } from './proposal';
+import type { SportRecovery } from './sportRecovery';
 import { bodyCoachFacts } from './texts/bodyMeasures';
 import { daylightChange } from './texts/daylight';
 import { plainText } from './texts/markup';
@@ -74,6 +77,9 @@ export type CoachInputs = {
   /** Lot 6, étape 3 : masse grasse et tour de taille (tendances calculées par l'app, jamais enregistrées). */
   /** Lot 6, étape 4 : lever, coucher et durée du jour à la ville des Réglages (recalculés, jamais enregistrés). */
   daylight?: Daylight | null;
+  /** Lot 6b : expérience proposée (jamais lancée sans accord) et récupération par sport, recalculées. */
+  proposal?: Proposal | null;
+  sportRecovery?: readonly SportRecovery[];
   bodyMeasures?: { fat: FatTrend; waist: WaistTrend } | null;
 };
 
@@ -95,7 +101,9 @@ export type SectionKey =
   | 'discoveries'
   | 'experiments'
   | 'effortTarget'
-  | 'sleepPrep';
+  | 'sleepPrep'
+  | 'proposal'
+  | 'sportRecovery';
 
 export type CoachSection = {
   key: SectionKey;
@@ -556,6 +564,30 @@ function experimentsSection(i: CoachInputs, s: Settings): CoachSection {
   });
 }
 
+/** Expérience proposée (lot 6b) : le soupçon et sa solidité. Rien n'est lancé sans accord. */
+function proposalSection(i: CoachInputs): CoachSection {
+  const title = 'Expérience proposée (pas encore lancée)';
+  const p = i.proposal;
+  if (!p) return section('proposal', title, null, { kind: null });
+  const reason = plainText(PROPOSAL.finding(p.kind, p.metric)).replace(' On le vérifie ?', '');
+  const line = `${PROPOSAL.length(p.kind).replace(/\.$/, '')}. Raison : ${reason} ${PROPOSAL.evidence(p.certainty, p.source, p.days, p.yes).replace(/\.$/, '')}`;
+  return section('proposal', title, line, { kind: p.kind, metric: p.metric });
+}
+
+/** Récupération par sport (lot 6b) : jours pour que la HRV revienne dans la norme. */
+function sportRecoverySection(i: CoachInputs): CoachSection {
+  const title = 'Récupération par sport (retour de la HRV dans ma norme après une séance)';
+  const ready = (i.sportRecovery ?? []).flatMap((s) => (s.status === 'ready' ? [s] : []));
+  if (ready.length === 0) return section('sportRecovery', title, null, { count: 0 });
+  const line = [
+    ...ready.map((s) => `${SPORT_RECOVERY.name(s.sport).toLowerCase()} : ${SPORT_RECOVERY.duration(s.days)}`),
+    SPORT_RECOVERY.certainty(ready).replace(/\.$/, ''),
+  ].join(' ; ');
+  const values: CoachSection['values'] = { count: ready.length };
+  for (const s of ready) values[s.sport] = s.days;
+  return section('sportRecovery', title, line, values);
+}
+
 const BAND: Record<'high' | 'mid' | 'low', string> = { high: 'bonne', mid: 'moyenne', low: 'basse' };
 
 /** Raison de l'absence de cible, écrite par l'app (réponse directe aux questions sur la cible). */
@@ -692,6 +724,8 @@ export function buildCoachContext(i: CoachInputs, settings: Settings = SETTINGS)
     experimentsSection(i, settings),
     effortTargetSection(i, settings),
     sleepPrepSection(i),
+    proposalSection(i),
+    sportRecoverySection(i),
   ];
   const text = [`Résumé de mes données calculé par l’app Aube (au ${i.today}) :`, ...sections.map((s) => `- ${s.line}`)].join('\n');
   return { date: i.today, calibrating: !cal.done, sections, text, numbers: [...new Set(extractNumbers(text))] };

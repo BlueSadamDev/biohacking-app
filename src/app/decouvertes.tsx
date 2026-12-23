@@ -9,12 +9,17 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Card } from '@/components/Card';
 import { WhySheet, type WhyRequest } from '@/components/CoachViews';
-import { InsightCard, JourneyCard } from '@/components/InsightViews';
+import { InsightCard, JourneyCard, LinkedCard } from '@/components/InsightViews';
 import { LinkCard } from '@/components/LinkCard';
 import { Section } from '@/components/ListRows';
 import { BackHeader, Screen } from '@/components/Screen';
 import { colors } from '@/components/theme';
 import { useInsights, whyInsight, whyLink } from '@/components/useInsights';
+import { useProposal } from '@/components/useProposal';
+import { SportRecoveryCard, sportRecoveryFacts } from '@/components/SportRecoveryCard';
+import { useSportRecovery } from '@/components/useSportRecovery';
+import { researchFor } from '@/domain/coachResearch';
+import { SPORT_RECOVERY } from '@/domain/texts/sportRecovery';
 import { SETTINGS } from '@/domain/settings';
 import { DISCOVERIES, INSIGHTS } from '@/domain/texts/insights';
 import { LINKS } from '@/domain/texts/links';
@@ -32,6 +37,15 @@ export default function DiscoveriesScreen() {
   const router = useRouter();
   const { state, error, links, linksError, coach } = useInsights();
   const [why, setWhy] = useState<WhyRequest | null>(null);
+  const { proposal } = useProposal(links);
+  const check = () => router.push('/experiences');
+  const { ready: sports } = useSportRecovery();
+  const whySports = () =>
+    setWhy({
+      task: { kind: 'why-insight', facts: sportRecoveryFacts(sports), research: researchFor('fitness-fatigue', false) },
+      date: null,
+      title: SPORT_RECOVERY.title,
+    });
   const c = SETTINGS.correlations;
 
   return (
@@ -43,17 +57,28 @@ export default function DiscoveriesScreen() {
           <Note text={INSIGHTS.error} />
         ) : state === null ? (
           <ActivityIndicator color={colors.text} />
-        ) : !state.insights?.cards.length ? (
+        ) : !state.insights?.cards.length && !state.insights?.linked.length && !sports.length ? (
           <Note text={state.insights === null ? INSIGHTS.notYet : INSIGHTS.empty} />
         ) : (
-          state.insights.cards.map((card) => (
-            <InsightCard
-              key={card.id}
-              insight={card}
-              caloriesKcal={state.caloriesKcal}
-              onWhy={coach ? () => setWhy(whyInsight(card)) : undefined}
-            />
-          ))
+          <>
+            {state.insights?.cards.map((card) => (
+              <InsightCard
+                key={card.id}
+                insight={card}
+                caloriesKcal={state.caloriesKcal}
+                onWhy={coach ? () => setWhy(whyInsight(card)) : undefined}
+                onCheck={proposal?.analyses.includes(card.id) ? check : undefined}
+              />
+            ))}
+            {sports.length > 0 && <SportRecoveryCard ready={sports} onWhy={coach ? whySports : undefined} />}
+            {state.insights?.linked.map((pair) => (
+              <LinkedCard
+                key={pair.habits.join()}
+                pair={pair}
+                onExperiment={(kind) => router.push({ pathname: '/experience', params: { kind } })}
+              />
+            ))}
+          </>
         )}
       </Section>
 
@@ -65,7 +90,14 @@ export default function DiscoveriesScreen() {
         ) : links.length === 0 ? (
           <Note text={LINKS.none} />
         ) : (
-          links.map((link) => <LinkCard key={link.id} link={link} onWhy={coach ? () => setWhy(whyLink(link)) : undefined} />)
+          links.map((link) => (
+            <LinkCard
+              key={link.id}
+              link={link}
+              onWhy={coach ? () => setWhy(whyLink(link)) : undefined}
+              onCheck={proposal?.links.includes(link.id) ? check : undefined}
+            />
+          ))
         )}
         <AppText variant="small">{LINKS.rule(c.minDays)}</AppText>
       </Section>

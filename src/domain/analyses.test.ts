@@ -8,6 +8,7 @@ import {
   intenseSessionEnds,
   lateIntenseSession,
   lateIntenseSessionAnalysis,
+  lateMealAnalysis,
   maintenanceAnalysis,
   runAnalyses,
   daylengthAnalysis,
@@ -17,9 +18,12 @@ import {
 } from './analyses';
 import { cityById, dayLengthMinutes } from './daylight';
 import { addDays } from './dates';
+import { discoveriesOfDay } from './discoveries';
+import { insightsOf } from './insights';
 import type { BehaviorLog } from './journal';
 import type { DayNutrition } from './nutrition';
 import { normalSample, seededRandom } from './stats';
+import { adjustmentNote, LINKED } from './texts/insights';
 
 const TODAY = '2026-12-01';
 
@@ -278,5 +282,53 @@ describe('durée du jour → sommeil (L13)', () => {
   it('assez de nuits mais jours trop semblables (près de l’équateur) : bloquée, pas de résultat', () => {
     const equator = { id: 'x', name: 'x', lat: 0, lon: 0 };
     expect(daylengthAnalysis(dayInputs('2026-12-01', 150, 10, equator))).toMatchObject({ status: 'waiting', blocked: 'range', estimates: [] });
+  });
+});
+
+describe('habitudes analysées ensemble (lot 6b)', () => {
+  /** 95 jours notés ; `meal(drank, i)` : repas tardif du jour. Seul le repas tardif monte la FC de la nuit. */
+  function twoHabits(meal: (drank: boolean, i: number) => boolean): AnalysisInputs {
+    const random = seededRandom(7);
+    const drank = new Set<string>();
+    const late = new Set<string>();
+    const log: BehaviorLog = new Map();
+    for (let i = 1; i <= 95; i++) {
+      const day = addDays(TODAY, -i);
+      const a = random() < 0.35;
+      const m = meal(a, i);
+      if (a) drank.add(day);
+      if (m) late.add(day);
+      log.set(day, new Map([['alcohol', a], ['late-meal', m]]));
+    }
+    const nights = series(TODAY, 100, (i) => {
+      const eve = addDays(TODAY, i - 100);
+      return { hrvMs: 50 + normalSample(random, 0, 4), restingHr: 55 + (late.has(eve) ? 6 : 0) + normalSample(random, 0, 1) };
+    });
+    return { ...inputs(0), nights, behaviorLog: log };
+  }
+
+  it('tient compte de l’autre habitude : l’effet prêté à l’alcool s’efface, et la carte le dit', () => {
+    // Repas tardif 6 soirs sur 10 avec alcool, 1 sur 10 sans.
+    const random = seededRandom(11);
+    const data = twoHabits((drank) => random() < (drank ? 0.6 : 0.1));
+    const hr = alcoholCaffeineAnalysis(data).estimates.find((e) => e.key === 'alcoholNightHr')!;
+    expect(hr.others).toEqual(['late-meal']);
+    expect(Math.abs(hr.estimate)).toBeLessThan(Math.abs(hr.before!) * 0.75);
+    expect(hr.linkedWith).toBeUndefined();
+    expect(adjustmentNote(hr)).toContain('du repas tardif, l’effet de l’alcool');
+  });
+
+  it('presque toujours ensemble : inséparables, une seule carte, aucune découverte', () => {
+    const data = twoHabits((drank, i) => (drank ? i % 10 !== 0 : false));
+    const results = [alcoholCaffeineAnalysis(data), lateMealAnalysis(data)];
+    expect(results[0].linked?.[0].habits).toEqual(['alcohol', 'late-meal']);
+    expect(results[0].estimates.every((e) => e.linkedWith === 'late-meal' && e.others === undefined)).toBe(true);
+    const shown = insightsOf(results);
+    expect(shown.cards).toEqual([]);
+    expect(shown.linked).toHaveLength(1);
+    expect(shown.pending).toEqual([]);
+    expect(discoveriesOfDay(results, new Map(), TODAY)).toEqual([]);
+    expect(LINKED.title('alcohol', 'late-meal')).toBe('Alcool et repas tardif');
+    expect(LINKED.finding('alcohol', 'late-meal')).toContain('L’alcool et le repas tardif');
   });
 });

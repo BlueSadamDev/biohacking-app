@@ -347,6 +347,8 @@ export const SETTINGS = {
    * combinée du lot 5d si active). Recalculée à chaque affichage, jamais enregistrée.
    */
   effortTarget: {
+    /** Accueil : sous cette part du bas de la cible, « il est temps de bouger » ; au-delà, « tu y es presque ». */
+    almostShare: 0.5,
     /** Fourchette = base × [bas, haut] selon la tranche du score : mêmes seuils que les couleurs (`zones`). */
     highScoreFactor: [1.0, 1.5] as readonly [number, number],
     midScoreFactor: [0.6, 1.0] as readonly [number, number],
@@ -604,6 +606,19 @@ export const SETTINGS = {
     behaviorMinDays: 30,
     /** Jours « oui » nécessaires pour un comportement (alcool, caféine, repas tardif, séance tardive). */
     behaviorMinYes: 5,
+    /**
+     * Lot 6b (F13) : habitudes analysées ensemble. Deux habitudes présentes ensemble plus de `linkedShare`
+     * du temps (jours « oui » aux deux ÷ jours « oui » à l'une au moins) ne peuvent pas être séparées. La
+     * carte dit que l'effet a changé à partir de `adjustedChangeShare` d'écart avec l'effet sans les autres.
+     */
+    linkedShare: 0.7,
+    adjustedChangeShare: 0.25,
+    /**
+     * Lot 6b (F13) : récupération par sport. Au moins `minSessions` séances sur `windowDays` jours, et
+     * `minNights` nuits utilisables pour chacun des `maxDays` jours qui suivent. La HRV est revenue dans la
+     * norme quand l'écart moyen n'est pas plus bas que −`backWithinSd` écart-type (valeur de départ).
+     */
+    sportRecovery: { windowDays: 180, minSessions: 6, minNights: 4, maxDays: 3, backWithinSd: 0.5 },
     /** L12 : pesées minimales dans la fenêtre de 28 jours pour tracer la tendance du poids. */
     maintenanceMinWeighings: 8,
     scoreEnergyMinDays: 30,
@@ -920,7 +935,9 @@ export const SETTINGS = {
      */
     focus: [
       // Lot 5e : expériences et cible d'effort du jour (en tête : sujet principal même si la question parle aussi de charge ou de caféine).
-      { pattern: 'expérience|experience|tirage|tiré au sort|tire au sort|consigne', sections: ['experiments'] },
+      { pattern: 'expérience|experience|tirage|tiré au sort|tire au sort|consigne', sections: ['experiments', 'proposal'] },
+      // Lot 6b : récupération par sport (espacement des séances).
+      { pattern: '(r[ée]cup|apr[èe]s).{0,30}(course|courir|s[ée]ance|muscu|v[ée]lo|natation|rando)|entre (deux|mes) (courses|s[ée]ances|sorties)|espacer', sections: ['sportRecovery', 'load'] },
       { pattern: 'cible d.effort|effort du jour|repère|repere|fourchette|combien.{0,20}(entra[iî]n|effort)', sections: ['effortTarget', 'load'] },
       { pattern: 'prot[ée]ine|manger|mange|nutrition|calorie|repas|alimentation', sections: ['nutrition', 'weight'] },
       // Lot 6 : dette de sommeil et heure de coucher conseillée (en tête : sujet principal).
@@ -1476,6 +1493,13 @@ export const SETTINGS = {
     caffeineReminderBeforeMinutes: 30,
     /** Accueil : carte « Ton expérience est terminée » pendant N jours après la fin. */
     finishedCardDays: 3,
+    /**
+     * Lot 6b (F13) : prochaine expérience proposée. Pas de nouvelle proposition pour un comportement dont
+     * l'expérience s'est terminée depuis moins de `repeatAfterDays` jours, ni pendant `skipDays` jours après
+     * « Pas maintenant » (ou un arrêt). `minSignal` : l'effet d'une analyse doit dépasser N fois son
+     * incertitude (écart-type).
+     */
+    proposal: { repeatAfterDays: 182, skipDays: 60, minSignal: 1 },
   },
 
   /** Base de données locale. */

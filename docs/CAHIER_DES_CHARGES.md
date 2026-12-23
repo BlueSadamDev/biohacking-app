@@ -302,6 +302,7 @@ Vérifier sur moi, en tirant les jours au sort, si un comportement change vraime
   3. plafond : la charge qui ferait dépasser 1,3 au ratio aigu / chronique (limite haute de la zone équilibrée).
 - **Pas de cible** (raison affichée) : charge non fiable, calibration en cours, jour étiqueté (la phrase de F7 reste), pas de score de récupération ce matin (nuit pas encore synchronisée).
 - *Conseil unique (21 décembre 2026, refonte des écrans)* : la recommandation du jour tient compte de la nuit **et** de cette cible. Semaine chargée : elle s'adoucit (modérée, légère, repos) selon la place qui reste sous le plafond, sans séance lourde quand la semaine est déjà au-dessus de 1,3. Effort du jour déjà fait : elle invite à s'arrêter. Elle ne devient jamais plus dure ; l'anneau garde la couleur de la nuit. Même texte dans le récap du matin (sans la ligne « Cible d'effort » quand le conseil est le repos).
+- *Échelle de l'effort déjà fait (23 décembre 2026)* : sous le bas de la cible, le conseil dit « il est temps de bouger » (moins de la moitié) ou « tu y es presque » (de la moitié au bas), et l'accueil les minutes qui restent ; dans la cible, « tu as bien bougé » ; au-dessus, récupération. Jamais d'encouragement un matin de corps fatigué, une semaine chargée ou pendant une période.
 - *Décisions de l'étape 3 (10 décembre 2026)* : la base est la charge chronique d'**hier** (la fourchette ne bouge pas dans la journée, seul « déjà fait » avance) ; tranche basse du score : fourchette de 0 à base × 0,5 ; si le plafond passe sous le bas de la fourchette, la fourchette devient 0 à plafond (« repos ou effort très léger » quand le plafond est à 0) ; effort modéré = fréquence cardiaque à 60 % de la réserve ; ligne du récap du matin seulement quand il y a une cible. Détails d'affichage dans DESIGN.md.
 - Coefficients dans `settings.ts`. Aucune nouvelle alerte.
 
@@ -401,24 +402,24 @@ Mieux préparer mes nuits, mieux répartir mes protéines, suivre ma composition
 
 ### F13 – Apprendre de mes données (lot 6b)
 
-Rendre l'app plus juste avec le temps à partir de mes propres données, par des méthodes simples et explicables : une seule personne donne environ 365 nuits par an, trop peu pour une IA entraînée (écartée, section 8). Aucun résultat n'est présenté comme une preuve ni comme un diagnostic ; rien n'est appliqué sans mon accord. *Ajouté le 16 décembre 2026 (documents seulement) ; détails à fixer avant le développement, après le lot 6.*
+Rendre l'app plus juste avec le temps à partir de mes propres données, par des méthodes simples et explicables : une seule personne donne environ 365 nuits par an, trop peu pour une IA entraînée (écartée, section 8). Aucun résultat n'est présenté comme une preuve ni comme un diagnostic ; rien n'est appliqué sans mon accord. *Ajouté le 16 décembre 2026, cadré le 22 décembre 2026 (étape 0).*
 
 **Préalables** (avant tout développement) :
 
-- Condition de passage du lot 6 remplie.
+- Condition de passage du lot 6 : considérée comme remplie par l'utilisateur le 22 décembre 2026.
 - Pour la partie 2 : au moins 90 jours de journal du matin avec l'énergie notée (hors périodes), soit pas avant mars 2027.
-- Réorganisation de l'onglet Tendances (étape 0, chantier reporté de l'audit de décembre 2026) : regrouper les liens observés et les analyses pour réduire le nombre d'entrées, et moins de rouge sur l'accueil, avant d'y ajouter les cartes du lot 6b.
-- Maquettes des écrans touchés sur le canevas de design, puis section « Écrans du lot 6b » dans DESIGN.md.
-- Seuils marqués « à fixer » ci-dessous décidés avec l'utilisateur après relecture des résultats réels dans Contrôle des données.
+- Réorganisation de Tendances et de l'accueil : faite (refonte des écrans).
+- Maquettes : canevas « Aube – Lot 6b, apprendre de mes données » ; règles dans DESIGN.md, « Écrans du lot 6b ».
+- Valeurs de départ décidées le 22 décembre 2026, toutes dans `settings.ts` ; celles de la partie 3 (score) restent à confirmer avec les résultats réels, avant l'étape 3.
 
 **1. Prochaine expérience proposée**
 
 Transformer un soupçon en réponse : l'app propose de vérifier par une expérience (F11) le lien observé le plus prometteur.
 
-- **Candidats** : les comportements qui ont une expérience dans la liste fermée de F11 (caféine, alcool, dernier repas, écran du soir, séance intense tardive), avec un lien observé (onglet Tendances) ou une analyse « à conditions égales » (F9) de certitude au moins « faible », et sans expérience terminée sur ce comportement depuis 6 mois (à fixer).
-- **Choix** : le candidat au lien le plus fort ; à égalité, celui qui a le plus de jours. Une seule proposition à la fois, jamais pendant une expérience en cours ni pendant une période (F7).
+- **Candidats** : les comportements qui ont une expérience dans la liste fermée de F11 (caféine, alcool, dernier repas, écran du soir, séance intense tardive), avec un lien observé (onglet Tendances) ou une analyse « à conditions égales » (F9) de certitude au moins « faible », et sans expérience terminée sur ce comportement depuis 6 mois. L'effet estimé doit être défavorable (nuit plus courte, VFC plus basse, fréquence cardiaque plus haute, coucher plus tard) et dépasser une fois son incertitude : un « faible » qui ne vient que de la valeur de départ de la recherche n'est pas un soupçon. Une expérience arrêtée en route compte comme « Pas maintenant ».
+- **Choix** : la certitude la plus haute (un lien observé compte comme « moyenne ») ; à égalité, celui qui a le plus de jours, puis l'ordre de la liste F11. Une seule proposition à la fois, jamais pendant une expérience en cours ni pendant une période (F7).
 - **Affichage** : une carte « Proposée pour toi » en haut de l'écran Expériences, avec la raison (« Le repas tardif semble gêner tes nuits. On le vérifie ? ») et deux boutons : « Lancer » (ouvre le lancement habituel de l'expérience) et « Pas maintenant ». Sur la carte du lien concerné (Tendances), une ligne « À vérifier par une expérience ».
-- **Jamais automatique** : l'expérience ne démarre que par « Lancer ». « Pas maintenant » écarte ce candidat pendant 60 jours (à fixer).
+- **Jamais automatique** : l'expérience ne démarre que par « Lancer ». « Pas maintenant » écarte ce candidat pendant 60 jours, et le suivant peut alors être proposé.
 - **Sans candidat** : pas de carte ; l'écran Expériences reste comme aujourd'hui.
 
 **2. Score de récupération ajusté à mon ressenti** (suite de la validation du score, L16)
@@ -435,22 +436,22 @@ Le score pèse aujourd'hui la VFC à 50 %, la FC au repos à 25 % et le sommeil 
 
 Aujourd'hui, les liens observés (onglet Tendances) comparent chaque comportement seul, et les analyses « à conditions égales » (F9) tiennent compte de l'heure du coucher, de la charge du jour et du week-end, mais pas des autres comportements. Si l'alcool et le repas tardif tombent souvent les mêmes soirs, l'app ne sait pas lequel gêne la nuit.
 
-- **Calcul** : les analyses « à conditions égales » (alcool, caféine, repas tardif, séance intense tardive) ajoutent les autres comportements du journal à leurs conditions égales, quand chacun a assez de jours « oui » et « non » (mêmes seuils que les liens observés).
-- **Comportements liés** : deux comportements présents ensemble plus de 70 % des jours (à fixer) ne peuvent pas être séparés : la carte le dit (« L'alcool et le repas tardif vont presque toujours ensemble chez toi : impossible de savoir lequel compte. ») et propose l'expérience correspondante (partie 1).
-- **Affichage** : rien de nouveau. Les cartes existantes indiquent quand l'effet a changé une fois les autres habitudes prises en compte (« Une fois le repas tardif pris en compte, l'effet de l'alcool est plus faible. »). Détail dans Contrôle des données (avant et après).
+- **Calcul** : les analyses « à conditions égales » (alcool, caféine, repas tardif, séance intense tardive) ajoutent les autres comportements du journal à leurs conditions égales, quand chacun a au moins 5 jours « oui » et 5 « non » (`analyses.behaviorMinYes`). Les jours où l'un d'eux est inconnu sont laissés de côté ; s'il reste moins de 30 jours, ce comportement n'est pas ajouté.
+- **Comportements liés** : deux comportements présents ensemble plus de 70 % du temps (jours où les deux sont « oui », divisés par les jours où au moins un des deux l'est) ne peuvent pas être séparés : la carte le dit (« L'alcool et le repas tardif vont presque toujours ensemble chez toi : impossible de savoir lequel compte. ») et propose l'expérience correspondante (partie 1).
+- **Affichage** : pas de nouvel écran. Les cartes existantes indiquent quand l'effet a changé une fois les autres habitudes prises en compte (« En tenant compte aussi du repas tardif, l'effet de l'alcool est plus faible. »). Phrase affichée seulement si l'effet change d'au moins 25 %. Détail dans Contrôle des données (avant et après).
 - **Certitude** : plus de facteurs, donc plus de jours nécessaires. Une analyse sans assez de jours garde son calcul actuel.
 
 **4. Récupération par type de séance** (prolongement de « forme et fatigue », L1 ; ajouté le 16 décembre 2026)
 
 « Forme et fatigue » donne une durée de fatigue globale ; cette partie la détaille par sport.
 
-- **Calcul** : pour chaque type de séance avec au moins 6 séances sur les 180 derniers jours (à fixer), écart de la VFC à sa norme les nuits J+1, J+2 et J+3 après la séance ; nombre de jours pour revenir dans la norme. Exclus : jours de période (F7), nuits où une autre séance s'intercale.
+- **Calcul** : pour chaque type de séance avec au moins 6 séances sur les 180 derniers jours, écart de la VFC à sa norme les nuits J+1, J+2 et J+3 après la séance ; nombre de jours pour revenir dans la norme. Exclus : jours de période (F7), nuits où une autre séance s'intercale. Avec plusieurs séances par semaine, les nuits J+2 et J+3 sans autre séance sont rares : il faut au moins 4 nuits utilisables pour chaque jour comparé, sinon le sport reste « En préparation ». Si la VFC n'est pas revenue à J+3, la carte dit « plus de 3 jours ».
 - **Affichage** : une carte dans « Ce que tes données montrent » (« Après une course, ta VFC revient dans ta norme en *2 jours* ; après la musculation, en *1 jour*. » → action « Laisse au moins 2 jours entre deux courses dures. »), certitude en mots ; types sans assez de séances dans la ligne « En préparation ».
 - Le lot 7 (plan de semaine) s'en servira pour placer les séances.
 
 **Coach** : le résumé fourni au modèle reçoit l'expérience proposée et sa raison, l'état des poids du score (d'origine ou ajustés, date) et la récupération par type de séance, sous forme de faits écrits par l'app ; le modèle ne calcule rien.
 
-**Données et permissions** : aucune nouvelle permission, aucune dépendance. Nouveaux réglages enregistrés : poids du score choisis, candidats écartés et leur date (table `app_setting`), inclus dans l'export, la restauration et l'effacement.
+**Données et permissions** : aucune nouvelle permission, aucune dépendance. Candidats écartés et leur date : nouvelle table `experiment_skip` (étape 1), incluse dans l'export, la restauration et l'effacement. Poids du score choisis et leur date : table dédiée à l'étape 3, de la même façon. (La table `app_setting`, prévue au départ, n'est pas exportée : les choix auraient été perdus en changeant de téléphone.)
 
 **Découpage** (une PR par étape) :
 
@@ -634,7 +635,7 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
 
 **Écartés** : voir la liste « Points écartés » de la section 8.
 
-Chaque lot est livré sous forme d'APK utilisable seul. On ne passe au suivant que si la condition de passage est remplie. Le lot 5a est détaillé (F7, F8, section 5 ; aucune nouvelle permission). Le lot 5b est détaillé (sections 3, 4 F5, 5 et 8), les lots 5c et 5d le sont en F9 et F10 (validés le 2 décembre 2026), le lot 5e en F11 (validé le 9 décembre 2026), le lot 6 en F12 (cadré le 11 décembre 2026), le lot 6b en F13 (ajouté le 16 décembre 2026, détails à fixer). Le lot 7 sera détaillé (fonctionnalités, règles de calcul, permissions) dans ce cahier avant leur développement.
+Chaque lot est livré sous forme d'APK utilisable seul. On ne passe au suivant que si la condition de passage est remplie. Le lot 5a est détaillé (F7, F8, section 5 ; aucune nouvelle permission). Le lot 5b est détaillé (sections 3, 4 F5, 5 et 8), les lots 5c et 5d le sont en F9 et F10 (validés le 2 décembre 2026), le lot 5e en F11 (validé le 9 décembre 2026), le lot 6 en F12 (cadré le 11 décembre 2026), le lot 6b en F13 (cadré le 22 décembre 2026). Le lot 7 sera détaillé (fonctionnalités, règles de calcul, permissions) dans ce cahier avant leur développement.
 
 **Révision après le lot 0** : faite. Ce cahier intègre les constats du lot 0 (sections 2, 3 et 8). Les deux points bloquants pour le lot 1 (valeur par nuit, source du poids) sont tranchés.
 

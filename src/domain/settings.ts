@@ -347,6 +347,8 @@ export const SETTINGS = {
    * combinée du lot 5d si active). Recalculée à chaque affichage, jamais enregistrée.
    */
   effortTarget: {
+    /** Accueil : sous cette part du bas de la cible, « il est temps de bouger » ; au-delà, « tu y es presque ». */
+    almostShare: 0.5,
     /** Fourchette = base × [bas, haut] selon la tranche du score : mêmes seuils que les couleurs (`zones`). */
     highScoreFactor: [1.0, 1.5] as readonly [number, number],
     midScoreFactor: [0.6, 1.0] as readonly [number, number],

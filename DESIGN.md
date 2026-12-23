@@ -949,7 +949,14 @@ Maquettes : canevas « Aube – Refonte des écrans » (valeurs fictives). Princ
   4. « À savoir » : alerte du jour (l'avis « Utile / Pas utile » se donne dans Alertes), protéines
      d'hier, journal une fois rempli ;
   5. bouton « Journal du matin », seulement tant qu'il n'est pas rempli.
-- **Ligne Effort** : « Effort modéré · 25 à 40 min », « 30 min au plus » ; « Repos » (derniers jours
+- **Échelle de l'effort déjà fait** (23 décembre 2026), d'après le bas de la cible : rien de fait, « Effort
+  conseillé · 40 à 60 min » (détail « En effort modéré ») et conseil du matin ; moins de la moitié, « À faire
+  encore » et « *Il est temps de bouger* : tu es loin de ta cible. » ; de la moitié au bas, « Presque » et
+  « *Tu y es presque* : une petite séance modérée suffit. » (détail des deux : « Déjà fait : 45 sur 50 à 70 ») ;
+  dans la cible, « C'est fait » et « *Tu as bien bougé* aujourd'hui. » ; au-dessus, « Repos » et « *Place à la
+  récupération* pour le reste de la journée. ». Corps fatigué ou semaine chargée : aucun encouragement (ligne
+  « Effort restant » si la semaine est chargée).
+- **Ligne Effort** : « Effort conseillé · 25 à 40 min », « 30 min au plus » ; « Repos » (derniers jours
   chargés ou cible dépassée) ; « C’est fait » ; « Très léger » ; « Calibration 12 / 28 », « Après ta
   nuit », « Pas assez mesuré », « À compléter », « En pause ».
 - **Accueil du soir** (dès 18 h, réglage `display.eveningFromHour`, si une heure est conseillée et hors

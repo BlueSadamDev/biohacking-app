@@ -36,8 +36,10 @@ export const DAY_ADVICE = {
     moderate: RECOMMENDATION.mid.action,
     light: 'Garde une *séance légère* aujourd’hui.',
     rest: 'Choisis le *repos ou un effort très léger* aujourd’hui.',
-    stop: 'Passe au *repos* pour le reste de la journée.',
-    enough: 'C’est *suffisant* pour aujourd’hui.',
+    stop: '*Place à la récupération* pour le reste de la journée.',
+    enough: '*Tu as bien bougé* aujourd’hui.',
+    far: '*Il est temps de bouger* : tu es loin de ta cible.',
+    almost: '*Tu y es presque* : une petite séance modérée suffit.',
   },
 } as const;
 

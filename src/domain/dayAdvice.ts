@@ -32,7 +32,19 @@ export function weekLevel(t: OkTarget, settings: Settings = SETTINGS): AdviceLev
   return 'heavy';
 }
 
-/** Recommandation du jour, adoucie si la semaine est chargée ou si l'effort du jour est déjà fait. */
+/**
+ * Échelle de l'effort commencé, sous le bas de la cible : « loin » ou « presque ». null : rien de fait, ou
+ * cible atteinte.
+ */
+export function startedStep(t: OkTarget, settings: Settings = SETTINGS): 'far' | 'almost' | null {
+  if (t.progress !== 'below') return null;
+  return t.done < t.low * settings.effortTarget.almostShare ? 'far' : 'almost';
+}
+
+/**
+ * Recommandation du jour selon la semaine et l'effort déjà fait. Un matin de corps fatigué ou une semaine
+ * chargée, elle n'encourage jamais à bouger davantage.
+ */
 export function dayAdvice(rec: Recommendation, target: EffortTarget | null, settings: Settings = SETTINGS): Recommendation {
   if (rec.zone === 'neutral' || rec.zone === 'paused' || target?.state !== 'ok') return rec;
   if (target.progress === 'above') {
@@ -43,7 +55,13 @@ export function dayAdvice(rec: Recommendation, target: EffortTarget | null, sett
     return { ...rec, tempered: true, reason: DAY_ADVICE.within, action: DAY_ADVICE.actions.enough };
   }
   const week = weekLevel(target, settings);
-  if (week === 'heavy' || LEVELS.indexOf(week) >= LEVELS.indexOf(ZONE_LEVEL[rec.zone])) return rec;
+  if (week === 'heavy' || LEVELS.indexOf(week) >= LEVELS.indexOf(ZONE_LEVEL[rec.zone])) {
+    const step = startedStep(target, settings);
+    if (!step || rec.zone === 'low') return rec;
+    // Semaine déjà chargée : jamais d'encouragement, seulement plus de « feu vert » pour une séance lourde.
+    if (week !== 'heavy') return rec;
+    return { ...rec, tempered: true, action: DAY_ADVICE.actions[step] };
+  }
   const reason = rec.zone === 'good' ? DAY_ADVICE.fitButLoaded : `${rec.reason} ${DAY_ADVICE.loaded}`;
   return { ...rec, tempered: true, reason, action: DAY_ADVICE.actions[week] };
 }

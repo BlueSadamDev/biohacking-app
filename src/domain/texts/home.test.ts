@@ -109,13 +109,13 @@ describe('lignes Coucher, Protéines et Alerte', () => {
 
 describe('effort commencé : ce qui reste', () => {
   const started = (done: number) => {
-    const t = ok({ low: 50, high: 70, done, progress: 'below', capped: false });
+    const t = ok({ low: 60, high: 90, done, progress: 'below', capped: false });
     if (t.state !== 'ok') return t;
-    return { ...t, detail: { ...t.detail, rawLow: 50, rawHigh: 70, rawDone: done, perModerateMinute: 1.25 } };
+    return { ...t, detail: { ...t.detail, rawLow: 60, rawHigh: 90, rawDone: done, perModerateMinute: 1.25 } };
   };
 
   it('dit les minutes restantes et ce qui est déjà fait', () => {
-    expect(effortRow(started(45))).toEqual({ title: 'Presque', value: '5 à 20 min', detail: 'Déjà fait : 45 sur 50 à 70' });
-    expect(effortRow(started(10))).toMatchObject({ title: 'À faire encore', value: '30 à 50 min' });
+    expect(effortRow(started(55))).toEqual({ title: 'Presque', value: '5 à 30 min', detail: 'Déjà fait : 55 sur 60 à 90' });
+    expect(effortRow(started(10))).toMatchObject({ title: 'À faire encore', value: '40 à 65 min' });
   });
 });

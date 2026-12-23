@@ -952,7 +952,7 @@ Maquettes : canevas « Aube – Refonte des écrans » (valeurs fictives). Princ
 - **Échelle de l'effort déjà fait** (23 décembre 2026), d'après le bas de la cible : rien de fait, « Effort
   conseillé · 40 à 60 min » (détail « En effort modéré ») et conseil du matin ; moins de la moitié, « À faire
   encore » et « *Il est temps de bouger* : tu es loin de ta cible. » ; de la moitié au bas, « Presque » et
-  « *Tu y es presque* : une petite séance modérée suffit. » (détail des deux : « Déjà fait : 45 sur 50 à 70 ») ;
+  « *Tu y es presque* : une petite séance modérée suffit. » (détail des deux : « Déjà fait : 55 sur 60 à 90 ») ;
   dans la cible, « C'est fait » et « *Tu as bien bougé* aujourd'hui. » ; au-dessus, « Repos » et « *Place à la
   récupération* pour le reste de la journée. ». Corps fatigué ou semaine chargée : aucun encouragement (ligne
   « Effort restant » si la semaine est chargée).

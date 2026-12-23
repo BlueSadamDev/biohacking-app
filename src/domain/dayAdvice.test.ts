@@ -97,7 +97,7 @@ describe('effort commencé, sous la cible (échelle à cinq niveaux)', () => {
   it('loin sous la moitié du bas, presque à partir de la moitié', () => {
     expect(dayAdvice(good, started(24))).toMatchObject({ tempered: true, reason: good.reason, action: DAY_ADVICE.actions.far });
     expect(dayAdvice(good, started(25)).action).toBe(DAY_ADVICE.actions.almost);
-    expect(dayAdvice(mid, started(45)).action).toBe(DAY_ADVICE.actions.almost);
+    expect(dayAdvice(mid, started(40)).action).toBe(DAY_ADVICE.actions.almost);
   });
 
   it('rien de fait : le conseil du matin reste', () => {

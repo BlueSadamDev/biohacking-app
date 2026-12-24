@@ -1,6 +1,7 @@
 // Réglages > Notifications (refonte des écrans, étape 4) : récap, silence, alertes, rappels, et
 // ajustement des seuils d'alerte d'après les avis (lot 5c, étape 4).
 
+import { EFFORT_REACHED } from '@/domain/texts/effortTarget';
 import { loadWakePlan } from '@/db/wakePlan';
 import { NO_WAKE_PLAN } from '@/domain/wakePlan';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -187,6 +188,13 @@ export default function NotificationSettingsScreen() {
         </SettingRow>
         <SettingRow label="Alertes">
           <Switch label="Alertes" value={user.alertsEnabled} onChange={(v) => save('alertsEnabled', v)} />
+        </SettingRow>
+        <SettingRow label={EFFORT_REACHED.label} hint={EFFORT_REACHED.help}>
+          <Switch
+            label={EFFORT_REACHED.label}
+            value={user.effortReachedEnabled}
+            onChange={(v) => save('effortReachedEnabled', v)}
+          />
         </SettingRow>
         <SettingRow
           label={EXPERIMENT_SETTINGS.label}

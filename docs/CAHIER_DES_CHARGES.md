@@ -358,6 +358,7 @@ Mieux préparer mes nuits, mieux répartir mes protéines, suivre ma composition
 - **Réglage** : désactivable dans Réglages > Notifications (active par défaut), avec son propre identifiant de notification (F10 point 3).
 - **Retard** : vérifiée à chaque synchro (horaire en arrière-plan, ou à l'ouverture). La séance arrive dans Health Connect avec 15 à 30 minutes de retard : compter jusqu'à environ 1 h 30 après la fin de l'effort, moins si l'app est ouverte.
 - Préalable : cible d'effort jugée cohérente avec le ressenti (condition de passage du lot 5e).
+- Codée le 24 décembre 2026 (oubliée au lot 6), à ma demande.
 
 **3. Temps d'écran du soir dans les liens** (fiche L9)
 

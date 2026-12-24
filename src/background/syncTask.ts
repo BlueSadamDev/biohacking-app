@@ -14,6 +14,7 @@ import { getStatus, syncHealthConnect } from '@/sources/healthConnect';
 
 import { runAlertEngine } from './alertEngine';
 import { runDailyAnalyses } from './analysisEngine';
+import { runEffortReachedReminder } from './effortReachedReminder';
 import { runEffortReminder } from './effortReminder';
 import { runExperimentEngine } from './experimentEngine';
 import { runPeriodReminder } from './periodReminder';
@@ -36,6 +37,7 @@ TaskManager.defineTask(SYNC_TASK, async () => {
     await runAlertEngine().catch(() => undefined);
     await runStrengthReminder().catch(() => undefined);
     await runEffortReminder().catch(() => undefined);
+    await runEffortReachedReminder().catch(() => undefined);
     // Lot 5d : temps d'écran du soir (total seulement), tant qu'Android garde les événements.
     await captureEveningScreenTime().catch(() => undefined);
     await runPeriodReminder().catch(() => undefined);

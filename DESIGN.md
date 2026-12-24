@@ -1069,6 +1069,10 @@ dans les écrans existants. Rien n'est lancé ni appliqué sans accord.
   lien « Revenir au réglage habituel ». La ligne « Lever prévu demain » devient « Lever choisi demain ».
 - Rappel du coucher : « Couche-toi vers 22 h 45 pour un lever à 6 h 30. » ; le toucher ouvre « Ta nuit ».
 
+### Cible d'effort atteinte (notification)
+- « Cible d'effort du jour atteinte », « Tu as bien bougé aujourd'hui. » ; la toucher ouvre « Ton effort ».
+- Réglages > Notifications : interrupteur « Cible d'effort atteinte » (activé par défaut).
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.

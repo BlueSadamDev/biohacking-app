@@ -151,6 +151,7 @@ export const SYNC_RUNS = {
     alerts: 'Alertes',
     'strength-reminder': 'Rappel de saisie de musculation',
     'effort-reminder': 'Rappel de note d’effort',
+    'effort-reached': 'Cible d’effort atteinte',
     'screen-time': 'Temps d’écran du soir',
     'period-reminder': 'Rappel des périodes',
     experiments: 'Expériences',

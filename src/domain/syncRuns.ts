@@ -32,6 +32,7 @@ export const SYNC_STEPS = [
   'alerts',
   'strength-reminder',
   'effort-reminder',
+  'effort-reached',
   'screen-time',
   'period-reminder',
   'experiments',

@@ -10,6 +10,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { scheduleMorningNotifications } from '@/background/morningNotification';
 import { runAlertEngine } from '@/background/alertEngine';
 import { runDailyAnalyses } from '@/background/analysisEngine';
+import { runEffortReachedReminder } from '@/background/effortReachedReminder';
 import { runEffortReminder } from '@/background/effortReminder';
 import { runExperimentEngine } from '@/background/experimentEngine';
 import { runPeriodReminder } from '@/background/periodReminder';
@@ -195,6 +196,7 @@ export async function syncNow(origin: SyncOrigin = 'button'): Promise<void> {
     await timed('alerts', () => runAlertEngine()).catch(() => undefined);
     await timed('strength-reminder', () => runStrengthReminder()).catch(() => undefined);
     await timed('effort-reminder', () => runEffortReminder()).catch(() => undefined);
+    await timed('effort-reached', () => runEffortReachedReminder()).catch(() => undefined);
     // Lot 5d : temps d'écran du soir (total seulement), tant qu'Android garde les événements.
     await timed('screen-time', () => captureEveningScreenTime()).catch(() => undefined);
     await timed('period-reminder', () => runPeriodReminder()).catch(() => undefined);

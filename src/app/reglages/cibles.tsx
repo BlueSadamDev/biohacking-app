@@ -7,6 +7,7 @@ import { formatDecimal } from '@/components/format';
 import { BackHeader, Screen } from '@/components/Screen';
 import { NumberField, SettingRow, SettingsGroup, TimeStepper } from '@/components/SettingsControls';
 import { useUserSettings } from '@/components/useUserSettings';
+import { WakeWeek } from '@/components/WakeViews';
 import { loadWeights } from '@/db/healthData';
 import { weightByDay } from '@/domain/daily';
 import { dayKey } from '@/domain/dates';
@@ -123,6 +124,8 @@ export default function TargetsScreen() {
           />
         </SettingRow>
       </SettingsGroup>
+
+      <WakeWeek />
     </Screen>
   );
 }

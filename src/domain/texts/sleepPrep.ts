@@ -41,10 +41,12 @@ export const SLEEP_PREP = {
     debtMinutes > 0
       ? `Ce soir : couche-toi vers ${clock(bedMinutes)} (dette de ${hoursMinutes(debtMinutes)}).`
       : `Ce soir : couche-toi vers ${clock(bedMinutes)}.`,
+  limitedLate: 'Plus tard, ton coucher deviendrait irrégulier.',
   notificationTitle: 'Bientôt l’heure de dormir',
-  notificationCatchUp: (bedMinutes: number) => `Couche-toi vers ${clock(bedMinutes)} pour rattraper ta dette de sommeil.`,
-  notificationKeep: (bedMinutes: number, needMinutes: number) =>
-    `Couche-toi vers ${clock(bedMinutes)} pour garder tes ${hoursMinutes(needMinutes)}.`,
+  notificationCatchUp: (bedMinutes: number, wakeMinutes: number) =>
+    `Couche-toi vers ${clock(bedMinutes)} pour un lever à ${clock(wakeMinutes)} et rattraper ta dette de sommeil.`,
+  notificationKeep: (bedMinutes: number, wakeMinutes: number) =>
+    `Couche-toi vers ${clock(bedMinutes)} pour un lever à ${clock(wakeMinutes)}.`,
 } as const;
 
 /** Réglages > Mes cibles. */
@@ -67,8 +69,8 @@ type OkAdvice = Extract<BedtimeAdvice, { state: 'ok' }>;
 /** Texte de la notification du rappel du coucher (texte nu). */
 export function bedtimeNotificationBody(advice: OkAdvice): string {
   return advice.catchUpMinutes > 0
-    ? SLEEP_PREP.notificationCatchUp(advice.bedMinutes)
-    : SLEEP_PREP.notificationKeep(advice.bedMinutes, advice.needMinutes);
+    ? SLEEP_PREP.notificationCatchUp(advice.bedMinutes, advice.wakeMinutes)
+    : SLEEP_PREP.notificationKeep(advice.bedMinutes, advice.wakeMinutes);
 }
 
 /** Ligne « Ce soir : couche-toi vers… » du récap du matin (texte nu) ; null sans heure conseillée. */
@@ -83,6 +85,7 @@ export const NIGHT_DETAIL = {
   why: 'D’où vient cette heure',
   rounded: (minutes: number) => `Arrondie à ${minutes} min`,
   wake: 'Lever prévu demain',
+  wakeChosen: 'Lever choisi demain',
   need: 'Sommeil visé',
   fallAsleep: 'Temps pour t’endormir',
   catchUp: 'Rattrapage ce soir',
@@ -121,7 +124,7 @@ export function nightDetail(prep: SleepPrep, settings: typeof SETTINGS = SETTING
   }
   const d = NIGHT_DETAIL;
   const rows: NightDetail['rows'] = [
-    { label: d.wake, value: clock(advice.wakeMinutes) },
+    { label: advice.chosen ? d.wakeChosen : d.wake, value: clock(advice.wakeMinutes) },
     { label: d.need, value: hoursMinutes(advice.needMinutes) },
     { label: d.fallAsleep, value: `${settings.sleepPrep.fallAsleepMinutes} min` },
   ];
@@ -129,6 +132,7 @@ export function nightDetail(prep: SleepPrep, settings: typeof SETTINGS = SETTING
   rows.push({ label: d.debt, value: debt.state !== 'ok' ? d.debtUnknown : debt.minutes === 0 ? d.debtNone : hoursMinutes(debt.minutes) });
   const notes: string[] = [];
   if (advice.limited) notes.push(SLEEP_PREP.limited);
+  if (advice.limitedLate) notes.push(SLEEP_PREP.limitedLate);
   if (debt.state !== 'ok') notes.push(SLEEP_PREP.debtMissing);
   return { bed: clock(advice.bedMinutes), missing: null, rows, notes };
 }
@@ -149,6 +153,7 @@ export const SLEEP_PREP_CHECK = {
     `Heure de réveil prévue demain : ${clock(wakeMinutes)} (médiane de ${nights} nuits de ${DAY_TYPE[dayType]}, hors jours étiquetés).`,
   wakeMissing: (dayType: DayType, nights: number, required: number) =>
     `Pas d’heure de réveil : ${nights} nuits de ${DAY_TYPE[dayType]} retenues, ${required} requises.`,
+  wakeChosen: (wakeMinutes: number) => `Heure de réveil choisie pour demain : ${clock(wakeMinutes)}.`,
   usualBed: (bedMinutes: number) => `Coucher habituel : ${clock(bedMinutes)}.`,
   catchUp: (minutes: number) => `Rattrapage compris : ${minutes} min.`,
   advice: (bedMinutes: number, limited: boolean) =>
@@ -170,7 +175,24 @@ export function sleepPrepCheckLines(prep: SleepPrep | null, settings: typeof SET
   );
   if (t.state === 'ok') lines.push(c.usualBed(t.bedMinutes));
   const a = prep.advice;
+  if (a.state === 'ok' && a.chosen) lines.push(c.wakeChosen(a.wakeMinutes));
   if (a.state === 'ok') lines.push(c.catchUp(a.catchUpMinutes), c.advice(a.bedMinutes, a.limited));
   else lines.push(c.noAdvice);
   return lines;
 }
+
+/** Semainier des levers (Réglages > Mes cibles) et exception de « Ta nuit ». */
+export const WAKE_SETTING = {
+  title: 'Mes levers',
+  footer: '« Auto » suit tes habitudes. Sert à calculer ton heure de coucher conseillée.',
+  days: ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'] as readonly string[],
+  auto: 'Auto',
+  reset: (day: string) => `${day} : revenir en automatique`,
+  a11y: (day: string) => `Lever du ${day.toLowerCase()}`,
+  time: (minutes: number) => clock(minutes),
+  tomorrow: 'Demain, je me lève à',
+  tomorrowA11y: 'Lever de demain',
+  tomorrowHelp: 'Pour ce seul jour.',
+  tomorrowReset: 'Revenir au réglage habituel',
+  saveFailed: 'Impossible d’enregistrer cette heure. Réessaie.',
+} as const;

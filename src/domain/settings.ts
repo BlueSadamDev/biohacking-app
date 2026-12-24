@@ -169,6 +169,13 @@ export const SETTINGS = {
     catchUpMaxMinutes: 30,
     /** L'heure conseillée n'est jamais plus de N minutes avant le coucher habituel (fiche L7). */
     maxEarlierThanUsualMinutes: 60,
+    /** Lever choisi : le coucher conseillé n'est pas non plus plus de N minutes après le coucher habituel (L7). */
+    maxLaterThanUsualMinutes: 60,
+    /** Lever choisi (Réglages > Mes cibles et « Ta nuit ») : de 3 h à 14 h, par quarts d'heure, 7 h au départ. */
+    wakeMinMinutes: 3 * 60,
+    wakeMaxMinutes: 14 * 60,
+    wakeStepMinutes: 15,
+    wakeDefaultMinutes: 7 * 60,
     /** Arrondi de l'heure conseillée. */
     roundMinutes: 5,
     /** Rappel du coucher : N minutes avant l'heure conseillée. */

@@ -433,6 +433,13 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (kind, day)
   );
   `,
+  // 24 – Heures de lever choisies : `key` = jour de la semaine (« w0 » dimanche … « w6 ») ou date du réveil.
+  `
+  CREATE TABLE wake_time (
+    key TEXT PRIMARY KEY,
+    minutes INTEGER NOT NULL
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

@@ -3,6 +3,8 @@
 // Un seul état pour toute l'app : une synchro lancée depuis un écran
 // met à jour tous les autres.
 
+import { loadWakePlan } from '@/db/wakePlan';
+import { NO_WAKE_PLAN } from '@/domain/wakePlan';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 import { scheduleMorningNotifications } from '@/background/morningNotification';
@@ -123,7 +125,8 @@ export async function reloadFromDb(): Promise<void> {
     const recap = buildRecap(nights, today, SETTINGS, periods);
     const load = loadInputs ? safely(() => buildLoadSummary(loadInputs)) : null;
     const effortTarget = loadInputs ? safely(() => buildEffortTarget(loadInputs, recap)) : null;
-    const sleepPrep = safely(() => buildSleepPrep(nights, today, periods, user?.sleepNeedMinutes));
+    const wakePlan = await loadWakePlan().catch(() => NO_WAKE_PLAN);
+    const sleepPrep = safely(() => buildSleepPrep(nights, today, periods, user?.sleepNeedMinutes, SETTINGS, wakePlan));
     const reminderAt = sleepPrep && (user?.bedtimeReminderEnabled ?? true) ? bedtimeReminderAt(sleepPrep, now.getTime()) : null;
     setState({
       nights,

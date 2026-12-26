@@ -22,7 +22,7 @@ export type MeasureTrend = {
 };
 
 /** Moyenne d'une mesure entre deux dates ; HRV : moyenne sur le logarithme, comme la norme. */
-function average(nights: NightValue[], metric: Metric, from: string, to: string, minNights: number): number | null {
+export function average(nights: NightValue[], metric: Metric, from: string, to: string, minNights: number): number | null {
   const values = nightsBetween(nights, from, to)
     .map((n) => metricValue(n, metric))
     .filter((v): v is number => v !== null);
@@ -33,7 +33,7 @@ function average(nights: NightValue[], metric: Metric, from: string, to: string,
 }
 
 /** Écart en dessous duquel la mesure est « stable ». */
-function stableMargin(metric: Metric, long: number, settings: Settings): number {
+export function stableMargin(metric: Metric, long: number, settings: Settings): number {
   if (metric === 'hrv') return (long * settings.display.trends.hrvStablePct) / 100;
   return metric === 'sleep' ? settings.coach.context.sleepTrendMinutes : settings.coach.context.restingHrUsualBpm;
 }

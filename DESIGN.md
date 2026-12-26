@@ -1161,7 +1161,11 @@ Bilans sportifs (F15). Valeurs des maquettes fictives ; textes et règles dans d
   « Plus de pratique » ou « Moins de pratique », neutre : jamais de vert sans niveau mesuré.
 - **À améliorer** : une carte par point : constat (style « constat »), « À faire » en relief, « Réussi si » en petit, puis le
   bouton secondaire vers le bon écran quand il existe.
-- **Actions précédentes** : pastille « Réussie » `good`, « En partie » `mid`, « Pas encore » et « Impossible à vérifier » neutres.
+- **Actions précédentes** : pastille « Réussie » `good`, « En partie » `mid`, « En cours », « Pas encore » et « Impossible à
+  vérifier » neutres.
+
+- **Trimestre et année** : « Temps forts » ou « Records », puis « Équilibre », avant « Ce qui marche » ; « Tes priorités » remplace
+  « À améliorer ». En bas : « Mettre à jour ce bilan » (bouton secondaire), dernier bilan de chaque type seulement.
 
 ### Onglet Programme : « Ta semaine »
 - Carte entre le verdict et « Cette semaine » : une phrase, l'action, chevron vers le bilan. Une proposition d'ajustement

@@ -33,8 +33,10 @@ Deux informations séparées : la **pratique** (séances, durée) et le **niveau
 | Vélo, natation, cross training, autres | aucune | — | — | jamais | jamais |
 
 - **« Pas assez de données »** sous le minimum, avec ce qui manque (« Il manque 2 sorties importées de la montre »).
-- On compare la valeur du milieu (médiane) des sorties, jamais la meilleure : une bonne journée ne suffit pas. Pour la force, la meilleure série, car c'est ce que tu notes.
-- **À fréquence cardiaque égale** : la vitesse de chaque sortie est ramenée à ta fréquence cardiaque habituelle en sortie facile. Une sortie à plus de 10 battements de cette valeur n'est pas comparée.
+- On compare la valeur du milieu (médiane) des sorties, jamais la meilleure : une bonne journée ne suffit pas. Pour la force, la meilleure série, car c'est ce que tu notes. Le même seuil de + 2,5 % sert à « en hausse » dans l'onglet Sport ; l'alerte de stagnation ne change pas.
+- **À fréquence cardiaque égale** : la vitesse de chaque sortie est ramenée à ta fréquence cardiaque habituelle en sortie facile, en comptant les battements au-dessus de ta fréquence cardiaque au repos. Une sortie à plus de 10 battements de cette valeur n'est pas comparée.
+- **Marche en ville**, sans montée connue : pratique seule.
+- **Trou de données** : un jour sans nuit ni activité n'est pas compté comme un jour sans sport, et une semaine avec moins de 4 jours suivis n'est pas jugée.
 - **Chaleur** : elle fait monter la fréquence cardiaque. Quand une seule des deux périodes tombe entre juin et septembre, le verdict porte la mention « à confirmer ».
 - **Pratique** : « plus » ou « moins » à partir de 20 % d'écart en minutes par semaine. Jamais « progrès ».
 - **Forme générale** : FC au repos et HRV, avec les mêmes mots que l'onglet Tendances. Jamais attribuée à un sport.
@@ -122,8 +124,10 @@ Et aussi :
 
 - Chaque action est enregistrée avec sa mesure (« Réussi si ») : l'app vérifie seule, sans rien te demander.
 - Quatre réponses : *Réussie*, *En partie*, *Pas encore*, *Impossible à vérifier* (données absentes).
-- La durée de la vérification suit la règle : une action sur 4 semaines n'est pas jugée après une.
-- Pas encore réussie : gardée une fois, puis remplacée par la ligne suivante du tableau.
+- La durée de la vérification suit la règle : une action sur 4 semaines n'est pas jugée après une. D'ici là, elle porte la mention *En cours* et compte dans les deux actions au plus.
+- Seul le bilan du mois lance et vérifie des actions. Le trimestre et l'année donnent des priorités (les sujets revenus le plus de mois), et comptent les actions réussies.
+- « Mettre à jour ce bilan », sur le dernier bilan de chaque type : utile après un import ou une correction. Les actions gardent leur date de départ.
+- Pas encore réussie : gardée une fois, puis remplacée par la ligne suivante du tableau. La piste écartée n'est pas dite « vérifiée ».
 
 ## 6. Exemples fictifs à relire
 

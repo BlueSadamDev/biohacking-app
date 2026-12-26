@@ -22,6 +22,7 @@ import {
   WeekSummaryCard,
 } from '@/components/CoachViews';
 import { formatShortDate } from '@/components/format';
+import { UnreadReviewsCard } from '@/components/SportReviewViews';
 import { HistoryIcon } from '@/components/Icons';
 import { Section } from '@/components/ListRows';
 import { colors, fonts, space } from '@/components/theme';
@@ -31,6 +32,8 @@ import { getInstalledModel } from '@/coach/modelStore';
 import { consumeRelaunchRequest } from '@/coach/relaunchRequest';
 import { generateDueWeeklyReview, generateOnDemandReview, type WeeklyJob } from '@/coach/weeklyService';
 import { getUserSettings } from '@/db/appSettings';
+import { loadUnreadSportReviews } from '@/db/sportReview';
+import { writeDueSportReviews } from '@/db/sportReviewData';
 import { loadExchanges } from '@/db/coachMessages';
 import { latestDataEnds, loadLatestWeeklyReview } from '@/db/coachWeekly';
 import type { CoachContext } from '@/domain/coachContext';
@@ -38,7 +41,9 @@ import { asksForValue, normalizeQuestion, suggestedQuestions, visibleExchanges, 
 import { dayKey } from '@/domain/dates';
 import { hasNewDataSince, reviewId } from '@/domain/reviewHistory';
 import { SETTINGS } from '@/domain/settings';
+import type { SportReview } from '@/domain/sportReview';
 import { COACH } from '@/domain/texts/coach';
+import { REVIEW } from '@/domain/texts/sportReview';
 import type { WeeklyReview } from '@/domain/weeklyReview';
 
 export default function CoachScreen() {
@@ -56,6 +61,9 @@ export default function CoachScreen() {
   /** Essai en cours du modèle (0 : pas encore commencé) ; le texte n'est montré qu'une fois validé. */
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  /** Bilans sportifs pas encore lus (lot 8), du plus long au plus court ; écrits par l'app, sans le modèle. */
+  const [unread, setUnread] = useState<SportReview[]>([]);
+  const [reviewState, setReviewState] = useState<'idle' | 'writing' | 'failed'>('idle');
   const job = useRef<WeeklyJob | null>(null);
   const busy = useRef(false);
   /** Question en cours de réponse (pas de bilan relancé pendant ce temps). */
@@ -157,6 +165,15 @@ export default function CoachScreen() {
       });
   }, [relaunch, showReview]);
 
+  const loadSportReviews = useCallback(() => {
+    const show = () => loadUnreadSportReviews().then(setUnread);
+    show()
+      .then(() => writeDueSportReviews(new Date(), () => setReviewState('writing')))
+      .then(show)
+      .then(() => setReviewState('idle'))
+      .catch(() => setReviewState('failed'));
+  }, []);
+
   const refresh = useCallback(() => {
     const hasModel = getInstalledModel() !== null;
     setInstalled(hasModel);
@@ -167,9 +184,11 @@ export default function CoachScreen() {
       .catch(() => true)
       .then((on) => {
         setEnabled(on);
-        if (on) load(hasModel);
+        if (!on) return;
+        load(hasModel);
+        loadSportReviews();
       });
-  }, [load]);
+  }, [load, loadSportReviews]);
 
   useFocusEffect(
     useCallback(() => {
@@ -231,13 +250,21 @@ export default function CoachScreen() {
           <AppText variant="title" style={styles.title}>
             Coach
           </AppText>
-          {installed && enabled && (
+          {enabled && (
             <RoundButton label={COACH.historyButton} onPress={() => router.push('/coach-historique')}>
               <HistoryIcon size={22} />
             </RoundButton>
           )}
         </View>
 
+        {enabled && unread.length > 0 && (
+          <UnreadReviewsCard reviews={unread} onOpen={(id) => router.push({ pathname: '/bilan-sport', params: { id } })} />
+        )}
+        {enabled && reviewState !== 'idle' && unread.length === 0 && (
+          <AppText variant="bodySmall" style={styles.center}>
+            {reviewState === 'writing' ? REVIEW.writing : REVIEW.failed}
+          </AppText>
+        )}
         {enabled === null ? null : !enabled ? (
           <Card style={styles.intro}>
             <AppText variant="strong">Le coach est désactivé</AppText>

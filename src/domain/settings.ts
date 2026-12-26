@@ -629,13 +629,14 @@ export const SETTINGS = {
     historyWeeks: 12,
     /** « En hausse » : meilleur 1RM des N derniers jours ≥ celui des N jours d'avant × (1 + fraction). */
     recentDays: 21,
-    risingFraction: 0.01,
+    risingFraction: 0.025,
     /** « En baisse » : meilleur 1RM récent < celui d'avant × (1 − fraction). */
     fallingFraction: 0.03,
     /**
-     * Stagnation (cahier des charges, section 5) : pas de nouveau record (à `risingFraction` près)
+     * Stagnation (cahier des charges, section 5) : pas de nouveau record (à `stagnationFraction` près)
      * depuis N jours, avec au moins M saisies sur cette période et un historique plus ancien.
      */
+    stagnationFraction: 0.01,
     stagnationDays: 42,
     stagnationMinEntries: 3,
     /** Saisies nécessaires avant d'afficher une tendance. */
@@ -1735,6 +1736,76 @@ export const SETTINGS = {
      * incertitude (écart-type).
      */
     proposal: { repeatAfterDays: 182, skipDays: 60, minSignal: 1 },
+  },
+
+  /**
+   * Bilans sportifs (lot 8, F15 ; docs/BILANS_SPORT.md, fiche L23). Choix pratiques, sauf mention contraire.
+   */
+  sportReview: {
+    /** Jours suivis (hors période) sous lesquels un bilan est partiel, ou la comparaison impossible. */
+    minDays: { month: 14, quarter: 42, year: 180 },
+    /** Semaines regardées (lundi à dimanche) ; une semaine avec N jours de période n'est pas jugée. */
+    weeks: 4,
+    minWeeks: 3,
+    taggedDaysPerWeek: 3,
+    /** Semaine jugée : au moins ce nombre de jours avec une nuit ou une activité (sinon, bracelet non porté). */
+    followedDaysPerWeek: 4,
+    progress: {
+      /** 1RM : fiche L23. */
+      strengthUp: 0.025,
+      strengthDown: 0.03,
+      strengthMinDays: 2,
+      /** Course à fréquence cardiaque égale : sorties faciles et plates. */
+      runTypes: [56] as readonly number[],
+      runChange: 0.03,
+      runMinMinutes: 30,
+      runMaxClimbPerKm: 10,
+      minOutings: 3,
+      /** Montée par heure à fréquence cardiaque égale. */
+      climbTypes: [37, 79] as readonly number[],
+      climbChange: 0.05,
+      climbMinM: 300,
+      packGapKg: 3,
+      /** Sortie comparée : au plus N battements d'écart avec ma fréquence cardiaque habituelle. */
+      hrBand: 10,
+      /** Battements au-dessus du repos nécessaires pour ramener une vitesse à fréquence cardiaque égale. */
+      minHrAboveRest: 20,
+      practiceChange: 0.2,
+      /** Activité citée à partir de N minutes sur les deux périodes réunies. */
+      practiceMinMinutes: 30,
+      /** Mois où la chaleur fausse la comparaison (juin à septembre). */
+      hotMonths: [6, 7, 8, 9] as readonly number[],
+      minNights: 7,
+    },
+    enduranceTypes: [56, 57, 37, 79, 1002, 8, 9, 25, 54, 73, 74, 68] as readonly number[],
+    actions: {
+      max: 2,
+      /** Part des semaines, séances ou jours qui rend une action réussie ; en partie à partir de la moitié du but. */
+      goalShare: 0.75,
+      partlyShare: 0.5,
+      servedShare: 0.75,
+      missedTimes: 2,
+      shortNightMinutes: 30,
+      bedtimeMinutes: 30,
+      minStrengthSessions: 3,
+      minMealDays: 14,
+      proteinDays: 5,
+      minWithoutHr: 0.25,
+      minEnduranceSessions: 2,
+      addedOuting: { min: 20, max: 60, step: 5 },
+      moderateMinutes: 45,
+      longMinMinutes: 75,
+      longGrowth: { run: 1.1, other: 1.2 },
+      mainSportShare: 0.8,
+      practicedWithinDays: 90,
+      /** Séries longues : à partir de N répétitions, l'app propose des séries courtes, et l'inverse. */
+      longSetReps: 7,
+      schemes: { heavy: { sets: 4, reps: 5 }, volume: { sets: 3, reps: 8 } },
+      repsInReserve: 2,
+      /** Action manquée deux fois : plus proposée pendant N jours. */
+      maxAttempts: 2,
+      skipDays: 180,
+    },
   },
 
   /** Base de données locale. */

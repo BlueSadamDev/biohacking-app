@@ -1,0 +1,94 @@
+// Chaîne complète des bilans sportifs (lot 8) sur une vraie base SQLite en mémoire (données FICTIVES) : lecture,
+// rédaction, enregistrement, relecture, mise à jour et vérification des actions le mois suivant.
+
+import { loadSportReview, loadSportReviews, loadTrackedActions, loadUnreadSportReviews, markSportReviewRead } from './sportReview';
+import { updateSportReview, writeDueSportReviews } from './sportReviewData';
+import { getDb } from './database';
+
+jest.mock('expo-sqlite', () => {
+  let sqlite: any = null;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    sqlite = require('node:sqlite');
+  } catch {
+    // Version de Node sans SQLite : tests sautés.
+  }
+  const base = sqlite ? new sqlite.DatabaseSync(':memory:') : null;
+  const db = {
+    execAsync: async (sql: string) => base.exec(sql),
+    runAsync: async (sql: string, ...p: unknown[]) => base.prepare(sql).run(...p.flat()),
+    getAllAsync: async (sql: string, ...p: unknown[]) => base.prepare(sql).all(...p.flat()),
+    getFirstAsync: async (sql: string, ...p: unknown[]) => base.prepare(sql).get(...p.flat()) ?? null,
+    withExclusiveTransactionAsync: async (task: (tx: unknown) => Promise<void>) => task(db),
+  };
+  return { openDatabaseAsync: async () => db, available: !!sqlite };
+});
+
+const available = (jest.requireMock('expo-sqlite') as { available: boolean }).available;
+const maybe = available ? describe : describe.skip;
+const HOUR = 3_600_000;
+const at = (m: number, d: number, h: number) => new Date(2027, m - 1, d, h).getTime();
+
+async function fill(): Promise<void> {
+  const db = await getDb();
+  const insert = async (table: string, row: Record<string, string | number | null>) => {
+    const keys = Object.keys(row);
+    await db.runAsync(`INSERT INTO ${table} (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`, ...Object.values(row));
+  };
+  // Nuits de 8 h du 1er avril au 30 juin, musculation le lundi et le jeudi.
+  for (let i = 0; i < 91; i++) {
+    const end = new Date(2027, 3, 1 + i, 7);
+    await insert('hc_sleep', { id: `n${i}`, start_ms: end.getTime() - 8 * HOUR, end_ms: end.getTime(), stages_json: '[]', origin: 'fictif' });
+    const day = end.getDay();
+    if (day === 1 || day === 4) {
+      const start = end.getTime() + 11 * HOUR;
+      await insert('hc_exercise', { id: `s${i}`, start_ms: start, end_ms: start + HOUR, exercise_type: 70, origin: 'fictif' });
+    }
+  }
+}
+
+maybe('bilans sportifs, de la base à l’écran', () => {
+  /** Horloge fixée : le test ne dépend pas du jour où il est lancé. */
+  const setNow = (now: Date) => {
+    jest.useFakeTimers({ now, doNotFake: ['setTimeout', 'setImmediate', 'setInterval', 'clearTimeout', 'clearInterval', 'clearImmediate', 'nextTick', 'queueMicrotask', 'performance', 'hrtime'] });
+    return now;
+  };
+  beforeAll(async () => {
+    setNow(new Date(at(6, 1, 9)));
+    await fill();
+  });
+  afterAll(() => jest.useRealTimers());
+
+  it('rédige une seule fois ce qui est dû, et rien avant les premières données', async () => {
+    let started = 0;
+    const now = setNow(new Date(at(6, 1, 9)));
+    await writeDueSportReviews(now, () => started++);
+    await writeDueSportReviews(now, () => started++);
+    expect(started).toBe(1);
+    const reviews = await loadSportReviews();
+    // Le trimestre de janvier à mars est avant les premières données.
+    expect(reviews.map((r) => r.id)).toEqual(['month-2027-05-01']);
+    expect(reviews[0].content.totals).toMatch(/^9 séances, 9 h\. En avril : 9 séances, 9 h\.$/);
+  });
+
+  it('un bilan lu quitte la carte, et sa mise à jour garde ses actions et leurs dates', async () => {
+    const review = (await loadSportReview('month-2027-05-01'))!;
+    const before = await loadTrackedActions();
+    expect(before.length).toBeGreaterThan(0);
+    expect(before.every((a) => a.start === '2027-06-01')).toBe(true);
+    await markSportReviewRead(review.id);
+    expect(await loadUnreadSportReviews()).toEqual([]);
+    const updated = await updateSportReview(review, setNow(new Date(at(6, 5, 9))));
+    expect(updated?.readMs).not.toBeNull();
+    expect(await loadTrackedActions()).toEqual(before);
+  });
+
+  it('le mois suivant vérifie les actions, et le trimestre passe avant le mois', async () => {
+    await writeDueSportReviews(setNow(new Date(at(7, 1, 9))), () => undefined);
+    expect((await loadUnreadSportReviews()).map((r) => r.id)).toEqual(['quarter-2027-04-01', 'month-2027-06-01']);
+    const checked = (await loadTrackedActions()).filter((a) => a.reviewId === 'month-2027-05-01');
+    expect(checked.every((a) => a.outcome !== null && a.checkedBy === 'month-2027-06-01')).toBe(true);
+    const june = (await loadSportReview('month-2027-06-01'))!;
+    expect(june.content.previousActions).toHaveLength(checked.length);
+  });
+});

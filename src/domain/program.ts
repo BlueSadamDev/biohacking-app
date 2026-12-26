@@ -56,6 +56,7 @@ export type Baseline = {
   longestWalk: number | null;
   /** Types d'activités des 30 derniers jours, le plus fréquent d'abord. */
   types: number[];
+  recovery?: PlanRecovery;
 };
 
 export type PhaseKey = 'foundation' | 'development' | 'specific' | 'maintenance' | 'taper';
@@ -79,7 +80,16 @@ export type Milestone = {
   /** Dernier jour pour l'atteindre. */
   by: string;
 };
-export type Plan = { start: string; goal: string; weeks: PlanWeek[]; phases: PlanPhase[]; milestones: Milestone[] };
+/** Jours de récupération connus par but (F13), figés au démarrage pour que les séances ne changent pas de jour. */
+export type PlanRecovery = Partial<Record<SessionKind, number>>;
+export type Plan = {
+  start: string;
+  goal: string;
+  weeks: PlanWeek[];
+  phases: PlanPhase[];
+  milestones: Milestone[];
+  recovery?: PlanRecovery;
+};
 
 const minutesOf = (s: { start: number; end: number }) => (s.end - s.start) / 60_000;
 
@@ -169,8 +179,12 @@ function spread<T>(list: readonly T[], count: number): T[] {
 
 const roundDown = (value: number, step: number) => Math.floor(value / step + 1e-6) * step;
 
+/** Montée visée en une sortie (m). */
+export const climbTargetOf = (answers: SummitAnswers, settings: Settings = SETTINGS): number =>
+  answers.climbM * settings.program.climbTargetShare;
+
 /** Montée possible pour une sortie de cette durée, jusqu'à la montée visée. */
-function climbFor(minutes: number, target: number, settings: Settings): number {
+export function climbFor(minutes: number, target: number, settings: Settings = SETTINGS): number {
   return roundDown(Math.min(target, (minutes / 60) * settings.program.climbPerHour), 50);
 }
 
@@ -200,7 +214,7 @@ export function buildPlan(answers: SummitAnswers, baseline: Baseline, today: str
 
   // 2. Volume et sortie longue, semaine après semaine.
   const cap = answers.hours * 60;
-  const climbTarget = answers.climbM * p.climbTargetShare;
+  const climbTarget = climbTargetOf(answers, settings);
   const longTarget = Math.min(p.longTargetMaxMinutes, Math.max(p.longTargetMinMinutes, (climbTarget / p.climbPerHour) * 60));
   const firstLong = baseline.longestWalk ?? (answers.longestMinutes ?? 0) * p.declaredLongShare;
   const longs: { day: string; minutes: number }[] = [{ day: addDays(mondays[0], -1), minutes: Math.max(p.longFloorMinutes, firstLong) }];
@@ -237,7 +251,7 @@ export function buildPlan(answers: SummitAnswers, baseline: Baseline, today: str
   }
   phases.forEach((ph, i) => (ph.end = addDays(phases[i + 1]?.start ?? answers.date, -1)));
 
-  return { start: mondays[0], goal: answers.date, weeks, phases, milestones: buildMilestones(answers, weeks, climbTarget, settings) };
+  return { start: mondays[0], goal: answers.date, weeks, phases, milestones: buildMilestones(answers, weeks, climbTarget, settings), recovery: baseline.recovery ?? {} };
 }
 
 /** Une ou deux étapes mesurables par phase, sauf pendant l'entretien et l'allègement. */
@@ -288,9 +302,10 @@ export function milestoneState(
   settings: Settings = SETTINGS,
 ): MilestoneState {
   const p = settings.program;
+  const types = m.kind === 'walk' ? p.walkTypes : p.reliefTypes;
   const longEnough = sessions.filter((s) => {
     const day = dayKey(s.start);
-    return day >= phaseStart && day <= m.by && p.walkTypes.includes(s.exerciseType) && minutesOf(s) >= m.minutes * p.milestoneShare;
+    return day >= phaseStart && day <= m.by && types.includes(s.exerciseType) && minutesOf(s) >= m.minutes * p.milestoneShare;
   });
   const reached = (list: readonly CorrectedSession[]) => {
     if (m.kind !== 'two-days') return list.length > 0;

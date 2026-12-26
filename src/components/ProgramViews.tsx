@@ -1,15 +1,18 @@
-// Composants du programme (lot 7, étape 3) : frise des phases, liste « À préparer », lignes « libellé, valeur ».
+// Composants du programme (lot 7) : frise des phases, liste « À préparer », lignes « libellé, valeur », pastilles des
+// séances et cibles de la phase.
 
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { CorrectedSession } from '@/domain/activityCorrection';
 import { milestoneState, type MilestoneState, type Plan, type PlanPhase, type PrepItem } from '@/domain/program';
+import type { MatchVerdict, PhaseTargets, PlannedState } from '@/domain/programWeek';
 import { SETTINGS } from '@/domain/settings';
 import { MILESTONE_STATE, milestoneText, phaseAim, PHASES, PREP, PROGRAM } from '@/domain/texts/program';
+import { plannedDetail, plannedPill, plannedTitle, PROGRAM_WEEK, targetRows } from '@/domain/texts/programWeek';
 
 import { AppText } from './AppText';
 import { Card, Pill } from './Card';
-import { CheckIcon } from './Icons';
+import { CheckIcon, ChevronIcon } from './Icons';
 import { colors, fonts, radius, TOUCH } from './theme';
 
 export function Fact({ label, value }: { label: string; value: string }) {
@@ -22,6 +25,56 @@ export function Fact({ label, value }: { label: string; value: string }) {
         {value}
       </AppText>
     </View>
+  );
+}
+
+export const MATCH_COLOR: Record<MatchVerdict, string | undefined> = {
+  equivalent: colors.good,
+  partial: colors.mid,
+  other: undefined,
+  incomplete: colors.infoText,
+};
+
+/** Séance prévue de la semaine : but, durée, jour, et pastille. La ligne ouvre l'analyse. */
+export function PlannedRow({ session, onPress }: { session: PlannedState; onPress: () => void }) {
+  const pill = plannedPill(session);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${plannedTitle(session)}, ${plannedDetail(session)}, ${pill}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.planned, pressed && { opacity: 0.7 }]}>
+      <View style={styles.flex}>
+        <AppText style={styles.plannedTitle}>{plannedTitle(session)}</AppText>
+        <AppText variant="small">{plannedDetail(session)}</AppText>
+      </View>
+      <Pill text={pill} color={session.match ? MATCH_COLOR[session.match.verdict] : undefined} />
+      <ChevronIcon size={18} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
+/** « Mes cibles de la phase » : jauges `info`, valeur sur cible à droite. */
+export function TargetsCard({ targets }: { targets: PhaseTargets }) {
+  const rows = targetRows(targets);
+  if (rows.length === 0) return null;
+  return (
+    <Card style={styles.targets}>
+      <AppText variant="label" accessibilityRole="header">
+        {PROGRAM_WEEK.targets}
+      </AppText>
+      {rows.map((r) => (
+        <View key={r.label} style={styles.target} accessible accessibilityLabel={`${r.label}, ${r.text}`}>
+          <View style={styles.targetHead}>
+            <AppText style={styles.targetLabel}>{r.label}</AppText>
+            <AppText style={styles.targetValue}>{r.text}</AppText>
+          </View>
+          <View style={styles.track}>
+            <View style={[styles.fill, { width: `${Math.min(100, (100 * r.value) / r.target)}%` }]} />
+          </View>
+        </View>
+      ))}
+    </Card>
   );
 }
 
@@ -135,6 +188,24 @@ const styles = StyleSheet.create({
   fact: { flexDirection: 'row', justifyContent: 'space-between', gap: 16 },
   factLabel: { color: colors.textMuted, flexShrink: 1 },
   factValue: { flexShrink: 1, textAlign: 'right', fontFamily: fonts.body500 },
+  planned: {
+    minHeight: 56,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: radius.control,
+    backgroundColor: colors.surfaceAlt,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  plannedTitle: { fontFamily: fonts.body600, fontSize: 14 },
+  targets: { gap: 12 },
+  target: { gap: 6 },
+  targetHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  targetLabel: { flexShrink: 1, fontSize: 14 },
+  targetValue: { fontFamily: fonts.body600, fontSize: 14 },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.track, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: 4, backgroundColor: colors.info },
   phase: { flexDirection: 'row', gap: 14 },
   rail: { width: 14, alignItems: 'center' },
   dot: { width: 14, height: 14, borderRadius: 7, marginTop: 4, borderWidth: 2, borderColor: colors.bar },

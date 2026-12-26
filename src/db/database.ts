@@ -489,6 +489,16 @@ const MIGRATIONS: string[] = [
     ended_ms INTEGER
   );
   `,
+  // 28 – Lot 7 (étape 4) : activité rattachée à la main à une séance prévue du programme (`planned_id` nul :
+  // « aucune séance prévue »). Sans ligne, Aube choisit. Ajout seulement.
+  `
+  CREATE TABLE program_link (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    program_id TEXT NOT NULL,
+    planned_id TEXT,
+    saved_ms INTEGER NOT NULL
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

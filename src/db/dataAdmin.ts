@@ -52,6 +52,7 @@ export const EXPORT_TABLES: { table: string; file: string }[] = [
   { table: 'activity_rule', file: 'activites-regles' },
   { table: 'watch_session', file: 'seances-suunto' },
   { table: 'program', file: 'programmes' },
+  { table: 'program_link', file: 'programme-rattachements' },
   // Lot 6 : masse grasse et tour de taille saisis à la main.
   { table: 'body_measure', file: 'mesures-corps' },
   { table: 'app_setting', file: 'reglages' },
@@ -98,6 +99,7 @@ export const ERASE_TABLES = [
   'activity_rule',
   'watch_session',
   'program',
+  'program_link',
   // Lot 6 : masse grasse et tour de taille.
   'body_measure',
 ];

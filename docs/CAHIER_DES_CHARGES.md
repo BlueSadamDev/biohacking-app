@@ -558,11 +558,22 @@ Exemple fictif : un sommet à 4 000 m le 13 septembre, plan de 24 semaines déma
 - Le verdict tient en une phrase, puis dit ce que l'activité apporte d'autre et quoi garder dans la semaine. Jamais de pourcentage affiché. Donnée manquante (fréquence cardiaque, montée) : « À compléter », pas de verdict inventé.
 - Table des équivalences dans `settings.ts`, issue de L21. **Non remplaçables** : les sorties longues en relief et les étapes de contrôle d'un sommet.
 
+*Précisions de l'étape 4 (26 décembre 2026, choix pratiques dans `settings.ts`, `programWeek`)* :
+
+- **Placement** : une séance par jour disponible, d'au moins 30 minutes (sinon une de moins). Les séances exigeantes (montée, force, sortie longue) sont espacées de 2 jours, ou de ma récupération par sport si elle est connue au démarrage ; elle est ensuite figée dans le plan.
+- **Marche avec sac** : une semaine sur deux à partir du Développement (un quart du poids, puis le poids du jour J).
+- **Endurance douce** : « trop intense » au-delà de 40 % du temps en zones 3 à 5, ou d'une note d'effort de 4 sans fréquence cardiaque.
+- **Montée** : une marche ou une randonnée compte à partir de 150 m par heure. **Force des jambes** : squat ou soulevé de terre saisi.
+- **Sortie en relief** : seule une marche ou une randonnée dehors compte, avec sa montée ; une étape de contrôle hors relief accepte aussi le tapis incliné.
+- Activités de moins de 20 minutes ignorées. Une séance « À compléter » compte comme servie dans les semaines régulières.
+
 **6. Cibles et suivi**
 
 - **À atteindre** (je peux agir dessus) : endurance par semaine, sortie la plus longue, montée en une sortie, force des jambes, semaines régulières (au moins 75 % des séances prévues servies).
 - **À surveiller, sans cible** : HRV, FC au repos, sommeil ; et, avec les fichiers Suunto, la vitesse de montée ou l'allure à fréquence cardiaque comparable.
 - **Un seul verdict** en tête d'onglet : « Dans les temps », « Un peu en retard », « À revoir », d'après les étapes de contrôle et les 4 dernières semaines (jours de période exclus).
+
+*Verdict (étape 4)* : « À revoir » si moins de la moitié des séances des 4 dernières semaines finies sont servies, ou si 2 étapes de contrôle manquent ; « Un peu en retard » sous 75 %, ou pour une étape manquante ; sinon « Dans les temps ». Une étape faite plus tard n'est plus en retard ; une étape tombée pendant une période ne compte pas.
 
 **7. Ajustements proposés**
 

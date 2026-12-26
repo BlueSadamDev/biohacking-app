@@ -1,6 +1,7 @@
 // Textes du programme (lot 7, étape 3 ; DESIGN.md, « Écrans du lot 7 »).
 
 import type { ClimbPlace, Feasibility, Limit, Milestone, MilestoneState, Pain, PhaseKey, PrepItem, Relief, SessionKind, SummitAnswers } from '../program';
+import { packFor } from '../programWeek';
 import { SETTINGS } from '../settings';
 import { countOf, frenchNumber, hoursMinutes, joinList } from './common';
 
@@ -36,8 +37,6 @@ export const PROGRAM = {
   weekOf: (phase: PhaseKey, index: number, total: number) => `${PHASES[phase].name} · semaine ${index + 1} sur ${total}`,
   thisWeek: 'Cette semaine',
   firstWeek: 'Première semaine',
-  weekTotal: 'Temps d’activité',
-  weekLong: 'Sortie longue',
   weekType: 'Semaine type',
   longest: 'Plus longue sortie prévue',
   lightWeeks: 'Semaine plus légère',
@@ -46,7 +45,6 @@ export const PROGRAM = {
   light: 'Semaine *plus légère*, pour récupérer avant la suite.',
   relief: 'Semaine avec un *week-end en relief* : c’est la sortie qui compte le plus.',
   taper: 'Allègement : *moins de volume*, pour arriver reposé.',
-  normal: 'Garde ta *sortie longue* : c’est la séance qui compte le plus.',
   planRow: 'Rétroplanning',
   nextStep: (text: string, by: string) => `Prochaine étape : ${text.charAt(0).toLowerCase()}${text.slice(1)}, avant le ${dayMonth(by)}`,
   noStep: 'Phases et étapes de contrôle',
@@ -97,8 +95,8 @@ export const PHASES: Record<PhaseKey, { name: string; aim: string }> = {
 /** But de la phase, avec le poids du sac quand il est connu (du quart au poids du jour J). */
 export function phaseAim(key: PhaseKey, packKg: number | null, legsExcluded: boolean): string {
   const aim = key === 'foundation' && legsExcluded ? 'Régularité et endurance douce.' : PHASES[key].aim;
-  if (!packKg || (key !== 'development' && key !== 'specific')) return aim;
-  const kg = key === 'development' ? Math.max(1, Math.round(packKg / 4)) : packKg;
+  const kg = packFor(key, packKg);
+  if (kg === null) return aim;
   return `${aim} Une marche avec ${key === 'development' ? 'un sac léger' : 'le sac du jour J'} (${frenchNumber(kg)} kg) toutes les deux semaines.`;
 }
 

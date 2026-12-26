@@ -1088,8 +1088,12 @@ Maquettes : canevas « Aube – Lot 7, Programme » (valeurs fictives). Rien n'e
 - Deux lignes : « Rétroplanning » (prochaine étape) et « À préparer ».
 - Sans programme : une phrase, le bouton « Créer un programme » et rien d'autre (sauf les programmes précédents, s'il y en a).
   Questionnaire commencé : son nom, « Reprendre » et « Abandonner cette préparation » (avec confirmation).
-- Étape 3 : sans pastille de verdict ni jauges ; « Cette semaine » montre un constat, le temps d'activité, la sortie longue
-  et la semaine type. Les séances une par une, le verdict et les cibles arrivent à l'étape 4.
+- « À compléter » (`infoText`) : montée, note d'effort ou séries manquantes. « Passée » (neutre) : plus de 2 jours après
+  le jour prévu ; la sortie longue reste « À faire » jusqu'à dimanche.
+- Verdict et cibles seulement une fois le programme commencé ; pas de verdict avant une semaine complète, ni pendant une
+  période (« Programme en pause »). « Autres activités de la semaine » : celles qui ne servent aucune séance prévue.
+- Accueil : une ligne dans « Ton plan du jour » (montagne, but, durée, coche si faite), seulement s'il y a une séance ce
+  jour-là. Si la récupération est basse ou la cible d'effort dépassée, elle rappelle que la cible passe d'abord.
 
 ### Questionnaire et résumé (étapes 3 et 6)
 - Une question par écran, barre d'avancement, une phrase qui dit à quoi sert la réponse, choix d'au moins 56 px,
@@ -1109,7 +1113,10 @@ Maquettes : canevas « Aube – Lot 7, Programme » (valeurs fictives). Rien n'e
 ### Analyse d'une séance (étape 4)
 - Activité, verdict, une phrase ; « Pour ton programme » : prévu, ce qui est couvert, puis quoi garder dans la semaine.
 - Lignes : « Corriger l'activité », « Rattacher à une autre séance », « Ajouter le fichier Suunto », « Changer la note
-  d'effort ». Jamais de pourcentage.
+  d'effort » (musculation : « Saisir mes séries »). Jamais de pourcentage.
+- Séance pas encore faite : ce qui est demandé, « Comment faire » en une phrase, « Compte aussi » (activités équivalentes).
+- « Rattacher » ouvre la liste des séances de la semaine sous les lignes, avec « Aucune séance prévue » et, après un choix
+  à la main, « Laisser Aube choisir ».
 
 ### Corriger l'activité (étape 1)
 - Type d'origine toujours visible ; 7 types fréquents (le type choisi en tête s'il n'y est pas), puis « Voir tous les

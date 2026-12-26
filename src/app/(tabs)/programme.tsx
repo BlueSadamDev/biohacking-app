@@ -1,6 +1,5 @@
-// Onglet Programme (lot 7, étape 3 ; DESIGN.md, « Écrans du lot 7 ») : jours restants, phase, semaine en cours, puis
-// deux lignes vers le rétroplanning et « À préparer ». Sans programme : une phrase et un bouton.
-// Les séances de la semaine, les cibles et le verdict arrivent à l'étape 4.
+// Onglet Programme (lot 7 ; DESIGN.md, « Écrans du lot 7 ») : verdict et jours restants, séances de la semaine, cibles de
+// la phase, puis deux lignes vers le rétroplanning et « À préparer ». Sans programme : une phrase et un bouton.
 
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -8,18 +7,22 @@ import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { PrimaryButton, SecondaryButton } from '@/components/Buttons';
-import { Card } from '@/components/Card';
+import { Card, Pill } from '@/components/Card';
+import { formatDateTime } from '@/components/format';
 import { ListRow, RowGroup, Section } from '@/components/ListRows';
-import { Fact } from '@/components/ProgramViews';
+import { PlannedRow, TargetsCard } from '@/components/ProgramViews';
 import { RichText } from '@/components/RichText';
 import { Screen } from '@/components/Screen';
 import { colors } from '@/components/theme';
 import { usePrograms, type ProgramsView } from '@/components/usePrograms';
 import { deleteDraft, saveDraft, type StoredProgram } from '@/db/program';
 import { loadBaseline } from '@/db/programData';
-import { milestoneState, prepItems, programNow, suggestedHours, weekSessions, type PlanWeek } from '@/domain/program';
-import { ERRORS, hoursMinutes } from '@/domain/texts/common';
-import { fullDate, milestoneText, PROGRAM, weekTypeText } from '@/domain/texts/program';
+import { exerciseTypeLabel } from '@/domain/exerciseTypes';
+import { milestoneState, prepItems, programNow, suggestedHours } from '@/domain/program';
+import { sessionMinutes } from '@/domain/sessionEffort';
+import { ERRORS } from '@/domain/texts/common';
+import { fullDate, milestoneText, PROGRAM } from '@/domain/texts/program';
+import { minutesText, PROGRAM_WEEK, VERDICT_TEXT, weekCount, weekText } from '@/domain/texts/programWeek';
 
 export default function ProgramScreen() {
   const router = useRouter();
@@ -95,6 +98,8 @@ export default function ProgramScreen() {
   );
 }
 
+const VERDICT_COLOR = { 'on-track': colors.good, late: colors.mid, review: colors.low } as const;
+
 function ActiveProgram({ program, view }: { program: StoredProgram; view: ProgramsView }) {
   const router = useRouter();
   const { plan, answers } = program;
@@ -106,14 +111,17 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
   const items = prepItems(answers);
   const done = items.filter((i) => program.prep.includes(i)).length;
   const open = () => router.push({ pathname: '/programme-plan', params: { id: program.id } });
-  const week = now.state === 'running' ? now.week : now.state === 'before' ? plan.weeks[0] : null;
+  const { week } = view;
 
   return (
     <>
       <View style={styles.head}>
-        <AppText variant="strong" style={styles.name}>
-          {answers.name}
-        </AppText>
+        <View style={styles.row}>
+          <AppText variant="strong" style={[styles.name, styles.flex]}>
+            {answers.name}
+          </AppText>
+          {now.state === 'running' && week?.verdict && !week.paused && <Pill text={VERDICT_TEXT[week.verdict]} color={VERDICT_COLOR[week.verdict]} />}
+        </View>
         <AppText variant="detailValue" accessibilityLabel={'days' in now ? PROGRAM.countdownA11y(now.days) : PROGRAM.goalDay}>
           {'days' in now ? PROGRAM.countdown(now.days) : PROGRAM.goalDay}
         </AppText>
@@ -126,18 +134,37 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
         </AppText>
       </View>
       {now.state === 'goal-day' && <RichText variant="constat" text={PROGRAM.goalDayText} />}
-      {week && (
+      {week && now.state !== 'goal-day' && (
         <Card style={styles.card}>
-          <AppText variant="label">{now.state === 'before' ? PROGRAM.firstWeek : PROGRAM.thisWeek}</AppText>
+          <View style={styles.row}>
+            <AppText variant="label" style={styles.flex} accessibilityRole="header">
+              {now.state === 'before' ? PROGRAM.firstWeek : PROGRAM.thisWeek}
+            </AppText>
+            <AppText variant="small">{weekCount(week.current)}</AppText>
+          </View>
           <RichText variant="constat" text={weekText(week)} />
-          {!week.unavailable && (
-            <>
-              <Fact label={PROGRAM.weekTotal} value={hoursMinutes(week.minutes)} />
-              <Fact label={PROGRAM.weekLong} value={hoursMinutes(week.longMinutes)} />
-              {!week.light && week.phase !== 'taper' && <Fact label={PROGRAM.weekType} value={weekTypeText(weekSessions(answers))} />}
-            </>
-          )}
+          {week.current.sessions.map((s) => (
+            <PlannedRow
+              key={s.id}
+              session={s}
+              onPress={() => router.push({ pathname: '/programme-seance', params: s.activity ? { id: s.activity.id } : { planned: s.id } })}
+            />
+          ))}
         </Card>
+      )}
+      {now.state === 'running' && week && <TargetsCard targets={week.targets} />}
+      {now.state === 'running' && week && week.current.others.length > 0 && (
+        <Section title={PROGRAM_WEEK.others}>
+          <RowGroup>
+            {week.current.others.map((s) => (
+              <ListRow
+                key={s.id}
+                row={{ title: exerciseTypeLabel(s.exerciseType), detail: `${formatDateTime(s.start)} · ${minutesText(sessionMinutes(s))}` }}
+                onPress={() => router.push({ pathname: '/programme-seance', params: { id: s.id } })}
+              />
+            ))}
+          </RowGroup>
+        </Section>
       )}
       <RowGroup>
         <ListRow row={{ title: PROGRAM.planRow, detail: next ? PROGRAM.nextStep(milestoneText(next), next.by) : PROGRAM.noStep }} onPress={open} />
@@ -147,16 +174,11 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
   );
 }
 
-function weekText(week: PlanWeek): string {
-  if (week.unavailable) return PROGRAM.unavailable;
-  if (week.phase === 'taper') return PROGRAM.taper;
-  if (week.light) return PROGRAM.light;
-  return week.relief ? PROGRAM.relief : PROGRAM.normal;
-}
-
 const styles = StyleSheet.create({
   card: { gap: 10 },
   head: { gap: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  flex: { flex: 1 },
   name: { fontSize: 20 },
   soft: { color: colors.textSoft },
 });

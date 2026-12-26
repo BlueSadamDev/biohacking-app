@@ -14,14 +14,18 @@ import { PeriodBanner } from '@/components/PeriodViews';
 import { getUserSettings } from '@/db/appSettings';
 import { loadExperiments } from '@/db/experiments';
 import { savePeriod } from '@/db/periods';
+import { loadPrograms } from '@/db/program';
+import { loadProgramWeek } from '@/db/programData';
 import { dayKey } from '@/domain/dates';
 import { homeExperiment, reminderTime, type HomeExperiment } from '@/domain/experimentView';
 import { homeMoment } from '@/domain/homeView';
 import type { Period } from '@/domain/periods';
+import type { ProgramWeekView } from '@/domain/programWeek';
+import { todayRow } from '@/domain/texts/programWeek';
 import { Card } from '@/components/Card';
 import { RichText } from '@/components/RichText';
 import { formatHeaderDate } from '@/components/format';
-import { FlaskIcon, JournalIcon, MealIcon, MoonIcon, SettingsIcon, SportIcon } from '@/components/Icons';
+import { FlaskIcon, JournalIcon, MealIcon, MoonIcon, MountainIcon, SettingsIcon, SportIcon } from '@/components/Icons';
 import { ListRow, RowGroup, Section } from '@/components/ListRows';
 import { OpenZeppCard } from '@/components/OpenZeppCard';
 import { MetricTile } from '@/components/MetricTile';
@@ -54,6 +58,13 @@ function ringOf(recap: MorningRecap | null): RingState {
 /** Expérience du jour (lot 5e) et heure du rappel en minutes depuis minuit (null : pas de rappel aujourd'hui). */
 type ExperimentCardState = { home: HomeExperiment; reminder: number | null } | null;
 
+/** Séance du programme prévue aujourd'hui (lot 7) ; rien sans programme actif. */
+async function loadProgramToday(today: string): Promise<ProgramWeekView | null> {
+  const { active } = await loadPrograms(today);
+  if (!active || today < active.plan.start) return null;
+  return (await loadProgramWeek(active, today))?.view ?? null;
+}
+
 const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
 
 async function loadExperimentCard(periods: readonly Period[], today: string): Promise<ExperimentCardState> {
@@ -72,6 +83,7 @@ export default function HomeScreen() {
   const { loading, syncing, access, recap, nights, periods, effortTarget, sleepPrep, alerts, nutrition, journalFilled, error, sync, syncOnReturn, reload } =
     useHealthData();
   const [experiment, setExperiment] = useState<ExperimentCardState>(null);
+  const [program, setProgram] = useState<ProgramWeekView | null>(null);
   // Heure affichée : relue au retour sur l'accueil et au retour dans l'app (bascule du soir, rappel passé, date).
   const [now, setNow] = useState(() => new Date());
   const today = dayKey(now);
@@ -103,11 +115,14 @@ export default function HomeScreen() {
       return () => subscription.remove();
     }, [reload]),
   );
-  // Expérience en cours (lot 5e) : relue au retour sur l'accueil et après chaque synchro.
+  // Expérience en cours (lot 5e) et séance du programme (lot 7) : relues au retour sur l'accueil et après chaque synchro.
   const refreshExperiment = useCallback(() => {
     loadExperimentCard(periods, today)
       .then(setExperiment)
       .catch(() => setExperiment(null));
+    loadProgramToday(today)
+      .then(setProgram)
+      .catch(() => setProgram(null));
   }, [periods, today]);
   useFocusEffect(refreshExperiment);
   useEffect(refreshExperiment, [nights, refreshExperiment]);
@@ -118,6 +133,7 @@ export default function HomeScreen() {
   const icon = { size: 20, color: colors.textSoft };
 
   const effort = effortRow(effortTarget);
+  const session = program && !period ? todayRow(program, today, effortTarget) : null;
   const experimentLine = experimentRow(experiment?.home ?? null, experiment?.reminder ?? null, minutesOf(now));
   // Le soir, l'heure de coucher est déjà en tête : pas de ligne en double.
   const bedLine = evening ? null : bedRow(sleepPrep);
@@ -208,10 +224,11 @@ export default function HomeScreen() {
             )
           )}
 
-          {(effort || experimentLine || bedLine) && (
+          {(effort || session || experimentLine || bedLine) && (
             <Section title={evening ? HOME_ROWS.planEvening : HOME_ROWS.plan} updating={syncing}>
               <RowGroup>
                 {effort && <ListRow icon={<SportIcon {...icon} />} row={effort} onPress={() => router.push('/detail/effort')} />}
+                {session && <ListRow icon={<MountainIcon {...icon} />} row={session} onPress={() => router.push('/programme')} />}
                 {experiment && experimentLine && (
                   <ListRow
                     icon={<FlaskIcon {...icon} />}

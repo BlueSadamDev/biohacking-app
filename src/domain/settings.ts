@@ -440,6 +440,8 @@ export const SETTINGS = {
     milestoneShare: 0.95,
     /** Types qui comptent comme marche : randonnée, marche, tapis incliné. */
     walkTypes: [37, 79, 1002] as readonly number[],
+    /** Sortie en relief : dehors seulement. */
+    reliefTypes: [37, 79] as readonly number[],
     /** Week-ends en relief : nombre retenu pour chaque réponse (le bas de la fourchette). */
     reliefWeekends: { none: 0, few: 1, some: 3, many: 6 },
     /** À partir de cette altitude : acclimatation, crampons et piolet. */
@@ -458,6 +460,44 @@ export const SETTINGS = {
     nameMax: 40,
     /** Avis : seuils « Réaliste » puis « Serré » ; le critère le plus faible l'emporte. */
     feasibility: { summit: { weeks: [20, 12], hours: [6, 4], relief: [3, 1] } },
+  },
+
+  /** Semaine du programme (lot 7, étape 4) : équivalences de docs/PREUVES.md, fiche L21, et choix pratiques. */
+  programWeek: {
+    /** Séances prévues : durée minimale (sinon, une séance de moins) et maximum de la force des jambes. */
+    minSessionMinutes: 30,
+    legsMaxMinutes: 60,
+    /** Jours entre deux séances exigeantes, quand la récupération par sport n'est pas connue. */
+    hardGapDays: 2,
+    /** Marche avec sac : une semaine sur N à partir du Développement ; part du poids au début. */
+    packEveryWeeks: 2,
+    packStartShare: 0.25,
+    /** Activité plus courte : ni comparée ni affichée. */
+    minActivityMinutes: 20,
+    /** Séance prévue la plus proche : au plus N jours d'écart. */
+    matchDays: 2,
+    /** « Équivalent » et « En partie » : part de la durée (et de la montée) prévue. */
+    equivalentShare: 0.8,
+    partialShare: 0.4,
+    /** Types d'activité qui servent chaque but, tout à fait ou en partie (codes de exerciseTypes.ts). */
+    goals: {
+      endurance: { full: [56, 57, 37, 79, 1002, 8, 9, 25, 54, 73, 74], partial: [1001, 68, 10, 16, 26, 36, 51] },
+      climb: { full: [68, 1002, 37], partial: [8, 9, 56, 57, 25, 79] },
+      legs: { full: [70, 81], partial: [1001, 10, 13, 68] },
+      long: { full: [79, 37, 56, 57, 1002], partial: [8, 9] },
+    } as Record<'endurance' | 'climb' | 'legs' | 'long', { full: readonly number[]; partial: readonly number[] }>,
+    /** Endurance douce : au-delà de cette part en zones 3 à 5, trop intense ; sinon, note d'effort au plus. */
+    maxHardShare: 0.4,
+    easyMaxRpe: 4,
+    /** Marche classée « montée » à partir de N mètres par heure. */
+    walkClimbPerHour: 150,
+    /** Semaine régulière : part des séances prévues servies. */
+    regularShare: 0.75,
+    /** Verdict : dernières semaines comptées, et part servie sous laquelle le plan est à revoir. */
+    verdictWeeks: 4,
+    reviewShare: 0.5,
+    /** Étapes de contrôle manquées à partir desquelles le plan est à revoir. */
+    reviewMilestones: 2,
   },
 
   /** Séances de la montre Suunto, importées par fichier FIT (lot 7, étape 2). */

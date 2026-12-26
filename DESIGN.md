@@ -1150,6 +1150,30 @@ Maquettes : canevas « Aube – Lot 7, Programme » (valeurs fictives). Rien n'e
 - **Organiser ma semaine** (ligne de l'onglet) : jours, interrupteur « Garder le week-end pour l'endurance », jour long,
   date d'effet, « Enregistrer ». Mêmes composants que la question « Jours » (`WeekPicker`).
 
+## Écrans du lot 8
+Bilans sportifs (F15). Valeurs des maquettes fictives ; textes et règles dans docs/BILANS_SPORT.md.
+
+### Bilan sportif (écran commun)
+- Retour, titre (« Mai », « Avril à juin », « 2027 », « Semaine 9 sur 24 »), dates en petit. Ordre fixe : En bref, actions
+  précédentes, progrès par activité, ce qui marche, à améliorer, chiffres repliés.
+- **Progrès par activité** : une ligne par activité (56 px au moins), nom et mesure « avant → après » à gauche, pastille à
+  droite : « En progrès » `good`, « Stable » neutre, « En baisse » `mid`, « Pas assez de données » neutre. Pratique seule :
+  « Plus de pratique » ou « Moins de pratique », neutre : jamais de vert sans niveau mesuré.
+- **À améliorer** : une carte par point : constat (style « constat »), « À faire » en relief, « Réussi si » en petit, puis le
+  bouton secondaire vers le bon écran quand il existe.
+- **Actions précédentes** : pastille « Réussie » `good`, « En partie » `mid`, « Pas encore » et « Impossible à vérifier » neutres.
+
+### Onglet Programme : « Ta semaine »
+- Carte entre le verdict et « Cette semaine » : une phrase, l'action, chevron vers le bilan. Une proposition d'ajustement
+  passe avant.
+
+### Coach
+- Bilan long non lu : carte `info` teintée en haut, « Ton mois de mai », pastille « Nouveau », une phrase, « Lire le bilan ».
+  Les autres bilans du même jour : une ligne chacun dans la même carte. Une fois lu, il va dans « Bilans précédents ».
+- « Ta semaine » : partie « Sport » sous la synthèse (une phrase, pastilles des activités dont l'état a changé), puis les deux
+  actions, celle du sport d'abord.
+- **Bilans précédents** : filtre Semaines, Mois, Trimestres, Années.
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.
@@ -1205,6 +1229,9 @@ action. Français, tutoiement.
 | Plan daté vers un objectif (lot 7) | programme | plan d'entraînement, coaching |
 | Étape mesurable du programme (lot 7) | étape de contrôle | jalon, milestone |
 | Mètres montés (lot 7) | montée | dénivelé positif, D+ |
+| Capacité mesurée dans une activité (lot 8) | niveau (« en progrès », « stable », « en baisse ») | performance, forme |
+| Temps passé et nombre de séances (lot 8) | pratique (« plus de pratique ») | progrès, volume |
+| Comparaison à même fréquence cardiaque (lot 8) | à fréquence cardiaque égale ; « à FC égale » sur une ligne courte | efficience, rendement |
 
 ### Relief
 - Trois étages par carte : le constat en style « constat » (15–16 px),

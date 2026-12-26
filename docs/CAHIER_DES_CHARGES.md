@@ -632,6 +632,38 @@ Exemple fictif : un sommet à 4 000 m le 13 septembre, plan de 24 semaines déma
 - En retard important, la suite repart de ma charge réelle, avec la hausse prévue au départ : la dernière étape peut donc baisser.
 - Aucune séance le jour de l'épreuve, quel que soit l'objectif.
 
+### F15 – Bilans sportifs (lot 8, première partie)
+
+Savoir si je progresse, dans quelle activité, et quoi changer. *Cadré le 26 décembre 2026 (étape 0). Règles complètes et exemples : [BILANS_SPORT.md](BILANS_SPORT.md).*
+
+**Principes**
+
+- **Écrit par l'app**, avec des règles testées : le modèle du coach ne rédige que la synthèse du bilan du dimanche. Les bilans du mois, du trimestre et de l'année s'affichent donc même sans modèle installé.
+- **Faire plus n'est pas progresser** : la pratique et le niveau sont toujours séparés ; un niveau n'est donné que s'il est mesuré.
+- **Deux actions au plus**, précises et vérifiables, dont l'app contrôle elle-même le résultat au bilan suivant.
+- **« Va avec », jamais « à cause de »**. Pas de diagnostic, pas de promesse.
+- Jours de période exclus ; semaine avec 3 jours de période ou plus non jugée.
+
+**Contenu**
+
+- **Onglet Programme** : synthèse de la semaine finie, dès le lundi : avancement, étapes, progrès par activité sur 4 semaines, une ou deux actions. Absente avant la fin de la première semaine et pendant une période.
+- **Coach, dimanche** : partie « Sport » dans le bilan de la semaine. Deux actions en tout dans le bilan : une pour le sport, écrite par l'app, une pour le reste. Avec un programme en cours, l'action sport est la même que dans l'onglet Programme.
+- **Coach, mois, trimestre, année civile** : rédigés à la première ouverture à partir du 1er. Plusieurs le même jour : le plus long d'abord, les autres en lignes dessous. Mention « Nouveau » jusqu'à la lecture, puis rangés dans « Bilans précédents ». Aucune notification.
+- **Données insuffisantes** : il faut au moins 14 jours suivis hors période pour rédiger un mois, et autant dans le mois d'avant pour comparer. Sinon « Bilan partiel », avec ce qui manque.
+- **Nouvelles données** (séance importée, correction) : le bilan gardé ne change pas seul ; « Mettre à jour » le réécrit.
+- Coach désactivé dans Réglages : aucun bilan dans Coach ; la synthèse du programme reste.
+
+**Données et permissions** : aucune nouvelle permission ni dépendance. Deux tables (bilans, actions suivies), incluses dans l'export, la restauration et l'effacement.
+
+**Découpage**
+
+0. Documents : F15, BILANS_SPORT.md, fiche L23, DESIGN.md, maquettes.
+1. Progrès par activité, règles d'amélioration, bilans du mois, du trimestre et de l'année.
+2. Partie « Sport » du bilan du dimanche.
+3. Synthèse du programme.
+
+*Condition de passage : un bilan mensuel et 4 synthèses de semaine jugés justes ; au moins une action suivie jusqu'à son résultat.*
+
 ## 5. Indicateurs et règles de calcul
 
 Tous les indicateurs se comparent à ma propre norme : une valeur n'est « mauvaise » que si elle sort de ma plage habituelle. Il faut donc environ 3 à 4 semaines de données avant d'activer les alertes (phase de calibration). Les seuils ci-dessous sont des valeurs de départ, tous réglables.
@@ -788,7 +820,10 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     correction des activités et import des séances Suunto. Détaillé en F14
     (section 4).
 17. **Lot 8 – Cycles et bilans** (ancien lot 7 ; le plan de semaine et la
-    semaine allégée sont passés dans F14) : rapport mensuel en
+    semaine allégée sont passés dans F14). Première partie : bilans
+    sportifs de la semaine, du mois, du trimestre et de l'année, progrès
+    par activité et suivi de leurs actions, détaillés en F15 (section 4).
+    Ensuite, à valider : rapport mensuel en
     PDF, prévision de la VFC du lendemain (elle réutilisera les calculs du
     lot 6b), changements de fond (FC au repos, VFC et durée du sommeil :
     moyenne des 3 dernières semaines comparée aux 8 précédentes, signalée

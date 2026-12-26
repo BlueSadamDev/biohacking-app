@@ -9,7 +9,7 @@ const prep: SleepPrep = {
   period: false,
   debt: { state: 'insufficient', measured: 0, nights: [] },
   typical: { state: 'ok', dayType: 'work', nights: 14, wakeMinutes: 425, bedMinutes: 1390 },
-  advice: { state: 'ok', bedMinutes: 1370, wakeMinutes: 425, needMinutes: 450, catchUpMinutes: 0, limited: false, usualBedMinutes: 1390 },
+  advice: { state: 'ok', bedMinutes: 1370, wakeMinutes: 425, needMinutes: 450, catchUpMinutes: 0, limited: false, limitedLate: false, chosen: false, usualBedMinutes: 1390 },
 };
 
 describe('accueil du jour ou du soir', () => {

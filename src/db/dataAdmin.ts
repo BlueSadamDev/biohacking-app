@@ -45,6 +45,8 @@ export const EXPORT_TABLES: { table: string; file: string }[] = [
   { table: 'experiment_day', file: 'experiences-jours' },
   // Lot 6b : propositions d'expérience écartées.
   { table: 'experiment_skip', file: 'experiences-ecartees' },
+  // Heures de lever choisies.
+  { table: 'wake_time', file: 'levers' },
   // Lot 6 : masse grasse et tour de taille saisis à la main.
   { table: 'body_measure', file: 'mesures-corps' },
   { table: 'app_setting', file: 'reglages' },
@@ -86,6 +88,7 @@ export const ERASE_TABLES = [
   'experiment',
   'experiment_day',
   'experiment_skip',
+  'wake_time',
   // Lot 6 : masse grasse et tour de taille.
   'body_measure',
 ];

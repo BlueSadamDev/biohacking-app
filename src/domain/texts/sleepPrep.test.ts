@@ -89,8 +89,8 @@ describe('récap et notification', () => {
     const withDebt = prepOf(withShortWeek(390)).advice;
     const noDebt = prepOf(nights(30, 450)).advice;
     if (withDebt.state !== 'ok' || noDebt.state !== 'ok') throw new Error('heure attendue');
-    expect(bedtimeNotificationBody(withDebt)).toMatch(/pour rattraper ta dette de sommeil\.$/);
-    expect(bedtimeNotificationBody(noDebt)).toMatch(/pour garder tes 7 h 30\.$/);
+    expect(bedtimeNotificationBody(withDebt)).toMatch(/et rattraper ta dette de sommeil\.$/);
+    expect(bedtimeNotificationBody(noDebt)).toMatch(/pour un lever à 7 h 05\.$/);
   });
 });
 

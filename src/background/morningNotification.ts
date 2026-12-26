@@ -5,6 +5,8 @@
 // (app ouverte ou tâche de fond) : le matin même, le texte contient le score
 // dès que la nuit est synchronisée ; sinon il invite à ouvrir l'app.
 
+import { loadWakePlan } from '@/db/wakePlan';
+import { NO_WAKE_PLAN } from '@/domain/wakePlan';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 
@@ -110,6 +112,7 @@ async function schedule(now: Date): Promise<void> {
   for (const id of idsToCancel(scheduled.map((n) => n.identifier), 'recap')) {
     await Notifications.cancelScheduledNotificationAsync(id);
   }
+  const wakePlan = await loadWakePlan().catch(() => NO_WAKE_PLAN);
   for (const date of mornings) {
     const key = dayKey(date);
     // Une période en cours couvre aussi les matins à venir : texte « en pause » jusqu'à sa fin.
@@ -133,7 +136,7 @@ async function schedule(now: Date): Promise<void> {
         effortTargetLine: effortTargetRecapLine(effortTarget),
         // Lot 6 : l'heure de coucher du soir, une fois la nuit de ce matin-là connue.
         waistLine: waistTrend(measures, key).reminderDue ? BODY_MEASURES.recapWaist : null,
-        bedtimeLine: recap.night ? bedtimeRecapLine(buildSleepPrep(nights, key, periods, user.sleepNeedMinutes)) : null,
+        bedtimeLine: recap.night ? bedtimeRecapLine(buildSleepPrep(nights, key, periods, user.sleepNeedMinutes, SETTINGS, wakePlan)) : null,
       }),
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL_ID },
     });

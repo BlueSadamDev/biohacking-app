@@ -29,6 +29,7 @@ const KEYS: Record<keyof UserSettings, string> = {
   experimentReminderEnabled: 'experiment_reminder_enabled',
   sleepNeedMinutes: 'sleep_need_minutes',
   bedtimeReminderEnabled: 'bedtime_reminder_enabled',
+  effortReachedEnabled: 'effort_reached_enabled',
   cityId: 'city_id',
 };
 
@@ -78,6 +79,9 @@ export async function getUserSettings(): Promise<UserSettings> {
     bedtimeReminderEnabled: raw.has(KEYS.bedtimeReminderEnabled)
       ? raw.get(KEYS.bedtimeReminderEnabled) === '1'
       : d.bedtimeReminderEnabled,
+    effortReachedEnabled: raw.has(KEYS.effortReachedEnabled)
+      ? raw.get(KEYS.effortReachedEnabled) === '1'
+      : d.effortReachedEnabled,
     cityId: cityById(raw.get(KEYS.cityId), SETTINGS).id,
   };
 }
@@ -100,4 +104,17 @@ export async function getNotificationTime(): Promise<TimeOfDay> {
 
 export async function setNotificationTime(time: TimeOfDay): Promise<void> {
   await setUserSetting('notificationTime', time);
+}
+
+const EFFORT_REACHED_KEY = 'effort_reached_date';
+
+/** Jour de la dernière notification « cible d'effort atteinte » (AAAA-MM-JJ), ou null. */
+export async function getEffortReachedDate(): Promise<string | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM app_setting WHERE key = ?', EFFORT_REACHED_KEY);
+  return row?.value || null;
+}
+
+export async function setEffortReachedDate(date: string): Promise<void> {
+  await upsertRows('app_setting', ['key', 'value'], [[EFFORT_REACHED_KEY, date]]);
 }

@@ -124,3 +124,11 @@ export function effortTargetCheckLines(t: EffortTarget | null): string[] {
     }
   }
 }
+
+/** Notification de cible atteinte et son interrupteur (Réglages > Notifications). */
+export const EFFORT_REACHED = {
+  title: 'Cible d’effort du jour atteinte',
+  body: 'Tu as bien bougé aujourd’hui.',
+  label: 'Cible d’effort atteinte',
+  help: 'Une fois par jour au plus, à la synchro qui suit ta séance (jusqu’à 1 h 30 après).',
+} as const;

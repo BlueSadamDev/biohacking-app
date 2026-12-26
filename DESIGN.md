@@ -1062,6 +1062,17 @@ dans les écrans existants. Rien n'est lancé ni appliqué sans accord.
 ### Coach (étape 5)
 - Pas de nouvel élément : le résumé fourni au modèle s'enrichit.
 
+### Levers choisis (23 décembre 2026)
+- Réglages > Mes cibles, groupe « Mes levers » : une ligne par jour (lundi d'abord), heure réglable par quarts
+  d'heure (− et +), « Auto » par défaut ; un jour réglé a un lien « Auto » pour revenir aux habitudes.
+- « Ta nuit », groupe « Lever de demain » : « Demain, je me lève à » (ce seul jour, passe avant le semainier),
+  lien « Revenir au réglage habituel ». La ligne « Lever prévu demain » devient « Lever choisi demain ».
+- Rappel du coucher : « Couche-toi vers 22 h 45 pour un lever à 6 h 30. » ; le toucher ouvre « Ta nuit ».
+
+### Cible d'effort atteinte (notification)
+- « Cible d'effort du jour atteinte », « Tu as bien bougé aujourd'hui. » ; la toucher ouvre « Ton effort ».
+- Réglages > Notifications : interrupteur « Cible d'effort atteinte » (activé par défaut).
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.

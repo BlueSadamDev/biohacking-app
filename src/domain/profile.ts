@@ -34,6 +34,8 @@ export type UserSettings = {
   sleepNeedMinutes: number;
   /** Rappel du coucher (lot 6) : 30 min avant l'heure conseillée, même pendant les heures de silence. */
   bedtimeReminderEnabled: boolean;
+  /** Notification « cible d'effort du jour atteinte ». */
+  effortReachedEnabled: boolean;
   /** Ville du calcul du soleil (lot 6, étape 4) : identifiant de la liste de `settings.daylight.cities`. */
   cityId: string;
 };
@@ -56,6 +58,7 @@ export function defaultUserSettings(settings: Settings = SETTINGS): UserSettings
     experimentReminderEnabled: true,
     sleepNeedMinutes: settings.sleepPrep.needDefaultMinutes,
     bedtimeReminderEnabled: true,
+    effortReachedEnabled: true,
     cityId: settings.daylight.defaultCity,
   };
 }

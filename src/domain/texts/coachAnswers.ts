@@ -199,7 +199,7 @@ export function writtenAnswer(id: AnswerId, context: CoachContext, settings: Set
       const wake = num('sleepPrep', 'wakeMinutes');
       const need = num('sleepPrep', 'needMinutes');
       if (bed === null || wake === null || need === null) return null;
-      const start = `Je pars de ton réveil habituel, ${clock(wake)} pour demain.`;
+      const start = `Je pars de ton réveil ${value('sleepPrep', 'wakeChosen') === true ? 'choisi' : 'habituel'}, ${clock(wake)} pour demain.`;
       const asleep = `${settings.sleepPrep.fallAsleepMinutes} minutes pour t’endormir`;
       const catchUp = num('sleepPrep', 'catchUpMinutes') ?? 0;
       if (value('sleepPrep', 'bedtimeLimited') === true) {

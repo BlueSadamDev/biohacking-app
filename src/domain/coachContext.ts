@@ -665,7 +665,7 @@ function sleepPrepSection(i: CoachInputs): CoachSection {
   const a = p.advice;
   if (a.state === 'ok') {
     const why = [
-      `réveil prévu demain vers ${clock(a.wakeMinutes)}`,
+      `réveil ${a.chosen ? 'que j’ai choisi pour' : 'prévu'} demain vers ${clock(a.wakeMinutes)}`,
       `sommeil visé de ${hoursMinutes(a.needMinutes)}`,
       `${SETTINGS.sleepPrep.fallAsleepMinutes} minutes pour s’endormir`,
     ];
@@ -686,6 +686,7 @@ function sleepPrepSection(i: CoachInputs): CoachSection {
     bedMinutes: a.state === 'ok' ? a.bedMinutes : null,
     bedtimeLimited: a.state === 'ok' ? a.limited : null,
     wakeMinutes: a.state === 'ok' ? a.wakeMinutes : null,
+    wakeChosen: a.state === 'ok' ? a.chosen : null,
     needMinutes: a.state === 'ok' ? a.needMinutes : null,
     catchUpMinutes: a.state === 'ok' ? a.catchUpMinutes : null,
   });

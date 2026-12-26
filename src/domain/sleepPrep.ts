@@ -13,6 +13,7 @@ import { addDays } from './dates';
 import type { NightValue } from './nightly';
 import { isTaggedDay, type Period } from './periods';
 import { SETTINGS, type Settings } from './settings';
+import { chosenWake, NO_WAKE_PLAN, type WakePlan } from './wakePlan';
 
 export type DayType = 'work' | 'free';
 
@@ -49,8 +50,12 @@ export type BedtimeAdvice =
       catchUpMinutes: number;
       /** Coucher avancé de plus d'une heure : l'heure conseillée a été limitée. */
       limited: boolean;
-      /** Coucher habituel (minutes depuis minuit). */
-      usualBedMinutes: number;
+      /** Lever choisi très tard : l'heure conseillée reste à une heure du coucher habituel au plus. */
+      limitedLate: boolean;
+      /** Le lever vient du semainier ou de l'exception, pas des habitudes. */
+      chosen: boolean;
+      /** Coucher habituel (minutes depuis minuit) ; null tant qu'il n'est pas connu (lever choisi). */
+      usualBedMinutes: number | null;
     };
 
 export type SleepPrep = {
@@ -151,28 +156,34 @@ export function bedtimeAdvice(
   debt: SleepDebt,
   needMinutes: number,
   settings: Settings = SETTINGS,
+  chosen: number | null = null,
 ): BedtimeAdvice {
-  if (typical.state !== 'ok') return { state: 'none' };
+  const wake = chosen ?? (typical.state === 'ok' ? typical.wakeMinutes : null);
+  if (wake === null) return { state: 'none' };
   const p = settings.sleepPrep;
   const catchUp = debt.state === 'ok' ? Math.round(Math.min(debt.minutes * p.catchUpShare, p.catchUpMaxMinutes)) : 0;
-  const wake = typical.wakeMinutes;
   // Tout est compté depuis midi, pour que le minuit ne casse pas les comparaisons.
   const wanted = sinceNoon(wake - needMinutes - p.fallAsleepMinutes - catchUp);
-  const usual = sinceNoon(typical.bedMinutes);
-  const floor = usual - p.maxEarlierThanUsualMinutes;
+  const usual = typical.state === 'ok' ? sinceNoon(typical.bedMinutes) : null;
+  const floor = usual === null ? -Infinity : usual - p.maxEarlierThanUsualMinutes;
+  const ceiling = usual === null || chosen === null ? Infinity : usual + p.maxLaterThanUsualMinutes;
   const limited = wanted < floor;
-  let value = Math.round(Math.max(wanted, floor) / p.roundMinutes) * p.roundMinutes;
-  // L'arrondi ne doit pas repasser sous la limite.
+  const limitedLate = wanted > ceiling;
+  let value = Math.round(Math.min(Math.max(wanted, floor), ceiling) / p.roundMinutes) * p.roundMinutes;
+  // L'arrondi ne doit pas repasser les limites.
   if (limited && value < floor) value += p.roundMinutes;
+  if (limitedLate && value > ceiling) value -= p.roundMinutes;
   return {
     state: 'ok',
     bedMinutes: fromNoon(value),
     wakeMinutes: wake,
     needMinutes,
     // Limitée : une partie du rattrapage est reportée aux soirs suivants.
-    catchUpMinutes: limited ? Math.max(0, catchUp - Math.round(floor - wanted)) : catchUp,
+    catchUpMinutes: limited ? Math.max(0, catchUp - Math.round(floor - wanted)) : limitedLate ? 0 : catchUp,
     limited,
-    usualBedMinutes: typical.bedMinutes,
+    limitedLate,
+    chosen: chosen !== null,
+    usualBedMinutes: typical.state === 'ok' ? typical.bedMinutes : null,
   };
 }
 
@@ -183,6 +194,7 @@ export function buildSleepPrep(
   periods: readonly Period[],
   needMinutes: number = SETTINGS.sleepPrep.needDefaultMinutes,
   settings: Settings = SETTINGS,
+  plan: WakePlan = NO_WAKE_PLAN,
 ): SleepPrep {
   const debt = sleepDebt(nights, today, periods, needMinutes, settings);
   const typical = typicalNights(nights, today, addDays(today, 1), periods, settings);
@@ -192,7 +204,7 @@ export function buildSleepPrep(
     period: isTaggedDay(today, periods),
     debt,
     typical,
-    advice: bedtimeAdvice(typical, debt, needMinutes, settings),
+    advice: bedtimeAdvice(typical, debt, needMinutes, settings, chosenWake(plan, addDays(today, 1))),
   };
 }
 

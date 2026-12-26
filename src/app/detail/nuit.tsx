@@ -14,6 +14,7 @@ import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
 import { colors } from '@/components/theme';
 import { useHealthData } from '@/components/useHealthData';
+import { TomorrowWake } from '@/components/WakeViews';
 import { SETTINGS } from '@/domain/settings';
 import { NIGHT_DETAIL, nightDetail, SLEEP_PREP } from '@/domain/texts/sleepPrep';
 
@@ -70,6 +71,10 @@ export default function NightDetailScreen() {
               </Section>
             </>
           )}
+          <TomorrowWake
+            today={sleepPrep.today}
+            habit={sleepPrep.typical.state === 'ok' ? sleepPrep.typical.wakeMinutes : null}
+          />
           <DaylightLine daylight={daylight} />
         </>
       )}

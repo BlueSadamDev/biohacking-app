@@ -3,11 +3,14 @@
 // Un seul état pour toute l'app : une synchro lancée depuis un écran
 // met à jour tous les autres.
 
+import { loadWakePlan } from '@/db/wakePlan';
+import { NO_WAKE_PLAN } from '@/domain/wakePlan';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 import { scheduleMorningNotifications } from '@/background/morningNotification';
 import { runAlertEngine } from '@/background/alertEngine';
 import { runDailyAnalyses } from '@/background/analysisEngine';
+import { runEffortReachedReminder } from '@/background/effortReachedReminder';
 import { runEffortReminder } from '@/background/effortReminder';
 import { runExperimentEngine } from '@/background/experimentEngine';
 import { runPeriodReminder } from '@/background/periodReminder';
@@ -123,7 +126,8 @@ export async function reloadFromDb(): Promise<void> {
     const recap = buildRecap(nights, today, SETTINGS, periods);
     const load = loadInputs ? safely(() => buildLoadSummary(loadInputs)) : null;
     const effortTarget = loadInputs ? safely(() => buildEffortTarget(loadInputs, recap)) : null;
-    const sleepPrep = safely(() => buildSleepPrep(nights, today, periods, user?.sleepNeedMinutes));
+    const wakePlan = await loadWakePlan().catch(() => NO_WAKE_PLAN);
+    const sleepPrep = safely(() => buildSleepPrep(nights, today, periods, user?.sleepNeedMinutes, SETTINGS, wakePlan));
     const reminderAt = sleepPrep && (user?.bedtimeReminderEnabled ?? true) ? bedtimeReminderAt(sleepPrep, now.getTime()) : null;
     setState({
       nights,
@@ -192,6 +196,7 @@ export async function syncNow(origin: SyncOrigin = 'button'): Promise<void> {
     await timed('alerts', () => runAlertEngine()).catch(() => undefined);
     await timed('strength-reminder', () => runStrengthReminder()).catch(() => undefined);
     await timed('effort-reminder', () => runEffortReminder()).catch(() => undefined);
+    await timed('effort-reached', () => runEffortReachedReminder()).catch(() => undefined);
     // Lot 5d : temps d'écran du soir (total seulement), tant qu'Android garde les événements.
     await timed('screen-time', () => captureEveningScreenTime()).catch(() => undefined);
     await timed('period-reminder', () => runPeriodReminder()).catch(() => undefined);

@@ -11,10 +11,13 @@ import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notificat
 import { getUserSettings } from '@/db/appSettings';
 import { loadNights } from '@/db/healthData';
 import { loadPeriods } from '@/db/periods';
+import { loadWakePlan } from '@/db/wakePlan';
 import { dayKey } from '@/domain/dates';
 import { idsToCancel, notificationId } from '@/domain/notificationIds';
+import { SETTINGS } from '@/domain/settings';
 import { bedtimeReminderAt, buildSleepPrep } from '@/domain/sleepPrep';
 import { bedtimeNotificationBody, SLEEP_PREP } from '@/domain/texts/sleepPrep';
+import { NO_WAKE_PLAN } from '@/domain/wakePlan';
 
 const CHANNEL_ID = 'rappels';
 
@@ -28,8 +31,13 @@ export function runBedtimeReminder(now: Date = new Date()): Promise<void> {
 }
 
 async function schedule(now: Date): Promise<void> {
-  const [nights, periods, user] = await Promise.all([loadNights(), loadPeriods().catch(() => []), getUserSettings()]);
-  const prep = buildSleepPrep(nights, dayKey(now), periods, user.sleepNeedMinutes);
+  const [nights, periods, user, wakePlan] = await Promise.all([
+    loadNights(),
+    loadPeriods().catch(() => []),
+    getUserSettings(),
+    loadWakePlan().catch(() => NO_WAKE_PLAN),
+  ]);
+  const prep = buildSleepPrep(nights, dayKey(now), periods, user.sleepNeedMinutes, SETTINGS, wakePlan);
   const at = user.bedtimeReminderEnabled ? bedtimeReminderAt(prep, now.getTime()) : null;
   const id = notificationId('bedtime', prep.today);
 
@@ -52,7 +60,7 @@ async function schedule(now: Date): Promise<void> {
     content: {
       title: SLEEP_PREP.notificationTitle,
       body: bedtimeNotificationBody(prep.advice),
-      data: { url: '/' },
+      data: { url: '/detail/nuit' },
     },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at), channelId: CHANNEL_ID },
   });

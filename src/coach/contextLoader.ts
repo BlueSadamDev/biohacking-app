@@ -2,6 +2,8 @@
 // l'app (mêmes fonctions que les écrans Aujourd'hui, Sport et Tendances), puis construit le
 // résumé chiffré du coach. Rien ne sort du téléphone. Une source en erreur devient « non disponible ».
 
+import { loadWakePlan } from '@/db/wakePlan';
+import { NO_WAKE_PLAN } from '@/domain/wakePlan';
 import { loadSportRecovery } from '@/db/sportRecovery';
 import { proposeExperiment } from '@/domain/proposal';
 import { loadAlerts } from '@/db/alerts';
@@ -90,6 +92,7 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
     ),
   );
   const sports = await orNull(loadSportRecovery(now));
+  const wakePlan = await loadWakePlan().catch(() => NO_WAKE_PLAN);
   return buildCoachContext({
     today,
     nights,
@@ -114,6 +117,6 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
     // Lot 6 : dette de sommeil et heure de coucher conseillée (recalculées, jamais enregistrées).
     // Toutes les nuits : celles des jours étiquetés comptent dans la dette (la dette est réelle).
     daylight: safely(() => daylightOn(today, cityById(userSettings?.cityId))),
-    sleepPrep: safely(() => buildSleepPrep(allNights, today, periods, sleepNeed)),
+    sleepPrep: safely(() => buildSleepPrep(allNights, today, periods, sleepNeed, SETTINGS, wakePlan)),
   });
 }

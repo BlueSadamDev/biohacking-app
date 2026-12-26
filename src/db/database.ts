@@ -440,6 +440,23 @@ const MIGRATIONS: string[] = [
     minutes INTEGER NOT NULL
   );
   `,
+  // 25 – Lot 7 (étape 1) : nature corrigée d'une activité (type d'origine conservé, montée et poids du sac
+  // facultatifs) et règles « Toujours classer ainsi ». Ajout seulement.
+  `
+  CREATE TABLE activity_correction (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    from_type INTEGER NOT NULL,
+    type INTEGER NOT NULL,
+    elevation_m REAL,
+    pack_kg REAL,
+    saved_ms INTEGER NOT NULL
+  );
+  CREATE TABLE activity_rule (
+    from_type INTEGER PRIMARY KEY NOT NULL,
+    to_type INTEGER NOT NULL,
+    since_ms INTEGER NOT NULL
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

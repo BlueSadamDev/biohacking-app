@@ -27,6 +27,9 @@ export const EXERCISE_TYPE_LABEL: Record<number, string> = {
   79: 'Marche',
   81: 'Haltérophilie',
   83: 'Yoga',
+  // Types propres à Aube (lot 7), absents de Health Connect : choisis seulement en corrigeant une activité.
+  1001: 'Cross training',
+  1002: 'Tapis incliné',
 };
 
 export function exerciseTypeLabel(type: number): string {

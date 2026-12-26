@@ -1104,8 +1104,11 @@ Maquettes : canevas « Aube – Lot 7, Programme » (valeurs fictives). Rien n'e
   d'effort ». Jamais de pourcentage.
 
 ### Corriger l'activité (étape 1)
-- Type envoyé par Zepp toujours visible ; 6 types fréquents, puis « Voir tous les types » ; « Toujours classer ainsi »
-  (après deux corrections identiques) ; « Enregistrer » et « Revenir au type de Zepp ».
+- Type d'origine toujours visible ; 7 types fréquents (le type choisi en tête s'il n'y est pas), puis « Voir tous les
+  types » ; montée et poids du sac facultatifs pour la marche, la course et la montée ; « Toujours classer ainsi »
+  (à la deuxième correction identique) ; « Enregistrer » et « Revenir au type d'origine ».
+- Ouvert depuis « Note ta séance », la saisie des séries et « Ta semaine » (activités des 7 derniers jours).
+- Réglages > Mes données, « Activités reclassées » : une ligne par règle, un toucher l'annule (absent sans règle).
 
 ### Séance Suunto (étape 2)
 - Totaux lus, puis « Réunie avec ton bracelet » : qui donne quoi. Poids du sac facultatif. « Enregistrer » et « Séparer

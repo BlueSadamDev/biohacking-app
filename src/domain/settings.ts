@@ -385,6 +385,22 @@ export const SETTINGS = {
     minCoverage: 0.5,
   },
 
+  /** Correction du type d'une activité (lot 7, étape 1). Codes 1001 et 1002 : types propres à Aube. */
+  activityCorrection: {
+    /** Corrections identiques avant de proposer « Toujours classer ainsi ». */
+    rulePromptCount: 2,
+    /** Types proposés d'abord : cross training, musculation, escaliers, tapis incliné, randonnée, marche, course. */
+    frequentTypes: [1001, 70, 68, 1002, 37, 79, 56] as readonly number[],
+    /** Activités où la montée et le poids du sac ont un sens. */
+    climbTypes: [37, 79, 68, 1002, 56, 57] as readonly number[],
+    elevationMaxM: 5000,
+    packMaxKg: 40,
+    /** Une activité peut être corrigée pendant N jours. */
+    windowDays: 30,
+    /** « Ta semaine » : activités des N derniers jours. */
+    listDays: 7,
+  },
+
   /** Musculation (lot 3) : saisie de la meilleure série des 3 exercices clés, 1RM estimé (Epley). */
   strength: {
     /**
@@ -523,7 +539,7 @@ export const SETTINGS = {
      * `comparisonDays` jours après l'activation.
      */
     effortLoad: {
-      enduranceTypes: [8, 9, 25, 37, 54, 56, 57, 68, 73, 74] as readonly number[],
+      enduranceTypes: [8, 9, 25, 37, 54, 56, 57, 68, 73, 74, 1002] as readonly number[],
       climbingTypes: [51] as readonly number[],
       minSessions: 10,
       minCorrelation: 0.5,

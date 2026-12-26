@@ -483,9 +483,11 @@ Se fixer un objectif et une date, et recevoir un plan qui remonte le temps depui
 **1. Corriger la nature d'une activité** (utile sans programme)
 
 - Depuis le détail d'une séance et l'écran « Note ta séance » : choix du type, et selon le cas montée (m) et poids du sac (kg).
-- Priorité du type : **ma correction, puis Suunto, puis Zepp**. Le type d'origine est conservé ; « Revenir au type de Zepp ». Rien n'est écrit dans Health Connect.
+- Priorité du type : **ma correction, puis Suunto, puis Zepp**. Le type d'origine est conservé ; « Revenir au type d'origine ». Rien n'est écrit dans Health Connect.
 - Tous les calculs qui dépendent du type suivent (musculation, récupération par sport, suggestions, liens). La charge mesurée par la fréquence cardiaque ne change pas ; la règle « musculation = séance quelle que soit sa durée » s'applique au type corrigé.
-- « Toujours classer ainsi » : proposé après deux corrections identiques (même type d'origine, même type choisi), jamais automatique, annulable.
+- « Toujours classer ainsi » : proposé après deux corrections identiques (même type d'origine, même type choisi), jamais automatique, annulable (Réglages > Mes données). La règle vaut pour l'activité corrigée et les suivantes, jamais pour les anciennes.
+- Deux types propres à Aube, absents de Health Connect : « Cross training » et « Tapis incliné ». Le cross training ne déclenche pas la saisie des séries et compte comme séance à partir de 45 minutes.
+- Correction possible pendant 30 jours.
 
 **2. Séances Suunto (course, marche, randonnée)**
 

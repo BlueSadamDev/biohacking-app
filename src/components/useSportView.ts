@@ -17,6 +17,7 @@ import {
   type SportWeek,
 } from '@/db/sportData';
 import { loadStrengthHistory } from '@/db/strength';
+import type { CorrectedSession } from '@/domain/activityCorrection';
 import type { BodyComposition } from '@/domain/bodyComposition';
 import { dayKey } from '@/domain/dates';
 import type { ExerciseSession } from '@/domain/load';
@@ -36,6 +37,8 @@ export type SportView = {
   extras: BodyExtras | null;
   suggest: WeeklySuggestions;
   toRate: ExerciseSession[];
+  /** Activités des derniers jours, la plus récente d'abord (« Ta semaine »). */
+  recent: CorrectedSession[];
 };
 
 /** Lecture complète de l'onglet : toutes les lectures indépendantes partent en même temps. */
@@ -53,7 +56,9 @@ async function loadSportView(now: Date): Promise<SportView> {
   const strength = strengthProgress(entries, dayKey(now));
   const [body, extras] = await Promise.all([loadBodyComposition(strength, now), loadBodyExtras(now).catch(() => null)]);
   const rated = new Set([...efforts.values()].filter((e) => e.rpe !== null).map((e) => e.sessionId));
-  return { week, strength, body, extras, suggest, toRate: sessionsToRate(sessions, rated, now.getTime()) };
+  const from = now.getTime() - SETTINGS.activityCorrection.listDays * DAY_MS;
+  const recent = sessions.filter((s) => s.end >= from).sort((a, b) => b.start - a.start);
+  return { week, strength, body, extras, suggest, toRate: sessionsToRate(sessions, rated, now.getTime()), recent };
 }
 
 /**

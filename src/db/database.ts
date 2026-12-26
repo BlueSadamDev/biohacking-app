@@ -473,6 +473,22 @@ const MIGRATIONS: string[] = [
     saved_ms INTEGER NOT NULL
   );
   `,
+  // 27 – Lot 7 (étape 3) : programmes. `status` : « draft » (questionnaire), « active » (un seul), « stopped »,
+  // « finished », « replaced » (réponses modifiées). Réponses, plan accepté et cases cochées en JSON : le plan
+  // enregistré est celui que j'ai accepté, jamais recalculé tout seul. Ajout seulement.
+  `
+  CREATE TABLE program (
+    id TEXT PRIMARY KEY NOT NULL,
+    kind TEXT NOT NULL,
+    status TEXT NOT NULL,
+    answers_json TEXT NOT NULL,
+    plan_json TEXT,
+    prep_json TEXT,
+    created_ms INTEGER NOT NULL,
+    started_ms INTEGER,
+    ended_ms INTEGER
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

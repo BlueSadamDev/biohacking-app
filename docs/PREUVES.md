@@ -553,6 +553,7 @@ Aube n'a qu'une personne et peu de jours de données. Ce référentiel apporte c
 - Volume : au plus +10 % par semaine (choix pratique, usage courant) ; une semaine sur quatre à −35 % (choix pratique).
 - Allègement : −40 % puis −60 %, intensité gardée.
 - Endurance : au moins 75 % du volume en endurance douce.
+- Sortie longue d'une semaine en ville : au plus la moitié du volume ; montée d'une sortie : 200 m par heure, descente comprise (choix pratiques).
 - Sac : une marche chargée tous les 10 à 14 jours à partir du Développement, du quart au poids du jour J (choix pratique).
 - Avis « Réaliste » / « Serré » (en dessous : « Peu réaliste »), choix pratiques, le critère le plus faible l'emporte :
 

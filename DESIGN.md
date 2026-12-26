@@ -74,7 +74,7 @@ Contraste : tout texte doit atteindre 4,5:1 sur son fond (les valeurs ci-dessus 
 - **Sélecteur 1 à 5** : 5 boutons égaux de 44 px ; sélectionné = fond `text` / texte `bg` ; sinon contour `border`.
 - **Onglets de période (7 j / 30 j / 90 j)** : groupe sur fond `surface`, onglet actif fond `track`.
 - **Graphique de tendance** : barres arrondies en haut, `#5C6B7E` par défaut, `mid` pour les valeurs sous la plage, dernière barre (aujourd'hui) en `good` ; plage normale en bande `info` à 10 % avec bords pointillés.
-- **Barre de navigation** : 72 px, 4 onglets (Aujourd'hui, Tendances, Sport, Réglages ; 5 à partir du lot 4, voir « Écrans du lot 4 »), icône + libellé 11 px, actif en `text`, inactifs en `#8B97A6`. Libellés à taille fixe (ils ne suivent pas la police agrandie du téléphone, pour ne jamais être coupés).
+- **Barre de navigation** : 72 px, 5 onglets (Aujourd'hui, Tendances, Sport, Programme, Coach), icône + libellé 11 px, actif en `text`, inactifs en `#8B97A6`. Libellés à taille fixe (ils ne suivent pas la police agrandie du téléphone, pour ne jamais être coupés).
 - **Barre d'état** (décembre 2026) : bande de fond `bg` fixe en haut de chaque écran, de la hauteur de la zone sûre ; le contenu défile dessous sans se superposer à l'heure et aux icônes.
 - **Synchro en cours** (décembre 2026) : petite pastille centrée en bas de l'écran, au-dessus de la barre de navigation (fond `surfaceAlt`, bordure `border`, petit indicateur + « Synchro en cours… » en 12 px `textMuted`), sur l'accueil, Tendances, Sport et Sources. Le gros rond blanc de rafraîchissement n'apparaît plus qu'après un geste « tirer vers le bas ». Pendant la synchro, les cartes Charge de la semaine, Cible d'effort du jour et Nutrition d'hier affichent « Mise à jour… » (12 px, `textMuted`) à droite de leur titre (à la place de « via Suivi macro » pour la nutrition) : leurs chiffres peuvent encore changer.
 
@@ -1002,7 +1002,7 @@ Maquettes : canevas « Aube – Refonte des écrans » (valeurs fictives). Princ
   pesées écartées) ; Masse grasse ; Tour de taille (bouton de mesure) ; Idée de la semaine (carte suggestion).
 
 ### Étape 4 : Coach et Réglages
-- **Navigation** : 4 onglets (Aujourd'hui, Tendances, Sport, Coach). Réglages s'ouvre depuis l'en-tête de
+- **Navigation** : 4 onglets (Aujourd'hui, Tendances, Sport, Coach ; 5 depuis le lot 7, avec Programme). Réglages s'ouvre depuis l'en-tête de
   l'accueil (bouton rond 44 px, icône à curseurs), à côté des Alertes ; il remplace le drapeau.
 - **Réglages**, un sommaire en lignes groupées (icône, titre, état en détail, chevron) :
   1. « Mettre en pause » seule dans sa carte : ouvre le panneau « Signaler une période » ; pendant une pause,
@@ -1086,17 +1086,25 @@ Maquettes : canevas « Aube – Lot 7, Programme » (valeurs fictives). Rien n'e
   « Équivalent » `good`, « En partie » `mid`, « Autre apport » ou « À faire » neutre). La ligne ouvre l'analyse.
 - « Mes cibles de la phase » : au plus 4 jauges `info`, « valeur sur cible » à droite.
 - Deux lignes : « Rétroplanning » (prochaine étape) et « À préparer ».
-- Sans programme : une phrase, le bouton « Créer un programme » et rien d'autre.
+- Sans programme : une phrase, le bouton « Créer un programme » et rien d'autre (sauf les programmes précédents, s'il y en a).
+  Questionnaire commencé : son nom, « Reprendre » et « Abandonner cette préparation » (avec confirmation).
+- Étape 3 : sans pastille de verdict ni jauges ; « Cette semaine » montre un constat, le temps d'activité, la sortie longue
+  et la semaine type. Les séances une par une, le verdict et les cibles arrivent à l'étape 4.
 
 ### Questionnaire et résumé (étapes 3 et 6)
 - Une question par écran, barre d'avancement, une phrase qui dit à quoi sert la réponse, choix d'au moins 56 px,
   « Suivant » (principal) et « Je ne sais pas » (secondaire).
 - Résumé : avis (carte `info`, pastille « Réaliste » `good`, « Serré » `mid`, « Peu réaliste » `low`) avec sa raison et ce
   qui redonnerait de la marge ; réponses modifiables ; « Démarrer le programme » et « Garder pour plus tard ».
+- Réponses gardées à chaque « Suivant » : on peut quitter et reprendre. Quand toutes les réponses sont là, « Voir le
+  résumé » évite de tout reparcourir. Le bouton retour d'Android revient à la question précédente.
+- Sans l'accord d'un médecin quand il en faut un : ni avis ni plan, une carte « Avant de commencer » et un bouton vers la
+  question. Le choix unique ou multiple utilise `ChoiceOption` (56 px, contour et coche `info`).
 
 ### Rétroplanning (étape 3)
 - Frise verticale : phase passée (point plein gris), en cours (point `info` et pastille), à venir (point vide) ; dates,
-  but, étapes de contrôle avec leur état. Dessous, « À préparer » : cases à cocher.
+  but, étapes de contrôle avec leur état (« Fait » `good`, « À venir » neutre, « Pas atteinte » et « Montée manquante »
+  `mid`). Dessous, « À préparer » : cases à cocher, puis « Modifier mes réponses » et « Arrêter le programme ».
 
 ### Analyse d'une séance (étape 4)
 - Activité, verdict, une phrase ; « Pour ton programme » : prévu, ce qui est couvert, puis quoi garder dans la semaine.

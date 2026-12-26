@@ -9,13 +9,13 @@ import { cancelEffortReminder } from '@/background/effortReminder';
 import { AppText } from '@/components/AppText';
 import { PrimaryButton, SecondaryButton } from '@/components/Buttons';
 import { Card } from '@/components/Card';
+import { ChoiceOption } from '@/components/ChoiceOption';
 import { formatDateTime, formatDuration } from '@/components/format';
-import { CheckIcon } from '@/components/Icons';
 import { ListRow, RowGroup } from '@/components/ListRows';
 import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
 import { NumberField, SettingRow, SettingsGroup, Switch } from '@/components/SettingsControls';
-import { colors, fonts, radius, tint, TOUCH } from '@/components/theme';
+import { colors, fonts, TOUCH } from '@/components/theme';
 import { reloadFromDb } from '@/components/useHealthData';
 import { loadActivityRules, loadCorrections, saveActivityRule, saveCorrection } from '@/db/activityCorrection';
 import { loadExercises } from '@/db/healthData';
@@ -146,7 +146,7 @@ export default function CorrectActivityScreen() {
           </AppText>
           <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={ACTIVITY.choose}>
             {(showAll ? ALL_TYPES : firstChoices(type)).map((t) => (
-              <TypeOption key={t} label={exerciseTypeLabel(t)} selected={t === type} onPress={() => edit(() => setType(t))} />
+              <ChoiceOption key={t} label={exerciseTypeLabel(t)} selected={t === type} onPress={() => edit(() => setType(t))} />
             ))}
           </View>
           <Pressable accessibilityRole="button" onPress={() => setShowAll(!showAll)} style={styles.link}>
@@ -157,6 +157,7 @@ export default function CorrectActivityScreen() {
             <SettingsGroup title={ACTIVITY.optional}>
               <SettingRow label={ACTIVITY.elevation}>
                 <NumberField
+                  live
                   label={ACTIVITY.elevationA11y}
                   value={elevationM}
                   unit="m"
@@ -167,6 +168,7 @@ export default function CorrectActivityScreen() {
               </SettingRow>
               <SettingRow label={ACTIVITY.pack}>
                 <NumberField
+                  live
                   label={ACTIVITY.packA11y}
                   value={packKg}
                   unit="kg"
@@ -222,37 +224,10 @@ export default function CorrectActivityScreen() {
   );
 }
 
-function TypeOption({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.option, selected && styles.optionOn, pressed && { opacity: 0.7 }]}>
-      <AppText style={styles.optionText}>{label}</AppText>
-      {selected && <CheckIcon size={20} color={colors.infoText} />}
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   head: { gap: 6 },
   soft: { color: colors.textSoft },
   list: { gap: 8 },
-  option: {
-    minHeight: 56,
-    paddingHorizontal: 16,
-    borderRadius: radius.control,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  optionOn: { borderColor: colors.info, backgroundColor: tint(colors.info) },
-  optionText: { flex: 1, fontFamily: fonts.body500, fontSize: 15 },
   link: { minHeight: TOUCH, justifyContent: 'center' },
   linkText: { fontFamily: fonts.body600, fontSize: 14, color: colors.infoText },
 });

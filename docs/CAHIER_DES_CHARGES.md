@@ -63,7 +63,7 @@ Pour la HRV et la FC au repos, sans sommeil principal enregistré la nuit concer
 
 ## 4. Fonctionnalités
 
-Quatre onglets (Aujourd'hui, Tendances, Sport, Coach), les Réglages ouverts depuis l'accueil, des écrans secondaires (détail d'un indicateur, journal du matin, saisie de séance, alertes, sources de données, diagnostic, modèle du coach, bilans de la semaine, périodes) et un moteur de règles couvrent le besoin : récap du matin, alertes, progression sportive, tendances, coach, collecte du contexte (périodes particulières, comportements de la veille).
+Cinq onglets (Aujourd'hui, Tendances, Sport, Programme, Coach), les Réglages ouverts depuis l'accueil, des écrans secondaires (détail d'un indicateur, journal du matin, saisie de séance, alertes, sources de données, diagnostic, modèle du coach, bilans de la semaine, périodes) et un moteur de règles couvrent le besoin : récap du matin, alertes, progression sportive, tendances, coach, collecte du contexte (périodes particulières, comportements de la veille).
 
 ### F1 – Récap du matin
 
@@ -532,6 +532,16 @@ Une question par écran, préremplie quand Aube connaît déjà la réponse, mod
 - **À préparer** (sommet) : guide, refuge, crampons et piolet, jours d'acclimatation, avis médical. Cases cochées par moi ; Aube rappelle, sans vérifier.
 
 Exemple fictif : un sommet à 4 000 m le 13 septembre, plan de 24 semaines démarré le 29 mars : Fondation du 29 mars au 23 mai, Développement du 24 mai au 18 juillet, Spécifique du 19 juillet au 29 août, Allègement du 30 août au 12 septembre.
+
+*Précisions de l'étape 3 (26 décembre 2026, choix pratiques dans `settings.ts`, `program`)* :
+
+- La question « Objectif » n'apparaîtra qu'avec les objectifs Course et Force (étape 6). La montée de la plus longue marche n'est pas demandée : elle ne changerait pas le plan. Les questions d'altitude et de matériel sont sautées sous 3 000 m.
+- Le plan commence le lundi suivant et se termine la veille de la date ; date possible de 2 à 104 semaines.
+- Départ : au moins 2 h par semaine ; 20 % de moins en cas de douleur (genou, pied, hanche ou dos : ni montée ni force des jambes). Moyenne calculée hors jours de période, avec au moins 14 jours.
+- Sortie longue : au plus la moitié du volume d'une semaine en ville ; un week-end en relief peut dépasser les heures habituelles. Durée visée d'après 80 % de la montée du plus gros jour, à 200 m par heure de sortie, entre 3 h et 7 h.
+- Week-ends en relief : on retient le bas de la réponse (0, 1, 3, 6), répartis entre Développement et Spécifique.
+- Les étapes de contrôle viennent du plan : une étape n'est jamais plus dure que la semaine où elle tombe. Atteinte à 95 % de la durée et de la montée, avec une marche, une randonnée ou un tapis incliné.
+- Le plan accepté est enregistré tel quel. Modifier ses réponses prépare un nouveau plan, qui remplace l'ancien seulement après accord.
 
 **5. La semaine et ses séances**
 

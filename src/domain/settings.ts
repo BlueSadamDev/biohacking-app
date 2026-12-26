@@ -401,6 +401,65 @@ export const SETTINGS = {
     listDays: 7,
   },
 
+  /** Programme (lot 7, étape 3) : valeurs de départ de docs/PREUVES.md, fiche L20. */
+  program: {
+    /** Volume : hausse maximale par semaine ; une semaine sur N plus légère ; allègement avant la date. */
+    maxWeeklyVolumeRise: 0.1,
+    lightWeekEvery: 4,
+    lightWeekCut: 0.35,
+    taperCuts: [0.4, 0.6] as readonly number[],
+    /** Durée des phases, en part du plan ; l'Allègement prend le reste (1 à 2 semaines). */
+    phaseShares: { foundation: 1 / 3, development: 1 / 3, specific: 1 / 4 },
+    /** En dessous : entretien et allègement seulement. */
+    minPhasedWeeks: 6,
+    /** Date choisie : au plus tôt et au plus tard, en semaines entières. */
+    minWeeks: 2,
+    maxWeeks: 104,
+    /** Volume de départ : moyenne récente (28 jours, au moins `minBaselineDays` jours hors période), minimum en minutes. */
+    baselineDays: 28,
+    minBaselineDays: 14,
+    startFloorMinutes: 120,
+    /** Douleur ou blessure actuelle : départ plus doux. */
+    painStartShare: 0.8,
+    /** Sortie longue (marche) : hausse maximale par rapport à la plus longue des 30 derniers jours. */
+    longSessionMaxRise: 0.2,
+    longSessionWindowDays: 30,
+    longFloorMinutes: 60,
+    /** Sans marche récente : part de la plus longue marche déclarée (12 mois) prise comme départ. */
+    declaredLongShare: 0.5,
+    /** Sortie longue d'une semaine en ville : part maximale du volume. */
+    longShareOfWeek: 0.5,
+    /** Sommet : montée visée en une sortie, en part de la plus grosse journée ; montée par heure de sortie (descente comprise). */
+    climbTargetShare: 0.8,
+    climbPerHour: 200,
+    longTargetMinMinutes: 180,
+    longTargetMaxMinutes: 420,
+    /** Deux jours d'affilée : part de la sortie longue visée chaque jour. */
+    twoDaysShare: 0.75,
+    /** Étape de contrôle atteinte à partir de cette part de la durée et de la montée. */
+    milestoneShare: 0.95,
+    /** Types qui comptent comme marche : randonnée, marche, tapis incliné. */
+    walkTypes: [37, 79, 1002] as readonly number[],
+    /** Week-ends en relief : nombre retenu pour chaque réponse (le bas de la fourchette). */
+    reliefWeekends: { none: 0, few: 1, some: 3, many: 6 },
+    /** À partir de cette altitude : acclimatation, crampons et piolet. */
+    highAltitudeM: 3000,
+    /** Douleurs qui excluent la montée et la force des jambes. */
+    legPain: ['knee', 'foot', 'hip', 'back'] as readonly string[],
+    /** Réponses : bornes, et valeur prudente pour « Je ne sais pas ». */
+    hoursMin: 2,
+    hoursMax: 12,
+    hoursUnknown: 4,
+    climbUnknownM: 1000,
+    climbMaxM: 3000,
+    altitudeMaxM: 8900,
+    daysMax: 15,
+    walkMaxHours: 24,
+    nameMax: 40,
+    /** Avis : seuils « Réaliste » puis « Serré » ; le critère le plus faible l'emporte. */
+    feasibility: { summit: { weeks: [20, 12], hours: [6, 4], relief: [3, 1] } },
+  },
+
   /** Séances de la montre Suunto, importées par fichier FIT (lot 7, étape 2). */
   watch: {
     /** Réunion avec le bracelet : part du plus court des deux enregistrements recouverte par l'autre. */

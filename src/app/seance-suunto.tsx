@@ -105,6 +105,7 @@ export default function SuuntoSessionScreen() {
           <View style={styles.pack}>
             <AppText variant="bodySmall">{SUUNTO.pack}</AppText>
             <NumberField
+              live
               label={SUUNTO.packA11y}
               value={packKg}
               unit="kg"

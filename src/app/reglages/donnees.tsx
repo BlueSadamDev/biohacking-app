@@ -124,7 +124,7 @@ export default function DataSettingsScreen() {
   function confirmErase() {
     Alert.alert(
       'Effacer toutes les données ?',
-      'Tes saisies (journal du matin, poids, ressenti, musculation, périodes), les bilans et la conversation du coach, et les ajustements d’alertes seront perdus définitivement. Les données de Health Connect seront relues à la prochaine synchro. Tes réglages sont conservés.',
+      'Tes saisies (journal du matin, poids, ressenti, musculation, périodes, programme), les bilans et la conversation du coach, et les ajustements d’alertes seront perdus définitivement. Les données de Health Connect seront relues à la prochaine synchro. Tes réglages sont conservés.',
       [
         { text: 'Annuler', style: 'cancel' },
         {

@@ -1,8 +1,8 @@
 // Écran « Corriger l'activité » (lot 7, étape 1 ; DESIGN.md, « Écrans du lot 7 ») : nature réelle d'une activité,
 // montée et poids du sac facultatifs, « Toujours classer ainsi » après deux corrections identiques.
 
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { cancelEffortReminder } from '@/background/effortReminder';
@@ -11,6 +11,7 @@ import { PrimaryButton, SecondaryButton } from '@/components/Buttons';
 import { Card } from '@/components/Card';
 import { formatDateTime, formatDuration } from '@/components/format';
 import { CheckIcon } from '@/components/Icons';
+import { ListRow, RowGroup } from '@/components/ListRows';
 import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
 import { NumberField, SettingRow, SettingsGroup, Switch } from '@/components/SettingsControls';
@@ -35,6 +36,7 @@ import { SETTINGS } from '@/domain/settings';
 import { isStrengthSession } from '@/domain/strength';
 import { ACTIVITY } from '@/domain/texts/activities';
 import { ERRORS, frenchNumber } from '@/domain/texts/common';
+import { watchRow } from '@/domain/texts/suunto';
 
 const s = SETTINGS.activityCorrection;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -57,7 +59,9 @@ export default function CorrectActivityScreen() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  // Relu au retour de l'import Suunto ou de la séance de la montre.
+  useFocusEffect(
+    useCallback(() => {
     (async () => {
       const [sessions, corrections, rules] = await Promise.all([
         loadExercises(Date.now() - s.windowDays * DAY_MS),
@@ -67,11 +71,12 @@ export default function CorrectActivityScreen() {
       const session = sessions.find((x) => x.id === id);
       if (!session) return setData(null);
       setType(session.exerciseType);
-      setElevation(corrections.get(session.id)?.elevationM ?? null);
-      setPack(corrections.get(session.id)?.packKg ?? null);
+      setElevation(session.elevationM ?? null);
+      setPack(session.packKg ?? null);
       setData({ session, corrections, rules });
     })().catch(() => setError(ACTIVITY.loadError));
-  }, [id]);
+    }, [id]),
+  );
 
   function edit(change: () => void) {
     setSaved(false);
@@ -85,7 +90,7 @@ export default function CorrectActivityScreen() {
     try {
       const { session } = data;
       const from = originalTypeOf(session);
-      const offered = canOfferRule(session.id, from, newType, data.corrections.values(), data.rules);
+      const offered = !session.watch && canOfferRule(session.id, from, newType, data.corrections.values(), data.rules);
       await saveCorrection(session.id, correctionToSave(session, newType, details, data.rules), Date.now());
       if (always && offered) await saveActivityRule({ fromType: from, toType: newType, sinceMs: session.start });
       // La musculation a son propre rappel : la notification « Note ta séance » n'a plus lieu d'être.
@@ -108,7 +113,8 @@ export default function CorrectActivityScreen() {
 
   const session = data?.session;
   const from = session ? originalTypeOf(session) : 0;
-  const offerRule = !!data && canOfferRule(data.session.id, from, type, data.corrections.values(), data.rules);
+  // Type donné par la montre : une règle sur le type du bracelet n'aurait pas d'effet.
+  const offerRule = !!data && !data.session.watch && canOfferRule(data.session.id, from, type, data.corrections.values(), data.rules);
   const climb = hasClimb(type);
 
   return (
@@ -170,6 +176,17 @@ export default function CorrectActivityScreen() {
                 />
               </SettingRow>
             </SettingsGroup>
+          )}
+
+          {(session.watch || climb) && (
+            <RowGroup>
+              <ListRow
+                row={watchRow(session.watch)}
+                onPress={() =>
+                  session.watch ? router.push({ pathname: '/seance-suunto', params: { id: session.watch.ids[0] } }) : router.push('/suunto')
+                }
+              />
+            </RowGroup>
           )}
 
           {offerRule && (

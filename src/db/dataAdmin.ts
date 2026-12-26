@@ -50,6 +50,7 @@ export const EXPORT_TABLES: { table: string; file: string }[] = [
   // Lot 7 : type corrigé des activités.
   { table: 'activity_correction', file: 'activites-corrigees' },
   { table: 'activity_rule', file: 'activites-regles' },
+  { table: 'watch_session', file: 'seances-suunto' },
   // Lot 6 : masse grasse et tour de taille saisis à la main.
   { table: 'body_measure', file: 'mesures-corps' },
   { table: 'app_setting', file: 'reglages' },
@@ -94,6 +95,7 @@ export const ERASE_TABLES = [
   'wake_time',
   'activity_correction',
   'activity_rule',
+  'watch_session',
   // Lot 6 : masse grasse et tour de taille.
   'body_measure',
 ];

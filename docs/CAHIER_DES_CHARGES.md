@@ -493,7 +493,8 @@ Se fixer un objectif et une date, et recevoir un plan qui remonte le temps depui
 
 - **Import d'un fichier FIT** exporté depuis l'app Suunto, choisi dans Aube (`expo-document-picker`, déjà présent). Aucun appel réseau, aucune permission. Plusieurs fichiers à la fois acceptés ; un fichier déjà importé est reconnu.
 - **Gardé** : type, début, fin, distance, montée, fréquence cardiaque moyenne. **Jamais gardé** : le tracé GPS, ni le fichier.
-- **Réunion** avec la séance du bracelet quand elles se chevauchent à plus de 50 % (section 3) : la montre donne le type, la distance, l'allure et la montée ; le bracelet garde la fréquence cardiaque et la charge. Sans mesure du bracelet, la fréquence cardiaque de la montre sert de secours. « Séparer les deux » est possible.
+- **Réunion** avec la séance du bracelet quand elles se chevauchent à plus de 50 % (section 3) : la montre donne le type, la distance, l'allure et la montée ; le bracelet garde la fréquence cardiaque et la charge. Sans mesure du bracelet, la fréquence cardiaque de la montre sert de secours. « Séparer les deux » est possible, et une séance importée peut être supprimée. Les 50 % se comptent sur le plus court des deux enregistrements ; une sortie coupée en plusieurs morceaux reste une seule séance.
+- **Sports importés** : course, marche, randonnée et alpinisme (classé randonnée) ; un sport non précisé garde le type du bracelet ; les autres sont refusés avec un message.
 - **Oubli d'import** : la séance compte grâce au bracelet, avec la mention « Montée manquante » ; import plus tard ou saisie à la main.
 - **Connexion directe Suunto → Health Connect** : à retester (l'échec du lot 0 date d'un autre téléphone). Si elle fonctionne, elle remplace l'import ; elle demanderait deux permissions de lecture (distance, dénivelé), à valider avant.
 
@@ -565,7 +566,7 @@ Exemple fictif : un sommet à 4 000 m le 13 septembre, plan de 24 semaines déma
 
 **Coach** : le résumé fourni au modèle reçoit l'objectif, la phase, le verdict et les séances de la semaine, écrits par l'app.
 
-**Données et permissions** : aucune nouvelle permission. Lecture du FIT : petit lecteur maison testé sur des fichiers fictifs, plutôt qu'une dépendance ; à confirmer à l'étape 2. Nouvelles tables (corrections, séances importées, programme, réponses, semaines, séances prévues, ajustements), incluses dans l'export, la restauration et l'effacement.
+**Données et permissions** : aucune nouvelle permission. Lecture du FIT : petit lecteur maison (`src/domain/fit.ts`) testé sur des fichiers fictifs, sans dépendance ; à confirmer avec un vrai fichier Suunto sur le téléphone. Nouvelles tables (corrections, séances importées, programme, réponses, semaines, séances prévues, ajustements), incluses dans l'export, la restauration et l'effacement.
 
 **Découpage** (une PR par étape) :
 

@@ -12,7 +12,26 @@ import { mean, nightsBetween } from './norms';
 import { withEffortLoads, type EffortCombination } from './effortLoad';
 import { SETTINGS, type Settings } from './settings';
 
-export type ExerciseSession = { id: string; start: number; end: number; exerciseType: number; origin: string };
+/** Totaux de la montre pour une sortie (fichiers FIT, lot 7) : jamais le tracé GPS. */
+export type WatchTotals = {
+  ids: string[];
+  /** Type donné par la montre ; null : non précisé. */
+  type: number | null;
+  distanceM: number | null;
+  elevationM: number | null;
+  avgHr: number | null;
+  packKg: number | null;
+};
+
+export type ExerciseSession = {
+  id: string;
+  start: number;
+  end: number;
+  exerciseType: number;
+  origin: string;
+  /** Lot 7 : séance de la montre, seule ou réunie avec celle du bracelet. */
+  watch?: WatchTotals;
+};
 
 /**
  * Activités et séances (décision du 18 novembre 2026, lot 5b) : une activité est tout ce que le bracelet
@@ -91,6 +110,8 @@ export type SessionLoad = {
   estimated?: boolean;
   /** Lot 5d : charge tirée de la note d'effort (charge perçue × facteur personnel). */
   fromEffort?: boolean;
+  /** Lot 7 : charge tirée de la fréquence cardiaque moyenne de la montre (pas assez de mesures du bracelet). */
+  fromWatch?: boolean;
   reason?: 'no-heart-rate' | 'no-resting-hr';
 };
 
@@ -107,7 +128,7 @@ const median = (values: number[]) => {
  */
 export function withEstimatedLoads(loads: SessionLoad[], settings: Settings = SETTINGS): SessionLoad[] {
   const s = settings.load;
-  const measured = loads.filter((l) => l.trimp !== null && !l.estimated && !l.fromEffort && l.durationMinutes > 0);
+  const measured = loads.filter((l) => l.trimp !== null && !l.estimated && !l.fromEffort && !l.fromWatch && l.durationMinutes > 0);
   return loads.map((l) => {
     if (l.trimp !== null || l.reason !== 'no-heart-rate') return l;
     const from = addDays(l.date, -(s.estimateWindowDays - 1));
@@ -124,6 +145,16 @@ export function restingHrReference(nights: NightValue[], date: string, settings:
     .map((n) => n.restingHr)
     .filter((v): v is number => v !== null);
   return values.length >= settings.norms.baselineMinNights ? mean(values) : null;
+}
+
+function trimpPerMinute(bpm: number, hrRest: number, hrMax: number, k: number, settings: Settings): number {
+  const ratio = Math.max(0, Math.min(1, (bpm - hrRest) / (hrMax - hrRest)));
+  return ratio * settings.load.trimpA * Math.exp(k * ratio);
+}
+
+/** TRIMP d'après la seule fréquence cardiaque moyenne (montre) ; null si elle manque. */
+function averageTrimp(minutes: number, avgHr: number | null, hrRest: number, hrMax: number, k: number, settings: Settings): number | null {
+  return avgHr === null || hrMax <= hrRest || minutes <= 0 ? null : minutes * trimpPerMinute(avgHr, hrRest, hrMax, k, settings);
 }
 
 /**
@@ -153,8 +184,7 @@ export function sessionTrimp(
   points.forEach((p, i) => {
     const next = i + 1 < points.length ? points[i + 1].time : session.end;
     const minutes = Math.min(next - p.time, s.maxSampleGapSeconds * 1000) / 60000;
-    const ratio = Math.max(0, Math.min(1, (p.value - hrRest) / (hrMax - hrRest)));
-    total += minutes * ratio * s.trimpA * Math.exp(k * ratio);
+    total += minutes * trimpPerMinute(p.value, hrRest, hrMax, k, settings);
     covered += minutes;
   });
   if (covered < s.minCoverage * durationMinutes) return null;
@@ -185,7 +215,9 @@ export function sessionLoads(
     const hrRest = restingHrReference(nights, base.date, settings);
     if (hrRest === null) return { ...base, trimp: null, reason: 'no-resting-hr' };
     const trimp = sessionTrimp(session, samples, hrRest, hrMax, k, settings);
-    return trimp === null ? { ...base, trimp: null, reason: 'no-heart-rate' } : { ...base, trimp };
+    if (trimp !== null) return { ...base, trimp };
+    const fromWatch = averageTrimp(base.durationMinutes, session.watch?.avgHr ?? null, hrRest, hrMax, k, settings);
+    return fromWatch === null ? { ...base, trimp: null, reason: 'no-heart-rate' } : { ...base, trimp: fromWatch, fromWatch: true };
   });
   return withEstimatedLoads(withEffortLoads(measured, effort, settings), settings);
 }

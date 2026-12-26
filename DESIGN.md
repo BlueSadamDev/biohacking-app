@@ -83,7 +83,7 @@ Contraste : tout texte doit atteindre 4,5:1 sur son fond (les valeurs ci-dessus 
 1. **Accueil – récap du matin** : en-tête aube + date, titre, accès au diagnostic (bouton rond), anneau + pastille, carte Recommandation, 3 tuiles (HRV, FC au repos, Sommeil), jauge de charge 7 j / 28 j, bouton « Saisir poids et ressenti », navigation.
 2. **Détail d'un indicateur** (HRV d'abord, même gabarit pour FC au repos et sommeil) : retour, valeur + pastille d'état + moyenne 7 j, onglets de période, graphique avec plage normale et légende, carte « Ce qui fait ton score de récupération » (contributions +, =, −).
 3. **Saisie du matin** : poids (champ numérique, kg), ressentis Énergie / Courbatures / Humeur (1 à 5), note libre facultative, bouton Enregistrer.
-4. **Sources de données** : calibration des normes (jauge « n / 28 jours »), carte Helio Strap (dernière synchro, types reçus), carte Suunto (« hors périmètre », sans bouton), poids et Suivi macro (via Health Connect), bouton « Synchroniser maintenant ».
+4. **Sources de données** : calibration des normes (jauge « n / 28 jours »), carte Helio Strap (dernière synchro, types reçus), carte Suunto (bouton « Importer de Suunto », lot 7), poids et Suivi macro (via Health Connect), bouton « Synchroniser maintenant ».
 
 ## Écrans du lot 2
 
@@ -1111,8 +1111,14 @@ Maquettes : canevas « Aube – Lot 7, Programme » (valeurs fictives). Rien n'e
 - Réglages > Mes données, « Activités reclassées » : une ligne par règle, un toucher l'annule (absent sans règle).
 
 ### Séance Suunto (étape 2)
-- Totaux lus, puis « Réunie avec ton bracelet » : qui donne quoi. Poids du sac facultatif. « Enregistrer » et « Séparer
-  les deux ». Mention : « Aube garde ces totaux, jamais ton tracé GPS. »
+- **Importer de Suunto** (depuis Ta semaine, Sources de données et « Corriger l'activité ») : une phrase, « Choisir des
+  fichiers FIT » (plusieurs à la fois), le résultat (importées, déjà importées, fichiers refusés avec leur raison) et les
+  10 dernières séances. Un seul fichier lu ouvre directement sa séance.
+- **Séance Suunto** : totaux lus (allure pour la course, vitesse de montée sinon, pauses comprises), puis « Réunie avec ton
+  bracelet » : qui donne quoi, ou « Pas réunie ». Poids du sac facultatif. La séance est gardée dès l'import :
+  « Enregistrer » garde le poids du sac. « Séparer les deux » (puis « Réunir avec le bracelet »), « Supprimer cette séance
+  Suunto » (avec confirmation). Mention : « Aube garde ces totaux, jamais ton tracé GPS. »
+- Ta semaine : totaux de la montre dans la ligne de l'activité ; « Montée manquante » sur une randonnée sans montée.
 
 ### Ajustement (étape 5)
 - Même carte que l'ajustement d'une alerte : raison, lignes « avant → après », effet sur la date, « Appliquer » et

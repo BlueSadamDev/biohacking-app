@@ -1,6 +1,6 @@
 # Aube (biohacking-app)
 
-**Aube** est une application Android personnelle de biohacking. Elle lit via Health Connect les données du bracelet Amazfit Helio Strap et les repas de l'app Suivi macro, puis produit un récap du matin, des alertes et des insights sport. Toutes les données restent sur le téléphone : la sauvegarde automatique d’Android (copie vers Google Drive) est désactivée, seul l’export CSV manuel sauvegarde les données.
+**Aube** est une application Android personnelle de biohacking. Elle lit via Health Connect les données du bracelet Amazfit Helio Strap et les repas de l'app Suivi macro, importe à la main les séances de la montre Suunto (fichiers FIT, totaux seulement), puis produit un récap du matin, des alertes et des insights sport. Toutes les données restent sur le téléphone : la sauvegarde automatique d’Android (copie vers Google Drive) est désactivée, seul l’export CSV manuel sauvegarde les données.
 
 - Cahier des charges : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGES.md)
 - Règles de travail : [CLAUDE.md](CLAUDE.md)

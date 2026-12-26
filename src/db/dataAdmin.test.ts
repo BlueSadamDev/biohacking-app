@@ -8,8 +8,8 @@ jest.mock('expo-file-system', () => ({ Directory: class {} }));
 jest.mock('./healthData', () => ({ invalidateNights: () => undefined }));
 
 describe('export et effacement', () => {
-  it('exportent et effacent les corrections d’activités', () => {
-    for (const table of ['activity_correction', 'activity_rule']) {
+  it('exportent et effacent les corrections d’activités et les séances de la montre', () => {
+    for (const table of ['activity_correction', 'activity_rule', 'watch_session']) {
       expect(EXPORT_TABLES.map((t) => t.table)).toContain(table);
       expect(ERASE_TABLES).toContain(table);
     }

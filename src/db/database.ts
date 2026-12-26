@@ -457,6 +457,22 @@ const MIGRATIONS: string[] = [
     since_ms INTEGER NOT NULL
   );
   `,
+  // 26 – Lot 7 (étape 2) : séances de la montre Suunto lues dans un fichier FIT, totaux seulement (ni le fichier,
+  // ni le tracé GPS). `type` vide : non précisé ; `separate` = 1 : jamais réunie avec le bracelet. Ajout seulement.
+  `
+  CREATE TABLE watch_session (
+    id TEXT PRIMARY KEY NOT NULL,
+    start_ms INTEGER NOT NULL,
+    end_ms INTEGER NOT NULL,
+    type INTEGER,
+    distance_m REAL,
+    elevation_m REAL,
+    avg_hr REAL,
+    pack_kg REAL,
+    separate INTEGER NOT NULL DEFAULT 0,
+    saved_ms INTEGER NOT NULL
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

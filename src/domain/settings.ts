@@ -401,6 +401,18 @@ export const SETTINGS = {
     listDays: 7,
   },
 
+  /** Séances de la montre Suunto, importées par fichier FIT (lot 7, étape 2). */
+  watch: {
+    /** Réunion avec le bracelet : part du plus court des deux enregistrements recouverte par l'autre. */
+    joinMinOverlap: 0.5,
+    /** Mention « montée manquante » : randonnée. */
+    elevationExpectedTypes: [37] as readonly number[],
+    /** Taille maximale d'un fichier FIT (Mo). */
+    maxFileMb: 20,
+    /** Dernières séances affichées dans l'écran d'import. */
+    listCount: 10,
+  },
+
   /** Musculation (lot 3) : saisie de la meilleure série des 3 exercices clés, 1RM estimé (Epley). */
   strength: {
     /**

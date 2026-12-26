@@ -500,6 +500,24 @@ export const SETTINGS = {
     reviewMilestones: 2,
   },
 
+  /** Ajustements proposés (lot 7, étape 5) : choix pratiques, jamais appliqués sans accord. */
+  programAdjust: {
+    /** Semaine plus légère : une de ces alertes dans les N derniers jours. */
+    lightenRules: ['overload', 'illness-or-stress', 'load-high', 'hrv-low', 'resting-hr-high'] as readonly string[],
+    alertDays: 3,
+    /** Reprise : période finie depuis N jours au plus ; volume repris selon sa durée en jours (la plus longue atteinte). */
+    resumeWithinDays: 7,
+    resumeShares: [
+      { days: 7, share: 0.8 },
+      { days: 14, share: 0.7 },
+      { days: 28, share: 0.5 },
+    ] as readonly { days: number; share: number }[],
+    /** Heures en plus : après N semaines finies dans les temps, au maximum prévu ; pas reproposé avant N jours. */
+    moreHoursMinWeeks: 4,
+    atLimitShare: 0.98,
+    moreHoursEveryDays: 28,
+  },
+
   /** Séances de la montre Suunto, importées par fichier FIT (lot 7, étape 2). */
   watch: {
     /** Réunion avec le bracelet : part du plus court des deux enregistrements recouverte par l'autre. */
@@ -1055,7 +1073,7 @@ export const SETTINGS = {
       /** Rubriques du constat pour une question ou un « Pourquoi ? » (au plus N). */
       factSections: 3,
       /** Rubriques du constat du bilan de la semaine (celles qui sont disponibles). */
-      weeklySections: ['recovery', 'sleep', 'hrv', 'restingHr', 'load', 'zone2', 'nutrition', 'strength', 'weight', 'discoveries', 'experiments'] as readonly string[],
+      weeklySections: ['recovery', 'sleep', 'hrv', 'restingHr', 'load', 'zone2', 'nutrition', 'strength', 'weight', 'discoveries', 'experiments', 'program'] as readonly string[],
       /** Actions numérotées dans le bilan de la semaine (exactement). */
       weeklyMaxActions: 2,
       /** Bilan : essais du modèle avant le repli de l'app, et phrases gardées pour la synthèse. */
@@ -1068,6 +1086,8 @@ export const SETTINGS = {
      * du résumé mises en tête. Sans mot-clé reconnu : tout le résumé, dans l'ordre habituel.
      */
     focus: [
+      // Lot 7 : programme en cours (en tête : « ma prochaine séance » parle du programme).
+      { pattern: '\\bprogramme|mon objectif|sommet|ascension|prochaine s[ée]ance|s[ée]ances? pr[ée]vue|sortie longue', sections: ['program', 'load'] },
       // Lot 5e : expériences et cible d'effort du jour (en tête : sujet principal même si la question parle aussi de charge ou de caféine).
       { pattern: 'expérience|experience|tirage|tiré au sort|tire au sort|consigne', sections: ['experiments', 'proposal'] },
       // Lot 6b : récupération par sport (espacement des séances).
@@ -1180,7 +1200,7 @@ export const SETTINGS = {
        */
       openPatterns: ['combien', '\\bquel', '\\bcomment\\b', '\\bpourquoi\\b', '\\bquand\\b', '\\boù\\b', 'qu.est-ce'] as readonly string[],
       outOfScope:
-        'Je ne peux pas répondre à cette question : je ne connais que les chiffres suivis par l’app (sommeil, récupération, HRV, fréquence cardiaque au repos, entraînement, nutrition, force, poids, expériences, cible d’effort).',
+        'Je ne peux pas répondre à cette question : je ne connais que les chiffres suivis par l’app (sommeil, récupération, HRV, fréquence cardiaque au repos, entraînement, nutrition, force, poids, expériences, cible d’effort, programme).',
       /** Rubrique sans chiffres : ce qui manque, dit par l'app (« Je ne peux pas encore te répondre : … »). */
       missing: {
         recovery: 'pas encore assez de nuits enregistrées par le bracelet pour calculer ta récupération',
@@ -1196,6 +1216,7 @@ export const SETTINGS = {
         experiments: 'aucune expérience en cours ni terminée avec une conclusion, tu peux en lancer une depuis Tendances, Mes expériences',
         effortTarget: 'pas de cible d’effort calculée aujourd’hui',
         sleepPrep: 'la préparation de la nuit n’est pas calculée pour l’instant',
+        program: 'aucun programme en cours, tu peux en créer un dans l’onglet Programme',
       } as Readonly<Record<string, string>>,
       general: [
         'Est-ce que je récupère bien ?',
@@ -1219,6 +1240,7 @@ export const SETTINGS = {
         weight: ['Est-ce que je prends du muscle ou du gras ?', 'Mon poids va-t-il dans le bon sens ?', 'Ma masse grasse change-t-elle vraiment ?'],
         experiments: ['Que veut dire le résultat de mon expérience ?', 'Pourquoi le résultat de mon expérience n’est-il pas affiché en cours de route ?'],
         effortTarget: ['D’où vient ma cible d’effort ?', 'Que faire si j’ai déjà dépassé ma cible d’effort ?'],
+        program: ['Où en est mon programme ?', 'Quelle est ma prochaine séance ?'],
         sleepPrep: ['Pourquoi cette heure de coucher ?', 'Comment rattraper ma dette de sommeil ?', 'Mon téléphone le soir retarde-t-il mon coucher ?'],
       } as Readonly<Record<string, readonly string[]>>,
     },

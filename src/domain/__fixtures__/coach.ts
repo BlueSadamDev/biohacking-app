@@ -1,8 +1,11 @@
 // Données FICTIVES pour les tests et le banc d'essai du coach. Aucune vraie donnée de santé.
 // Semaine fictive : HRV en baisse, sommeil court, charge en hausse, protéines sous la cible.
 
-import type { CoachInputs } from '../coachContext';
+import type { CoachInputs, CoachProgram } from '../coachContext';
 import type { CoachExperiments } from '../coachExperiments';
+import { addDays } from '../dates';
+import { buildPlan, type SummitAnswers } from '../program';
+import { programWeekView, type ProgramWeekInputs } from '../programWeek';
 import type { EffortTarget } from '../effortTarget';
 import { targetProgress } from '../nutrition';
 import { buildRecap } from '../recap';
@@ -121,3 +124,15 @@ export const COACH_EFFORT_TARGET: EffortTarget = {
   gaugeMax: 70,
   detail: { base: 50, acuteYesterday: 70, factors: [0.6, 1], cap: 60, rawLow: 30, rawHigh: 50, rawDone: 0, perModerateMinute: 1.2 },
 };
+
+/** Programme fictif, commencé 5 semaines plus tôt ; aucune activité faite sauf demande. */
+export function coachProgram(offsetWeeks = 5, periods: ProgramWeekInputs['periods'] = []): CoachProgram {
+  const answers: SummitAnswers = {
+    name: 'Sommet fictif', date: addDays(COACH_TODAY, 130), altitudeM: 4000, days: 2, climbM: 1000, hours: 5, weekdays: [2, 3, 4, 6], longDay: 6,
+    kept: [], unavailable: [], pain: 'none', medicalOk: true, guide: 'yes', longestMinutes: 240, altitudeExperience: 'several',
+    gear: true, climbPlaces: ['stairs'], relief: 'some', packKg: 8,
+  };
+  const plan = buildPlan(answers, { weeklyMinutes: 200, longestWalk: 120, types: [] }, addDays(COACH_TODAY, -7 * offsetWeeks))!;
+  const inputs: ProgramWeekInputs = { activities: [], periods, links: new Map(), moves: new Map(), strength: [], zones: new Map(), efforts: new Map() };
+  return { answers, plan, view: programWeekView(plan, answers, inputs, COACH_TODAY < plan.start ? plan.start : COACH_TODAY, COACH_TODAY)! };
+}

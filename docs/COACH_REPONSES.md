@@ -179,6 +179,17 @@ Retirée : même réponse que la 28.
 ### 36. Pourquoi le résultat de mon expérience n’est-il pas affiché en cours de route ?
 - **Toujours** : Parce qu’en regardant trop tôt, on prend facilement le hasard pour un effet. Et connaître le résultat provisoire pourrait changer ta façon de faire. → Va jusqu’au bout : le résultat s’affichera à la fin.
 
+## 8. Programme (ajouté le 26 décembre 2026, à relire)
+
+### 37. Où en est mon programme ?
+- **En cours** : Tu es en phase Développement, semaine 11 sur 24. Avancement : dans les temps. Cette semaine, tu as fait 2 séances sur 4. → Fais ta prochaine séance, sortie longue · 3 h.
+- **En pause** : Il est en pause pendant ta période : rien n’est compté en retard. → Reprends quand ta période est finie, je te proposerai une reprise progressive si l’arrêt a été long.
+- **Pas commencé** : Il commence le 29 mars 2027. D’ici là, rien n’est compté. → Garde ton rythme habituel jusqu’au départ.
+
+### 38. Quelle est ma prochaine séance ?
+- **Il en reste** : Endurance douce · 1 h, prévue mercredi. Si ce jour ne te va pas, ouvre la séance dans l’onglet Programme et change son jour. → Regarde ta cible d’effort le matin même : elle passe d’abord.
+- **Semaine finie** : Il ne reste aucune séance prévue cette semaine. → Récupère jusqu’à la semaine prochaine.
+
 ## Conseils de bon sens, sans fiche de preuve
 
 Le reste s’appuie sur tes chiffres, sur les règles déjà dans l’app ou sur `docs/PREUVES.md`. Ces conseils-là, non :

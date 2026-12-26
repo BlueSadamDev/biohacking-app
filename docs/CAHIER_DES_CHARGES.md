@@ -583,6 +583,22 @@ Exemple fictif : un sommet à 4 000 m le 13 septembre, plan de 24 semaines déma
 - **Retard important** : trois choix, décaler la date, viser une étape plus courte ou ajouter du temps.
 - Au plus une proposition par semaine ; « Garder le plan » la met de côté.
 
+**8. Volume, organisation et échange de séances** (demandé le 26 décembre 2026)
+
+- **Heures au-delà de ma limite** : si le plan aurait besoin de plus d'heures que ma limite, Aube le dit dans le résumé (heures utiles, plus longue sortie avant et après) et propose de monter. Le besoin vient de la sortie longue visée (au plus la moitié de la semaine) et du volume « Réaliste » (L20), jamais plus que ce que la hausse de 10 % par semaine permet avant la date, ni plus de 12 h. Sans accord, le plan reste dans ma limite.
+- En cours de route : même proposition si je suis « Dans les temps » depuis 4 semaines finies et que le plan plafonne à ma limite ; pas reposée avant 28 jours.
+- **Changer de jour** : une séance pas encore faite se déplace d'aujourd'hui à dimanche ; si le jour est pris, les deux séances s'échangent. Pour cette semaine seulement. Une séance faite ne bouge pas, une étape sur deux jours non plus. Deux séances exigeantes de suite : Aube prévient, sans interdire.
+- **Week-end pour l'endurance** : sortie longue et endurance le week-end, montée et force en semaine si mes jours le permettent. Choisi dans le questionnaire ou dans « Organiser ma semaine » (jours, jour long), à partir du lundi suivant : les semaines passées ne changent pas.
+
+*Précisions de l'étape 5 (26 décembre 2026, choix pratiques dans `settings.ts`, `programAdjust`)* :
+
+- **Une seule proposition à la fois**, dans cet ordre : reprise, semaine plus légère, retard, heures en plus. Elle modifie la suite à partir du lundi suivant ; la date, les phases et les semaines passées ne changent pas.
+- **Semaine plus légère** : alerte de charge, HRV, FC au repos ou récupération des 3 derniers jours (hors fausses alertes), sauf si la semaine suivante est déjà allégée. La semaine légère d'après est recomptée depuis celle-ci.
+- **Reprise** : période finie depuis 7 jours au plus. 80 % du volume après 7 jours d'arrêt, 70 % après 14, 50 % après 28, puis hausse de 10 % au plus par semaine. Moins de 7 jours : le plan continue.
+- **Retard important** (verdict « À revoir ») : « Viser des étapes plus courtes » repart de ma moyenne réelle des 4 dernières semaines ; « Décaler la date » et « Ajouter du temps » ouvrent la question correspondante, avec un nouveau résumé à accepter.
+- **Sortie longue manquée** : le constat de la semaine invite à changer son jour, ou à la laisser passer.
+- **Coach** : rubrique « Programme » (absente sans programme), réponses écrites à « Où en est mon programme ? » et « Quelle est ma prochaine séance ? ».
+
 **Écrans** (canevas « Aube – Lot 7, Programme » ; DESIGN.md, « Écrans du lot 7 ») : nouvel onglet Programme (5 onglets), questionnaire, résumé, rétroplanning, analyse d'une séance, correction d'une activité, import Suunto, ajustement. Sur l'accueil, une seule ligne : la séance prévue aujourd'hui.
 
 **Coach** : le résumé fourni au modèle reçoit l'objectif, la phase, le verdict et les séances de la semaine, écrits par l'app.

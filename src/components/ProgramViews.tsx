@@ -8,6 +8,7 @@ import { milestoneState, type MilestoneState, type Plan, type PlanPhase, type Pr
 import type { MatchVerdict, PhaseTargets, PlannedState } from '@/domain/programWeek';
 import { SETTINGS } from '@/domain/settings';
 import { MILESTONE_STATE, milestoneText, phaseAim, PHASES, PREP, PROGRAM } from '@/domain/texts/program';
+import type { Change } from '@/domain/texts/programAdjust';
 import { plannedDetail, plannedPill, plannedTitle, PROGRAM_WEEK, targetRows } from '@/domain/texts/programWeek';
 
 import { AppText } from './AppText';
@@ -75,6 +76,21 @@ export function TargetsCard({ targets }: { targets: PhaseTargets }) {
         </View>
       ))}
     </Card>
+  );
+}
+
+/** « avant → après », comme l'ajustement d'une alerte. */
+export function ChangeRow({ label, before, after }: Change) {
+  return (
+    <View style={styles.change} accessible accessibilityLabel={`${label} : ${before}, puis ${after}`}>
+      <AppText variant="bodySmall" style={styles.flex}>
+        {label}
+      </AppText>
+      <AppText variant="bodySmall" style={{ color: colors.textMuted }}>
+        {before} →
+      </AppText>
+      <AppText style={styles.changeAfter}>{after}</AppText>
+    </View>
   );
 }
 
@@ -199,6 +215,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   plannedTitle: { fontFamily: fonts.body600, fontSize: 14 },
+  change: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 30 },
+  changeAfter: { fontFamily: fonts.body600, fontSize: 16 },
   targets: { gap: 12 },
   target: { gap: 6 },
   targetHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },

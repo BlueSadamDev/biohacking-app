@@ -1138,6 +1138,14 @@ Maquettes : canevas « Aube – Lot 7, Programme » (valeurs fictives). Rien n'e
 ### Ajustement (étape 5)
 - Même carte que l'ajustement d'une alerte : raison, lignes « avant → après », effet sur la date, « Appliquer » et
   « Garder le plan ». Pause pendant une période : « rien n'est compté en retard ».
+- Onglet Programme : la carte (fond `info` teinté, raison, « Voir la proposition ») passe avant « Cette semaine » ;
+  l'écran « Ajuster ton programme » montre seulement ce qui change, étapes de contrôle comprises. Retard important :
+  « Viser des étapes plus courtes », « Garder le plan », puis « Autres choix » (date, temps).
+- Résumé : carte « Augmenter ton volume ? » sous l'avis, plus longue sortie avant et après, « Passer à 8 h » (secondaire).
+- **Changer de jour** (séance pas encore faite) : la ligne ouvre la liste des jours, « Vendredi · libre » ou « Jeudi ·
+  échange avec force des jambes » ; un toucher suffit, la semaine se met à jour.
+- **Organiser ma semaine** (ligne de l'onglet) : jours, interrupteur « Garder le week-end pour l'endurance », jour long,
+  date d'effet, « Enregistrer ». Mêmes composants que la question « Jours » (`WeekPicker`).
 
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.

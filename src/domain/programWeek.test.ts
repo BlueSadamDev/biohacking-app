@@ -4,8 +4,11 @@ import type { CorrectedSession } from './activityCorrection';
 import { addDays, daysBetween, startOfWeek } from './dates';
 import { buildPlan, type Baseline, type Plan, type SummitAnswers } from './program';
 import {
+  hardInARow,
   isServed,
   judge,
+  moveDays,
+  moveSession,
   packFor,
   plannedSessions,
   programVerdict,
@@ -182,7 +185,7 @@ describe('semaine en cours', () => {
 
 describe('cibles et verdict', () => {
   const inputs = (activities: CorrectedSession[], extra: Partial<ProgramWeekInputs> = {}): ProgramWeekInputs => ({
-    activities, periods: [], links: new Map(), strength: activities.filter((a) => a.exerciseType === 70).map((a) => sets(a.id, 'squat')),
+    activities, periods: [], links: new Map(), moves: new Map(), strength: activities.filter((a) => a.exerciseType === 70).map((a) => sets(a.id, 'squat')),
     zones: new Map(), efforts: new Map(), ...extra,
   });
   const TYPE = { endurance: 56, climb: 68, legs: 70, long: 37 };
@@ -242,5 +245,71 @@ describe('cibles et verdict', () => {
     expect(targets.climb?.value).toBe(250);
     expect(targets.legs).toBeNull();
     expect(targets.climb?.target).toBe(Math.max(...PLAN.milestones.filter((m) => m.phase === 'development').map((m) => m.climbM ?? 0)));
+  });
+});
+
+describe('mon organisation', () => {
+  const a = { ...ANSWERS, weekdays: [1, 2, 3, 4, 6, 0], weekendEndurance: true };
+
+  it('week-end gardé pour l’endurance : sortie longue et endurance le week-end, montée et force en semaine', () => {
+    const plan = buildPlan(a, BASE, '2027-03-24') as Plan;
+    for (const week of plan.weeks) {
+      const list = plannedSessions(plan, a, week);
+      const weekend = list.filter((s) => s.day >= addDays(week.monday, 5));
+      expect(weekend.every((s) => s.kind === 'long' || s.kind === 'endurance')).toBe(true);
+      if (list.filter((s) => s.kind === 'long').length === 1 && list.length > 1) expect(weekend.map((s) => s.kind).sort()).toEqual(['endurance', 'long']);
+    }
+  });
+
+  it('jour long en semaine : il passe au week-end seulement si un jour y est disponible', () => {
+    const day = (weekdays: number[]) => {
+      const x = { ...a, weekdays, longDay: 3 };
+      const plan = buildPlan(x, BASE, '2027-03-24') as Plan;
+      return plannedSessions(plan, x, plan.weeks[0]).find((s) => s.kind === 'long')?.day;
+    };
+    expect(day([1, 3, 0])).toBe('2027-04-04');
+    expect(day([1, 3, 5])).toBe('2027-03-31');
+  });
+
+  it('un changement ne vaut qu’à partir de sa date', () => {
+    const plan = { ...PLAN, layouts: [...PLAN.layouts, { from: '2027-04-05', weekdays: [1, 3, 5, 0], longDay: 0 }] };
+    expect(plannedSessions(plan, ANSWERS, plan.weeks[0])).toEqual(plannedSessions(PLAN, ANSWERS, FIRST));
+    expect(plannedSessions(plan, ANSWERS, plan.weeks[1]).at(-1)).toMatchObject({ kind: 'long', day: '2027-04-11' });
+  });
+});
+
+describe('déplacer une séance', () => {
+  const state = (list: CorrectedSession[] = [], moves = new Map<string, string>(), week = FIRST, today = '2027-03-31') =>
+    weekState(PLAN, ANSWERS, week, list, () => ({ ...NONE, rpe: 3, legs: true }), new Map(), today, moves);
+
+  it('sur un jour pris : les deux séances s’échangent ; sur un jour libre : une seule bouge', () => {
+    const before = state();
+    const long = before.sessions.find((s) => s.kind === 'long')!;
+    const other = before.sessions.find((s) => s.day === '2027-04-01')!;
+    const after = state([], new Map(moveSession(before, long.id, other.day)));
+    expect(after.sessions.find((s) => s.id === long.id)?.day).toBe('2027-04-01');
+    expect(after.sessions.find((s) => s.id === other.id)?.day).toBe('2027-04-03');
+    expect(moveSession(before, long.id, '2027-04-04')).toEqual([[long.id, '2027-04-04']]);
+  });
+
+  it('jamais dans le passé, ni à la place d’une séance faite', () => {
+    const run = activity('2027-03-31', 60, 56);
+    const s = state([run], undefined, undefined, '2027-03-31');
+    const long = s.sessions.find((x) => x.kind === 'long')!;
+    expect(moveDays(s, long.id, '2027-03-31').map((x) => x.day)).toEqual(['2027-04-01', '2027-04-02', '2027-04-04']);
+    expect(moveDays(s, s.sessions.find((x) => x.activity)!.id, '2027-03-31')).toEqual([]);
+  });
+
+  it('les deux jours d’affilée d’une étape restent ensemble', () => {
+    const m = PLAN.milestones.find((x) => x.kind === 'two-days')!;
+    const week = PLAN.weeks.find((x) => addDays(x.monday, 6) === m.by)!;
+    const s = state([], undefined, week, week.monday);
+    for (const x of s.sessions.filter((v) => v.kind === 'long')) expect(moveDays(s, x.id, week.monday)).toEqual([]);
+    expect(moveDays(s, s.sessions[0].id, week.monday).some((d) => d.swapWith?.kind === 'long')).toBe(false);
+  });
+
+  it('signale deux séances exigeantes de suite', () => {
+    expect(hardInARow([planned({ kind: 'legs', day: '2027-04-02' }), planned({ kind: 'long', day: '2027-04-03' })])).toBe(true);
+    expect(hardInARow([planned({ kind: 'endurance', day: '2027-04-02' }), planned({ kind: 'long', day: '2027-04-03' })])).toBe(false);
   });
 });

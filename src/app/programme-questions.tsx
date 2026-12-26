@@ -3,7 +3,7 @@
 
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, BackHandler, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { PrimaryButton, SecondaryButton } from '@/components/Buttons';
@@ -11,7 +11,8 @@ import { ChoiceOption } from '@/components/ChoiceOption';
 import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
 import { NumberField, SettingRow, SettingsGroup, TimeStepper } from '@/components/SettingsControls';
-import { colors, fonts, radius, TOUCH } from '@/components/theme';
+import { colors, fonts, radius } from '@/components/theme';
+import { Chips, toggled, WeekPicker } from '@/components/WeekPicker';
 import { loadPrograms, saveDraft } from '@/db/program';
 import { loadBaseline } from '@/db/programData';
 import { addDays, dayKey } from '@/domain/dates';
@@ -20,11 +21,10 @@ import { parseNumber } from '@/domain/profile';
 import { completeAnswers, isHighAltitude, isValidGoalDate, planMondays, type Baseline, type ClimbPlace, type Pain, type Relief, type SummitDraft } from '@/domain/program';
 import { SETTINGS } from '@/domain/settings';
 import { frenchNumber } from '@/domain/texts/common';
-import { fullDate, monthYear, PAIN_TEXT, PLACE_TEXT, PROGRAM, QUESTIONS, RELIEF_TEXT, shortDay, WEEKDAYS } from '@/domain/texts/program';
+import { fullDate, monthYear, PAIN_TEXT, PLACE_TEXT, PROGRAM, QUESTIONS, RELIEF_TEXT, shortDay } from '@/domain/texts/program';
 
 const Q = QUESTIONS;
 const P = SETTINGS.program;
-const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 type Context = { draft: SummitDraft; set: (patch: SummitDraft) => void; today: string; baseline: Baseline };
 type Question = {
@@ -38,8 +38,6 @@ type Question = {
   skip?: (d: SummitDraft) => boolean;
   view: (props: Context) => React.ReactNode;
 };
-
-const list = <T,>(all: readonly T[] | undefined, item: T): T[] => (all?.includes(item) ? all.filter((x) => x !== item) : [...(all ?? []), item]);
 
 /** Choix unique : une réponse par ligne. */
 function Options<T extends string | boolean>({ options, value, onChange }: { options: readonly [T, string][]; value: T | undefined; onChange: (v: T) => void }) {
@@ -138,28 +136,9 @@ const QUESTION_LIST: Question[] = [
     key: 'days',
     text: Q.days,
     ready: (d) => (d.weekdays?.length ?? 0) >= 2 && d.longDay !== undefined,
-    view: ({ draft, set }) => {
-      const days = draft.weekdays ?? [];
-      const toggle = (day: number) => {
-        const weekdays = list(days, day);
-        set({ weekdays, longDay: draft.longDay !== undefined && weekdays.includes(draft.longDay) ? draft.longDay : undefined });
-      };
-      return (
-        <>
-          <Chips items={WEEK_ORDER.map((d) => [d, WEEKDAYS[d]])} selected={days} onToggle={toggle} multiple />
-          {days.length >= 2 && (
-            <>
-              <AppText variant="label">{Q.days.long}</AppText>
-              <Chips
-                items={WEEK_ORDER.filter((d) => days.includes(d)).map((d) => [d, WEEKDAYS[d]])}
-                selected={draft.longDay === undefined ? [] : [draft.longDay]}
-                onToggle={(longDay) => set({ longDay })}
-              />
-            </>
-          )}
-        </>
-      );
-    },
+    view: ({ draft, set }) => (
+      <WeekPicker value={{ weekdays: draft.weekdays ?? [], longDay: draft.longDay, weekendEndurance: !!draft.weekendEndurance }} onChange={set} />
+    ),
   },
   {
     key: 'kept',
@@ -171,7 +150,7 @@ const QUESTION_LIST: Question[] = [
       return (
         <View style={styles.list}>
           {types.map((t) => (
-            <ChoiceOption key={t} multiple label={exerciseTypeLabel(t)} selected={!!draft.kept?.includes(t)} onPress={() => set({ kept: list(draft.kept, t) })} />
+            <ChoiceOption key={t} multiple label={exerciseTypeLabel(t)} selected={!!draft.kept?.includes(t)} onPress={() => set({ kept: toggled(draft.kept, t) })} />
           ))}
         </View>
       );
@@ -185,7 +164,7 @@ const QUESTION_LIST: Question[] = [
       <Chips
         items={(draft.date ? planMondays(today, draft.date) : []).map((m) => [m, shortDay(m)])}
         selected={draft.unavailable ?? []}
-        onToggle={(m) => set({ unavailable: list(draft.unavailable, m) })}
+        onToggle={(m) => set({ unavailable: toggled(draft.unavailable, m) })}
         multiple
       />
     ),
@@ -243,7 +222,7 @@ const QUESTION_LIST: Question[] = [
     view: ({ draft, set }) => (
       <View style={styles.list}>
         {(Object.entries(PLACE_TEXT) as [ClimbPlace, string][]).map(([p, label]) => (
-          <ChoiceOption key={p} multiple label={label} selected={!!draft.climbPlaces?.includes(p)} onPress={() => set({ climbPlaces: list(draft.climbPlaces, p) })} />
+          <ChoiceOption key={p} multiple label={label} selected={!!draft.climbPlaces?.includes(p)} onPress={() => set({ climbPlaces: toggled(draft.climbPlaces, p) })} />
         ))}
         <ChoiceOption label={Q.places.none} selected={draft.climbPlaces?.length === 0} onPress={() => set({ climbPlaces: [] })} />
       </View>
@@ -417,26 +396,6 @@ function MedicalAnswer({ draft, set }: Context) {
   );
 }
 
-function Chips<T extends string | number>(props: { items: readonly (readonly [T, string])[]; selected: readonly T[]; onToggle: (v: T) => void; multiple?: boolean }) {
-  return (
-    <View style={styles.chips}>
-      {props.items.map(([v, label]) => {
-        const on = props.selected.includes(v);
-        return (
-          <Pressable
-            key={v}
-            accessibilityRole={props.multiple ? 'checkbox' : 'radio'}
-            accessibilityState={props.multiple ? { checked: on } : { selected: on }}
-            onPress={() => props.onToggle(v)}
-            style={[styles.chip, on && styles.chipOn]}>
-            <AppText style={[styles.chipText, on && { color: colors.bg }]}>{label}</AppText>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   soft: { color: colors.textSoft },
   progress: { gap: 8 },
@@ -455,8 +414,4 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body500,
     fontSize: 16,
   },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: TOUCH, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, justifyContent: 'center' },
-  chipOn: { backgroundColor: colors.text, borderColor: colors.text },
-  chipText: { fontFamily: fonts.body600, fontSize: 13, color: colors.textSoft },
 });

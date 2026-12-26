@@ -107,7 +107,7 @@ export function weekCount(state: WeekState): string {
 }
 
 /** Constat de la semaine : une seule chose à garder en tête. */
-export function weekText(view: Pick<ProgramWeekView, 'current' | 'paused'>): string {
+export function weekText(view: Pick<ProgramWeekView, 'current' | 'paused'>, today?: string): string {
   if (view.paused) return PROGRAM_WEEK.paused;
   const { week } = view.current;
   const focus = weekFocus(view.current);
@@ -116,6 +116,9 @@ export function weekText(view: Pick<ProgramWeekView, 'current' | 'paused'>): str
   if (week.phase === 'taper') return PROGRAM.taper;
   if (week.light) return PROGRAM.light;
   const day = 'session' in focus ? weekday(focus.session.day).toLowerCase() : '';
+  if (focus.state === 'long' && today !== undefined && focus.session.day < today) {
+    return `Ta sortie longue de ${day} n’est pas faite : *change son jour*, ou laisse-la passer sans la rattraper.`;
+  }
   if (focus.state === 'long') return `Garde ta *sortie longue de ${day}* : c’est la séance qui compte le plus.`;
   return 'session' in focus ? `Prochaine séance : *${KIND_TEXT[focus.session.kind].toLowerCase()}, ${day}*.` : '';
 }

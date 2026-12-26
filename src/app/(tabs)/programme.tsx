@@ -13,7 +13,7 @@ import { ListRow, RowGroup, Section } from '@/components/ListRows';
 import { PlannedRow, TargetsCard } from '@/components/ProgramViews';
 import { RichText } from '@/components/RichText';
 import { Screen } from '@/components/Screen';
-import { colors } from '@/components/theme';
+import { colors, radius, tint } from '@/components/theme';
 import { usePrograms, type ProgramsView } from '@/components/usePrograms';
 import { deleteDraft, saveDraft, type StoredProgram } from '@/db/program';
 import { loadBaseline } from '@/db/programData';
@@ -22,6 +22,7 @@ import { milestoneState, prepItems, programNow, suggestedHours } from '@/domain/
 import { sessionMinutes } from '@/domain/sessionEffort';
 import { ERRORS } from '@/domain/texts/common';
 import { fullDate, milestoneText, PROGRAM } from '@/domain/texts/program';
+import { ADJUST, adjustReason, ORGANIZE } from '@/domain/texts/programAdjust';
 import { minutesText, PROGRAM_WEEK, VERDICT_TEXT, weekCount, weekText } from '@/domain/texts/programWeek';
 
 export default function ProgramScreen() {
@@ -134,6 +135,15 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
         </AppText>
       </View>
       {now.state === 'goal-day' && <RichText variant="constat" text={PROGRAM.goalDayText} />}
+      {view.adjustment && (
+        <View style={styles.proposal}>
+          <AppText variant="label" style={{ color: colors.infoText }}>
+            {ADJUST.title[view.adjustment.kind]}
+          </AppText>
+          <RichText variant="bodySmall" text={adjustReason(view.adjustment, answers.hours)} />
+          <SecondaryButton title={ADJUST.see} onPress={() => router.push('/programme-ajustement')} />
+        </View>
+      )}
       {week && now.state !== 'goal-day' && (
         <Card style={styles.card}>
           <View style={styles.row}>
@@ -142,7 +152,7 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
             </AppText>
             <AppText variant="small">{weekCount(week.current)}</AppText>
           </View>
-          <RichText variant="constat" text={weekText(week)} />
+          <RichText variant="constat" text={weekText(week, view.today)} />
           {week.current.sessions.map((s) => (
             <PlannedRow
               key={s.id}
@@ -168,6 +178,7 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
       )}
       <RowGroup>
         <ListRow row={{ title: PROGRAM.planRow, detail: next ? PROGRAM.nextStep(milestoneText(next), next.by) : PROGRAM.noStep }} onPress={open} />
+        <ListRow row={{ title: ORGANIZE.title, detail: ORGANIZE.row }} onPress={() => router.push('/programme-semaine')} />
         <ListRow row={{ title: PROGRAM.prepRow, detail: PROGRAM.prepDone(done, items.length) }} onPress={open} />
       </RowGroup>
     </>
@@ -177,6 +188,7 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
 const styles = StyleSheet.create({
   card: { gap: 10 },
   head: { gap: 2 },
+  proposal: { backgroundColor: tint(colors.info), borderRadius: radius.card, padding: 16, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   flex: { flex: 1 },
   name: { fontSize: 20 },

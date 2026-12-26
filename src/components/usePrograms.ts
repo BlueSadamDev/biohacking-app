@@ -4,12 +4,13 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { loadPrograms, type Programs } from '@/db/program';
-import { loadPlanSessions, loadProgramWeek } from '@/db/programData';
+import { loadAdjustment, loadPlanSessions, loadProgramWeek } from '@/db/programData';
 import type { CorrectedSession } from '@/domain/activityCorrection';
 import { dayKey } from '@/domain/dates';
+import type { Adjustment } from '@/domain/programAdjust';
 import type { ProgramWeekView } from '@/domain/programWeek';
 
-export type ProgramsView = Programs & { today: string; sessions: CorrectedSession[]; week: ProgramWeekView | null };
+export type ProgramsView = Programs & { today: string; sessions: CorrectedSession[]; week: ProgramWeekView | null; adjustment: Adjustment | null };
 
 /** `id` : un programme précis (rétroplanning) ; sans `id` : le programme actif et sa semaine. */
 export function usePrograms(id?: string) {
@@ -22,16 +23,19 @@ export function usePrograms(id?: string) {
       const programs = await loadPrograms(today);
       let sessions: CorrectedSession[] = [];
       let week: ProgramWeekView | null = null;
+      let adjustment: Adjustment | null = null;
       if (id) {
         const shown = [programs.active, ...programs.past].find((p) => p?.id === id);
         if (shown) sessions = await loadPlanSessions(shown.plan);
       } else if (programs.active) {
         const loaded = await loadProgramWeek(programs.active, today);
         week = loaded?.view ?? null;
+        // Une proposition illisible ne doit pas cacher la semaine.
+        adjustment = loaded ? await loadAdjustment(programs.active, loaded, today).catch(() => null) : null;
         sessions = loaded ? [...loaded.inputs.activities] : await loadPlanSessions(programs.active.plan);
       }
       if (!current) return;
-      setView({ ...programs, today, sessions, week });
+      setView({ ...programs, today, sessions, week, adjustment });
       setError(false);
     })().catch(() => current && setError(true));
     return () => {

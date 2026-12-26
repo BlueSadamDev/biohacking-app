@@ -45,7 +45,9 @@ export type AnswerId =
   | 'weight-direction'
   | 'fat-change'
   | 'experiment-result'
-  | 'experiment-hidden';
+  | 'experiment-hidden'
+  | 'program-status'
+  | 'program-next';
 
 /** Phrases autour des réponses. */
 export const COACH_ANSWERS = {
@@ -630,6 +632,39 @@ export function writtenAnswer(id: AnswerId, context: CoachContext, settings: Set
             } sur ${b.fatChangeDays} jours. Cela reste une estimation de balance.`,
             'compare avec ton tour de taille à la prochaine mesure.',
           );
+    }
+
+    // --- Programme ---
+    case 'program-status': {
+      if (value('program', 'state') === null || value('program', 'state') === undefined) return null;
+      if (value('program', 'state') === 'before') {
+        return say(`Il commence le ${str('program', 'start')}. D’ici là, rien n’est compté.`, 'garde ton rythme habituel jusqu’au départ.');
+      }
+      if (value('program', 'paused') === true) {
+        return say('Il est en pause pendant ta période : rien n’est compté en retard.', 'reprends quand ta période est finie, je te proposerai une reprise progressive si l’arrêt a été long.');
+      }
+      const place = `Tu es en phase ${str('program', 'phase')}, semaine ${num('program', 'week')} sur ${num('program', 'weeks')}.`;
+      const verdict = str('program', 'verdict');
+      const done = num('program', 'done') ?? 0;
+      const planned = num('program', 'planned') ?? 0;
+      const week = planned === 0 ? ' Rien n’est prévu cette semaine.' : ` Cette semaine, tu as fait ${countOf(done, 'séance')} sur ${planned}.`;
+      const next = str('program', 'next');
+      return say(
+        `${place} ${verdict ? `Avancement : ${verdict.toLowerCase()}.` : 'Il me faut une semaine complète pour juger ton avancement.'}${week}`,
+        next ? `fais ta prochaine séance, ${next.toLowerCase()}.` : 'récupère jusqu’à la semaine prochaine.',
+      );
+    }
+
+    case 'program-next': {
+      if (value('program', 'state') === null || value('program', 'state') === undefined) return null;
+      if (value('program', 'state') === 'before') return say(`Ton programme commence le ${str('program', 'start')}.`, 'garde ton rythme habituel jusqu’au départ.');
+      if (value('program', 'paused') === true) return say('Ton programme est en pause pendant ta période : aucune séance ne t’attend.', 'repose-toi, rien n’est à rattraper.');
+      const next = str('program', 'next');
+      if (!next) return say('Il ne reste aucune séance prévue cette semaine.', 'récupère jusqu’à la semaine prochaine.');
+      return say(
+        `${next}, prévue ${(str('program', 'nextDetail') ?? '').toLowerCase()}. Si ce jour ne te va pas, ouvre la séance dans l’onglet Programme et change son jour.`,
+        'regarde ta cible d’effort le matin même : elle passe d’abord.',
+      );
     }
 
     // --- Expériences ---

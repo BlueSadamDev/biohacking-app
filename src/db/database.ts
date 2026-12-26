@@ -499,6 +499,25 @@ const MIGRATIONS: string[] = [
     saved_ms INTEGER NOT NULL
   );
   `,
+  // 29 – Lot 7 (étape 5) : séances déplacées à la main (un jour par séance) et décisions sur les ajustements
+  // (une par semaine au plus). Ajout seulement.
+  `
+  CREATE TABLE program_move (
+    program_id TEXT NOT NULL,
+    planned_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    saved_ms INTEGER NOT NULL,
+    PRIMARY KEY (program_id, planned_id)
+  );
+  CREATE TABLE program_adjustment (
+    program_id TEXT NOT NULL,
+    week TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    applied INTEGER NOT NULL,
+    saved_ms INTEGER NOT NULL,
+    PRIMARY KEY (program_id, week)
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

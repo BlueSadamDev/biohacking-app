@@ -2,6 +2,7 @@
 // Un seul brouillon et un seul programme actif à la fois.
 
 import type { Plan, PrepItem, SummitAnswers, SummitDraft } from '@/domain/program';
+import type { Adjustment } from '@/domain/programAdjust';
 
 import { getDb, writeSql, writeTransaction } from './database';
 
@@ -88,6 +89,28 @@ export async function startProgram(answers: SummitAnswers, plan: Plan, now = Dat
 
 export async function stopProgram(id: string, now = Date.now()): Promise<void> {
   await writeSql("UPDATE program SET status = 'stopped', ended_ms = ? WHERE id = ?", now, id);
+}
+
+/** Mon organisation de la semaine : jours et week-end, à partir de la date écrite dans le plan. */
+export async function updateProgram(id: string, answers: SummitAnswers, plan: Plan): Promise<void> {
+  await writeSql('UPDATE program SET answers_json = ?, plan_json = ? WHERE id = ?', JSON.stringify(answers), JSON.stringify(plan), id);
+}
+
+/** Décision sur un ajustement : appliqué (plan et réponses remplacés) ou mis de côté jusqu'à la semaine suivante. */
+export async function decideAdjustment(id: string, week: string, adjustment: Pick<Adjustment, 'kind' | 'answers' | 'plan'>, applied: boolean, now = Date.now()): Promise<void> {
+  await writeTransaction(async (tx) => {
+    await tx.runAsync(
+      'INSERT OR REPLACE INTO program_adjustment (program_id, week, kind, applied, saved_ms) VALUES (?, ?, ?, ?, ?)',
+      id,
+      week,
+      adjustment.kind,
+      applied ? 1 : 0,
+      now,
+    );
+    if (applied) {
+      await tx.runAsync('UPDATE program SET answers_json = ?, plan_json = ? WHERE id = ?', JSON.stringify(adjustment.answers), JSON.stringify(adjustment.plan), id);
+    }
+  });
 }
 
 export async function savePrep(id: string, prep: readonly PrepItem[]): Promise<void> {

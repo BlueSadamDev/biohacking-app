@@ -28,6 +28,8 @@ export type SummitAnswers = {
   /** Jours disponibles (0 = dimanche). */
   weekdays: number[];
   longDay: number;
+  /** Week-end gardé pour l'endurance et la sortie longue ; montée et force en semaine. */
+  weekendEndurance?: boolean;
   /** Types d'activités gardées : comptées dans le volume. */
   kept: number[];
   /** Lundis des semaines indisponibles. */
@@ -68,6 +70,8 @@ export type PlanWeek = {
   relief: boolean;
   minutes: number;
   longMinutes: number;
+  /** Volume d'une semaine normale à ce stade du plan (sans arrondi, ni allègement, ni week-end en relief). */
+  level: number;
 };
 export type PlanPhase = { key: PhaseKey; start: string; end: string; weeks: number };
 export type Milestone = {
@@ -88,8 +92,11 @@ export type Plan = {
   weeks: PlanWeek[];
   phases: PlanPhase[];
   milestones: Milestone[];
-  recovery?: PlanRecovery;
+  recovery: PlanRecovery;
+  /** Organisation de mes semaines, de la plus ancienne à la plus récente : un changement vaut à partir de `from`. */
+  layouts: PlanLayout[];
 };
+export type PlanLayout = Pick<SummitAnswers, 'weekdays' | 'longDay' | 'weekendEndurance'> & { from: string };
 
 const minutesOf = (s: { start: number; end: number }) => (s.end - s.start) / 60_000;
 
@@ -126,9 +133,12 @@ export function suggestedHours(baseline: Baseline, settings: Settings = SETTINGS
   return Math.min(p.hoursMax, Math.max(p.hoursMin, Math.round(baseline.weeklyMinutes / 60)));
 }
 
+/** Lundi qui vient, ou aujourd'hui si c'est un lundi. */
+export const nextMonday = (today: string): string => startOfWeek(addDays(today, 6));
+
 /** Lundis du plan : de lundi prochain (ou aujourd'hui) à la semaine de la veille de la date. */
 export function planMondays(today: string, goal: string): string[] {
-  const start = startOfWeek(addDays(today, 6));
+  const start = nextMonday(today);
   const last = startOfWeek(addDays(goal, -1));
   const count = daysBetween(start, last) / 7 + 1;
   return count > 0 ? Array.from({ length: Math.round(count) }, (_, i) => addDays(start, 7 * i)) : [];
@@ -195,37 +205,87 @@ export function buildPlan(answers: SummitAnswers, baseline: Baseline, today: str
   const mondays = planMondays(today, answers.date);
   const phaseOf = phaseLengths(mondays.length, settings).flatMap(([key, n]) => Array<PhaseKey>(n).fill(key));
 
+  const firstLong = baseline.longestWalk ?? (answers.longestMinutes ?? 0) * p.declaredLongShare;
+  const slots = mondays.map((monday, i) => ({ monday, phase: phaseOf[i] }));
+  const weeks = layWeeks(slots, slots, answers, {
+    level:
+      Math.min(answers.hours * 60, Math.max(p.startFloorMinutes, baseline.weeklyMinutes ?? 0)) *
+      (answers.pain === 'none' ? 1 : p.painStartShare),
+    walks: [{ day: addDays(mondays[0], -1), minutes: Math.max(p.longFloorMinutes, firstLong) }],
+    sinceLight: 0,
+    relief: p.reliefWeekends[answers.relief],
+  }, settings);
+
+  const phases: PlanPhase[] = [];
+  for (const week of weeks) {
+    const last = phases[phases.length - 1];
+    if (last?.key === week.phase) last.weeks += 1;
+    else phases.push({ key: week.phase, start: week.monday, end: '', weeks: 1 });
+  }
+  phases.forEach((ph, i) => (ph.end = addDays(phases[i + 1]?.start ?? answers.date, -1)));
+
+  return {
+    start: mondays[0],
+    goal: answers.date,
+    weeks,
+    phases,
+    milestones: buildMilestones(answers, weeks, settings),
+    recovery: baseline.recovery ?? {},
+    layouts: [layoutFrom(answers, mondays[0])],
+  };
+}
+
+export const layoutFrom = (a: Pick<SummitAnswers, 'weekdays' | 'longDay' | 'weekendEndurance'>, from: string): PlanLayout => ({
+  from,
+  weekdays: a.weekdays,
+  longDay: a.longDay,
+  weekendEndurance: !!a.weekendEndurance,
+});
+
+type Slot = { monday: string; phase: PhaseKey };
+type Start = {
+  /** Volume de la première semaine normale. */
+  level: number;
+  /** Marches récentes : la plus longue des 30 jours limite la suivante. */
+  walks: readonly { day: string; minutes: number }[];
+  /** Semaines depuis la dernière semaine légère. */
+  sinceLight: number;
+  /** Week-ends en relief à placer. */
+  relief: number;
+  /** La première semaine est légère, quoi qu'il arrive. */
+  lightFirst?: boolean;
+};
+
+/** Volume et sortie longue de chaque semaine. `all` : tout le plan, pour situer l'allègement. */
+function layWeeks(slots: readonly Slot[], all: readonly Slot[], answers: SummitAnswers, start: Start, settings: Settings): PlanWeek[] {
+  const p = settings.program;
   // 1. Semaines légères et indisponibles (une semaine indisponible repose déjà).
-  let sinceLight = 0;
-  const shape = mondays.map((monday, i) => {
-    const phase = phaseOf[i];
+  let sinceLight = start.sinceLight;
+  const shape = slots.map(({ monday, phase }, i) => {
     const unavailable = answers.unavailable.includes(monday);
     sinceLight = unavailable ? 0 : sinceLight + 1;
-    const light = phase !== 'taper' && sinceLight === p.lightWeekEvery;
+    const light = phase !== 'taper' && !unavailable && (sinceLight >= p.lightWeekEvery || (i === 0 && !!start.lightFirst));
     if (light) sinceLight = 0;
     return { monday, phase, unavailable, light };
   });
   const reliefWeeks = new Set(
     spread(
       shape.filter((x) => (x.phase === 'development' || x.phase === 'specific') && !x.light && !x.unavailable).map((x) => x.monday),
-      p.reliefWeekends[answers.relief],
+      start.relief,
     ),
   );
 
   // 2. Volume et sortie longue, semaine après semaine.
   const cap = answers.hours * 60;
-  const climbTarget = climbTargetOf(answers, settings);
-  const longTarget = Math.min(p.longTargetMaxMinutes, Math.max(p.longTargetMinMinutes, (climbTarget / p.climbPerHour) * 60));
-  const firstLong = baseline.longestWalk ?? (answers.longestMinutes ?? 0) * p.declaredLongShare;
-  const longs: { day: string; minutes: number }[] = [{ day: addDays(mondays[0], -1), minutes: Math.max(p.longFloorMinutes, firstLong) }];
-  let level =
-    Math.min(cap, Math.max(p.startFloorMinutes, baseline.weeklyMinutes ?? 0)) * (answers.pain === 'none' ? 1 : p.painStartShare);
+  const longTarget = longTargetOf(answers, settings);
+  const longs = [...start.walks];
+  let level = Math.min(cap, start.level);
   let started = false;
-  const taperWeeks = shape.filter((x) => x.phase === 'taper').map((x) => x.monday);
+  const taperWeeks = all.filter((x) => x.phase === 'taper').map((x) => x.monday);
 
-  const weeks = shape.map((x): PlanWeek => {
+  return shape.map((x): PlanWeek => {
     const base = { ...x, relief: reliefWeeks.has(x.monday) };
-    if (x.unavailable) return { ...base, minutes: 0, longMinutes: 0 };
+    if (x.unavailable) return { ...base, minutes: 0, longMinutes: 0, level };
     const recent = longs.filter((l) => daysBetween(l.day, x.monday) <= p.longSessionWindowDays).map((l) => l.minutes);
     const longest = Math.max(p.longFloorMinutes, ...recent);
     let minutes: number;
@@ -240,23 +300,72 @@ export function buildPlan(answers: SummitAnswers, baseline: Baseline, today: str
     const long = base.relief ? Math.min(longTarget, longest * (1 + p.longSessionMaxRise)) : inTown;
     longs.push({ day: addDays(x.monday, 6), minutes: long });
     // Un week-end en relief s'ajoute aux heures habituelles.
-    return { ...base, minutes: roundDown(minutes + long - inTown, 5), longMinutes: roundDown(long, 15) };
+    return { ...base, minutes: roundDown(minutes + long - inTown, 5), longMinutes: roundDown(long, 15), level };
   });
+}
 
-  const phases: PlanPhase[] = [];
-  for (const week of weeks) {
-    const last = phases[phases.length - 1];
-    if (last?.key === week.phase) last.weeks += 1;
-    else phases.push({ key: week.phase, start: week.monday, end: '', weeks: 1 });
-  }
-  phases.forEach((ph, i) => (ph.end = addDays(phases[i + 1]?.start ?? answers.date, -1)));
+/** Durée visée de la plus longue sortie (minutes). */
+export function longTargetOf(answers: SummitAnswers, settings: Settings = SETTINGS): number {
+  const p = settings.program;
+  return Math.min(p.longTargetMaxMinutes, Math.max(p.longTargetMinMinutes, (climbTargetOf(answers, settings) / p.climbPerHour) * 60));
+}
 
-  return { start: mondays[0], goal: answers.date, weeks, phases, milestones: buildMilestones(answers, weeks, climbTarget, settings), recovery: baseline.recovery ?? {} };
+export type Rebuild = {
+  /** Volume repris, en part du niveau prévu avant `from`. */
+  share?: number;
+  lightFirst?: boolean;
+  /** Marches vraiment faites : la suite repart d'elles, pas de celles prévues. */
+  walks: readonly { day: string; minutes: number }[];
+};
+
+/** Suite du plan recalculée à partir du lundi `from` ; date, phases et semaines passées ne changent pas. */
+export function rebuildPlan(plan: Plan, answers: SummitAnswers, from: string, change: Rebuild, settings: Settings = SETTINGS): Plan {
+  const p = settings.program;
+  const kept = plan.weeks.filter((x) => x.monday < from);
+  const next = plan.weeks.filter((x) => x.monday >= from);
+  if (next.length === 0) return plan;
+  const lastRest = kept.findLastIndex((x) => x.light || x.unavailable);
+  const share = change.share ?? 1;
+  const last = kept.at(-1);
+  // Sans baisse, la hausse prévue la semaine d'après est gardée.
+  const usual = last ? last.level * (last.light || last.unavailable || share < 1 || next[0].phase === 'taper' ? 1 : 1 + p.maxWeeklyVolumeRise) : next[0].level;
+  const weeks = [
+    ...kept,
+    ...layWeeks(
+      next,
+      plan.weeks,
+      answers,
+      {
+        level: (change.lightFirst && last ? last.level : usual) * share,
+        walks: change.walks,
+        sinceLight: share < 1 ? 0 : kept.length - 1 - lastRest,
+        relief: Math.max(0, p.reliefWeekends[answers.relief] - kept.filter((x) => x.relief).length),
+        lightFirst: change.lightFirst,
+      },
+      settings,
+    ),
+  ];
+  const past = plan.milestones.filter((m) => m.by < from);
+  const future = buildMilestones(answers, weeks, settings).filter((m) => m.by >= from && !past.some((x) => x.id === m.id));
+  return { ...plan, weeks, milestones: [...past, ...future] };
+}
+
+/** Heures par semaine dont le plan aurait besoin au-delà de ma limite ; null si ma limite suffit. */
+export function extraHours(answers: SummitAnswers, build: (a: SummitAnswers) => Plan | null, settings: Settings = SETTINGS): number | null {
+  const p = settings.program;
+  const forLong = longTargetOf(answers, settings) / p.longShareOfWeek / 60;
+  const useful = Math.min(p.hoursMax, Math.ceil(Math.max(forLong, p.feasibility.summit.hours[0])));
+  if (useful <= answers.hours) return null;
+  // La hausse de 10 % par semaine ne permet pas toujours d'aller jusque-là avant la date.
+  const levels = build({ ...answers, hours: useful })?.weeks.filter((x) => x.phase !== 'taper').map((x) => x.level) ?? [];
+  const reached = Math.min(useful, Math.ceil(Math.max(0, ...levels) / 60 - 1e-6));
+  return reached > answers.hours ? reached : null;
 }
 
 /** Une ou deux étapes mesurables par phase, sauf pendant l'entretien et l'allègement. */
-function buildMilestones(answers: SummitAnswers, weeks: readonly PlanWeek[], climbTarget: number, settings: Settings): Milestone[] {
+function buildMilestones(answers: SummitAnswers, weeks: readonly PlanWeek[], settings: Settings): Milestone[] {
   const p = settings.program;
+  const climbTarget = climbTargetOf(answers, settings);
   const canClimb = answers.climbPlaces.length > 0 && !excludesLegs(answers.pain, settings);
   const milestone = (week: PlanWeek, kind: Milestone['kind'], withClimb: boolean): Milestone => {
     const minutes = kind === 'two-days' ? roundDown(week.longMinutes * p.twoDaysShare, 15) : week.longMinutes;

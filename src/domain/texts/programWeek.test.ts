@@ -15,7 +15,7 @@ const ANSWERS: SummitAnswers = {
 const PLAN = buildPlan(ANSWERS, { weeklyMinutes: 240, longestWalk: 120, types: [] }, '2027-03-24') as Plan;
 const start = new Date(2027, 2, 31, 18).getTime();
 const cross: CorrectedSession = { id: 'c', start, end: start + 55 * 60_000, exerciseType: 1001, origin: 'test' };
-const inputs: ProgramWeekInputs = { activities: [cross], periods: [], links: new Map(), strength: [], zones: new Map([['c', [2, 10, 20, 15, 3]]]), efforts: new Map([['c', 7]]) };
+const inputs: ProgramWeekInputs = { activities: [cross], periods: [], links: new Map(), moves: new Map(), strength: [], zones: new Map([['c', [2, 10, 20, 15, 3]]]), efforts: new Map([['c', 7]]) };
 const view = (day: string, extra: Partial<ProgramWeekInputs> = {}) => programWeekView(PLAN, ANSWERS, { ...inputs, ...extra }, day, day)!;
 
 it('semaine : comptes, constat et ce qu’il faut garder', () => {

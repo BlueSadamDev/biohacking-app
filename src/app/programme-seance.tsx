@@ -16,11 +16,11 @@ import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
 import { colors } from '@/components/theme';
 import { loadPrograms } from '@/db/program';
-import { loadProgramWeek, saveLink } from '@/db/programData';
+import { loadProgramWeek, saveLink, saveMoves } from '@/db/programData';
 import { hasClimb, originalTypeOf, type CorrectedSession } from '@/domain/activityCorrection';
 import { dayKey } from '@/domain/dates';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
-import type { PlannedState, ProgramWeekView } from '@/domain/programWeek';
+import { moveDays, moveSession, type PlannedState, type ProgramWeekView, type WeekState } from '@/domain/programWeek';
 import { sessionMinutes } from '@/domain/sessionEffort';
 import { isStrengthSession } from '@/domain/strength';
 import { correctRow } from '@/domain/texts/activities';
@@ -39,6 +39,7 @@ import {
   plannedTitle,
   PROGRAM_WEEK,
 } from '@/domain/texts/programWeek';
+import { hardText, moveLabel, ORGANIZE } from '@/domain/texts/programAdjust';
 import { watchRow } from '@/domain/texts/suunto';
 
 type Data = {
@@ -82,10 +83,12 @@ export default function ProgramSessionScreen() {
   useFocusEffect(refresh);
 
   function attach(programId: string, sessionId: string, plannedId: string | null | undefined) {
+    save(saveLink(programId, sessionId, plannedId));
+  }
+
+  function save(action: Promise<void>) {
     setError(null);
-    saveLink(programId, sessionId, plannedId)
-      .then(refresh)
-      .catch(() => setError(ERRORS.save));
+    action.then(refresh).catch(() => setError(ERRORS.save));
   }
 
   return (
@@ -96,31 +99,57 @@ export default function ProgramSessionScreen() {
       {data?.activity ? (
         <Analysis data={data} activity={data.activity} onAttach={attach} />
       ) : (
-        data?.planned && <Todo planned={data.planned} />
+        data?.planned && <Todo planned={data.planned} state={data.view.current} onMove={(moves) => save(saveMoves(data.programId, moves))} />
       )}
       {error && <RichText variant="bodySmall" text={error} style={{ color: colors.low }} />}
     </Screen>
   );
 }
 
-/** Séance prévue, pas encore faite. */
-function Todo({ planned }: { planned: PlannedState }) {
+/** Séance prévue, pas encore faite : ce qu'elle demande, et changer de jour ou l'échanger. */
+function Todo({ planned, state, onMove }: { planned: PlannedState; state: WeekState; onMove: (moves: [string, string][]) => void }) {
+  const [choosing, setChoosing] = useState(false);
+  const days = moveDays(state, planned.id, dayKey(new Date()));
+  const warning = hardText(state.sessions);
   return (
-    <Card style={styles.card}>
-      <View style={styles.row}>
-        <AppText variant="strong" style={styles.flex}>
-          {plannedTitle(planned)}
+    <>
+      <Card style={styles.card}>
+        <View style={styles.row}>
+          <AppText variant="strong" style={styles.flex}>
+            {plannedTitle(planned)}
+          </AppText>
+          <Pill text={plannedPill(planned)} />
+        </View>
+        <AppText variant="bodySmall" style={styles.muted}>
+          {plannedDetail(planned)}
         </AppText>
-        <Pill text={plannedPill(planned)} />
-      </View>
-      <AppText variant="bodySmall" style={styles.muted}>
-        {plannedDetail(planned)}
-      </AppText>
-      <AppText variant="label">{PROGRAM_WEEK.how}</AppText>
-      <RichText variant="constat" text={howText(planned.kind)} />
-      <AppText variant="label">{PROGRAM_WEEK.counts}</AppText>
-      <AppText variant="bodySmall">{countsText(planned)}</AppText>
-    </Card>
+        <AppText variant="label">{PROGRAM_WEEK.how}</AppText>
+        <RichText variant="constat" text={howText(planned.kind)} />
+        <AppText variant="label">{PROGRAM_WEEK.counts}</AppText>
+        <AppText variant="bodySmall">{countsText(planned)}</AppText>
+      </Card>
+      {days.length > 0 && (
+        <RowGroup>
+          <ListRow row={{ title: ORGANIZE.move, detail: ORGANIZE.moveHelp }} onPress={() => setChoosing(!choosing)} />
+        </RowGroup>
+      )}
+      {choosing && (
+        <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={ORGANIZE.move}>
+          {days.map(({ day, swapWith }) => (
+            <ChoiceOption
+              key={day}
+              label={moveLabel(day, swapWith)}
+              selected={false}
+              onPress={() => {
+                setChoosing(false);
+                onMove(moveSession(state, planned.id, day));
+              }}
+            />
+          ))}
+        </View>
+      )}
+      {warning && <RichText variant="bodySmall" text={warning} />}
+    </>
   );
 }
 

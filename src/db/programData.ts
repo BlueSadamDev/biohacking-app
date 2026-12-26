@@ -1,16 +1,18 @@
 // Lecture des données utiles au programme (lot 7) : point de départ (étape 3), semaine et analyse d'une séance (étape 4).
 
 import type { CorrectedSession } from '@/domain/activityCorrection';
-import { dayKey, startOfWeek } from '@/domain/dates';
+import { addDays, dayKey, startOfWeek } from '@/domain/dates';
 import { effectiveHrMax } from '@/domain/profile';
 import { programBaseline, type Baseline, type Plan, type PlanRecovery } from '@/domain/program';
+import { proposeAdjustment, type Adjustment, type AdjustmentKind } from '@/domain/programAdjust';
 import { programWeekView, type ProgramWeekInputs, type ProgramWeekView } from '@/domain/programWeek';
 import { SETTINGS } from '@/domain/settings';
 import type { SportGroup } from '@/domain/sportRecovery';
 import { sessionZones, type ZoneMinutes } from '@/domain/zones';
 
 import { getUserSettings } from './appSettings';
-import { getDb, writeSql } from './database';
+import { loadRecentAlerts } from './alerts';
+import { getDb, writeSql, writeTransaction } from './database';
 import { loadExerciseHeartRate, loadExercises } from './healthData';
 import { loadPeriods } from './periods';
 import type { StoredProgram } from './program';
@@ -61,6 +63,34 @@ async function loadLinks(programId: string): Promise<Map<string, string | null>>
   return new Map(rows.map((r) => [r.session_id, r.planned_id]));
 }
 
+/** Mes déplacements de séances pour ce programme. */
+async function loadMoves(programId: string): Promise<Map<string, string>> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ planned_id: string; day: string }>('SELECT planned_id, day FROM program_move WHERE program_id = ?', programId);
+  return new Map(rows.map((r) => [r.planned_id, r.day]));
+}
+
+/** Déplace une séance, ou en échange deux : les deux jours sont écrits ensemble. */
+export async function saveMoves(programId: string, moves: readonly (readonly [string, string])[], now = Date.now()): Promise<void> {
+  await writeTransaction(async (tx) => {
+    for (const [plannedId, day] of moves) {
+      await tx.runAsync('INSERT OR REPLACE INTO program_move (program_id, planned_id, day, saved_ms) VALUES (?, ?, ?, ?)', programId, plannedId, day, now);
+    }
+  });
+}
+
+/** Ajustement proposé aujourd'hui, recalculé à chaque lecture ; null s'il n'y a rien à changer. */
+export async function loadAdjustment(program: StoredProgram, loaded: { view: ProgramWeekView; inputs: ProgramWeekInputs }, today: string): Promise<Adjustment | null> {
+  const db = await getDb();
+  const [alerts, rows] = await Promise.all([
+    loadRecentAlerts(addDays(today, -SETTINGS.programAdjust.alertDays)),
+    db.getAllAsync<{ week: string; kind: AdjustmentKind; applied: number }>('SELECT week, kind, applied FROM program_adjustment WHERE program_id = ?', program.id),
+  ]);
+  const { activities, periods } = loaded.inputs;
+  const log = rows.map((r) => ({ week: r.week, kind: r.kind, applied: r.applied === 1 }));
+  return proposeAdjustment({ plan: program.plan, answers: program.answers, view: loaded.view, activities, periods, alerts, log }, today);
+}
+
 /** `undefined` : laisser Aube choisir ; null : aucune séance prévue. */
 export async function saveLink(programId: string, sessionId: string, plannedId: string | null | undefined, now = Date.now()): Promise<void> {
   if (plannedId === undefined) {
@@ -85,11 +115,12 @@ export async function loadProgramWeek(
   const { plan, answers } = program;
   const shown = day < plan.start ? plan.start : day;
   const weekMs = msOf(startOfWeek(shown));
-  const [activities, samples, periods, links, efforts, strength, user] = await Promise.all([
+  const [activities, samples, periods, links, moves, efforts, strength, user] = await Promise.all([
     loadPlanSessions(plan),
     loadExerciseHeartRate(weekMs),
     loadPeriods(),
     loadLinks(program.id),
+    loadMoves(program.id),
     loadSessionEfforts(weekMs),
     loadStrengthEntries(plan.start),
     getUserSettings(),
@@ -102,7 +133,7 @@ export async function loadProgramWeek(
     if (z) zones.set(s.id, z);
   }
   const rated = new Map([...efforts.values()].flatMap((e) => (e.rpe === null ? [] : [[e.sessionId, e.rpe] as const])));
-  const inputs: ProgramWeekInputs = { activities, periods, links, strength, zones, efforts: rated };
+  const inputs: ProgramWeekInputs = { activities, periods, links, moves, strength, zones, efforts: rated };
   const view = programWeekView(plan, answers, inputs, shown, dayKey(now));
   return view && { view, inputs };
 }

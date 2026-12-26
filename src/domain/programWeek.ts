@@ -7,7 +7,7 @@
 import type { CorrectedSession } from './activityCorrection';
 import { addDays, dayKey, daysBetween, startOfWeek } from './dates';
 import { isTaggedDay, type Period } from './periods';
-import { climbFor, climbTargetOf, milestoneState, weekSessions, type Milestone, type PhaseKey, type Plan, type PlanWeek, type SessionKind, type SummitAnswers } from './program';
+import { climbFor, climbTargetOf, milestoneState, weekSessions, type Milestone, type PhaseKey, type Plan, type PlanLayout, type PlanWeek, type SessionKind, type SummitAnswers } from './program';
 import { sessionMinutes } from './sessionEffort';
 import { SETTINGS, type Settings } from './settings';
 import type { StrengthEntry } from './strength';
@@ -34,6 +34,16 @@ export function packFor(phase: PhaseKey, packKg: number | null, settings: Settin
   return phase === 'specific' ? packKg : null;
 }
 
+const isWeekend = (weekday: number) => weekday === 0 || weekday === 6;
+
+/** Organisation en vigueur cette semaine-là ; le jour long passe au week-end s'il est gardé pour l'endurance. */
+export function layoutOf(plan: Plan, monday: string): PlanLayout {
+  const layout = plan.layouts.findLast((l) => l.from <= monday) ?? plan.layouts[0];
+  if (!layout.weekendEndurance || isWeekend(layout.longDay)) return layout;
+  const weekend = [6, 0].find((d) => layout.weekdays.includes(d));
+  return weekend === undefined ? layout : { ...layout, longDay: weekend };
+}
+
 /** Séances prévues d'une semaine du plan, dans l'ordre des jours. */
 export function plannedSessions(plan: Plan, answers: SummitAnswers, week: PlanWeek, settings: Settings = SETTINGS): PlannedSession[] {
   const p = settings.programWeek;
@@ -41,6 +51,7 @@ export function plannedSessions(plan: Plan, answers: SummitAnswers, week: PlanWe
   const end = addDays(week.monday, 6);
   const milestone = plan.milestones.find((m) => m.by === end);
   const position = plan.weeks.filter((x) => x.phase === week.phase).findIndex((x) => x.monday === week.monday);
+  const layout = layoutOf(plan, week.monday);
   const dayOf = (weekday: number) => addDays(week.monday, (weekday + 6) % 7);
   const long: Omit<PlannedSession, 'id' | 'day'> = {
     kind: 'long',
@@ -49,7 +60,7 @@ export function plannedSessions(plan: Plan, answers: SummitAnswers, week: PlanWe
     packKg: !week.light && position % p.packEveryWeeks === 0 ? packFor(week.phase, answers.packKg, settings) : null,
     fixed: week.relief ? 'relief' : milestone ? 'walk' : null,
   };
-  const longDay = dayOf(answers.longDay);
+  const longDay = dayOf(layout.longDay);
   let longs: PlannedSession[] = [{ ...long, id: `${week.monday}-long`, day: longDay }];
   if (milestone?.kind === 'two-days') {
     // Deux jours d'affilée, dans la même semaine : le jour long et le suivant (samedi et dimanche au plus tard).
@@ -58,12 +69,12 @@ export function plannedSessions(plan: Plan, answers: SummitAnswers, week: PlanWe
   }
 
   const taken = new Set(longs.map((x) => x.day));
-  const free = [...answers.weekdays].map(dayOf).filter((d) => !taken.has(d)).sort();
+  const free = layout.weekdays.map(dayOf).filter((d) => !taken.has(d)).sort();
   const rest = week.minutes - longs.reduce((sum, x) => sum + x.minutes, 0);
-  const others = weekSessions(answers, settings).filter((k) => k !== 'long');
+  const others = weekSessions({ ...answers, weekdays: layout.weekdays }, settings).filter((k) => k !== 'long');
   const kinds = keepFitting(others, Math.min(free.length, Math.floor(rest / p.minSessionMinutes)));
   const durations = split(kinds, rest, settings);
-  const days = placeSessions(kinds, free, longs.map((x) => x.day), plan.recovery ?? {}, settings);
+  const days = placeSessions(kinds, free, longs.map((x) => x.day), plan.recovery, !!layout.weekendEndurance, settings);
   let endurance = 0;
   const placed = kinds.map((kind, i): PlannedSession => {
     const suffix = kind === 'endurance' && endurance++ > 0 ? `-${endurance}` : '';
@@ -91,7 +102,7 @@ function split(kinds: readonly SessionKind[], total: number, settings: Settings)
 }
 
 /** Jours qui espacent le mieux les séances exigeantes, d'après ma récupération par sport quand elle est connue. */
-function placeSessions(kinds: readonly SessionKind[], free: readonly string[], longDays: readonly string[], recovery: Plan['recovery'] & object, settings: Settings): string[] {
+function placeSessions(kinds: readonly SessionKind[], free: readonly string[], longDays: readonly string[], recovery: Plan['recovery'], weekendEndurance: boolean, settings: Settings): string[] {
   const p = settings.programWeek;
   const need = (kind: SessionKind) => (kind === 'endurance' ? 1 : (recovery[kind] ?? p.hardGapDays));
   // Jours jusqu'à la séance suivante, semaine après semaine.
@@ -102,6 +113,8 @@ function placeSessions(kinds: readonly SessionKind[], free: readonly string[], l
       const all = [...kinds.map((kind, i) => ({ kind, day: chosen[i] })), ...longDays.map((day) => ({ kind: 'long' as SessionKind, day }))];
       let cost = 0;
       for (const a of all) {
+        // Week-end gardé pour l'endurance : elle y va d'abord, la montée et la force restent en semaine si possible.
+        if (weekendEndurance && a.kind !== 'long' && daysBetween(startOfWeek(a.day), a.day) >= 5) cost += a.kind === 'endurance' ? -30 : 100;
         for (const b of all) {
           if (a === b) continue;
           const days = gap(a.day, b.day);
@@ -189,6 +202,37 @@ function goalFit(s: CorrectedSession, planned: Pick<PlannedSession, 'kind' | 'fi
   return full.includes(type) ? 'full' : partial.includes(type) ? 'partial' : other;
 }
 
+/** Séances déplacées par moi : identifiant de la séance, nouveau jour. */
+export type ProgramMoves = ReadonlyMap<string, string>;
+
+/** Jours proposés pour une séance : d'aujourd'hui à dimanche, sauf un jour déjà pris par une séance faite ou figée. */
+export function moveDays(state: WeekState, id: string, today: string): { day: string; swapWith: PlannedState | null }[] {
+  const session = state.sessions.find((s) => s.id === id);
+  if (!session || session.activity || isPaired(session, state.sessions)) return [];
+  return Array.from({ length: 7 }, (_, i) => addDays(state.week.monday, i))
+    .filter((day) => day >= today && day !== session.day)
+    .map((day) => ({ day, swapWith: state.sessions.find((s) => s.day === day) ?? null }))
+    .filter(({ swapWith }) => !swapWith || (!swapWith.activity && !isPaired(swapWith, state.sessions)));
+}
+
+/** Les deux jours d'affilée d'une étape de contrôle ne se séparent pas. */
+const isPaired = (s: PlannedSession, all: readonly PlannedSession[]): boolean =>
+  s.kind === 'long' && all.filter((x) => x.kind === 'long').length > 1;
+
+/** Déplacer une séance ; si le jour est pris, les deux s'échangent. */
+export function moveSession(state: WeekState, id: string, day: string): [string, string][] {
+  const session = state.sessions.find((s) => s.id === id);
+  if (!session) return [];
+  const other = state.sessions.find((s) => s.day === day && s.id !== id);
+  return [[id, day], ...(other ? [[other.id, session.day] as [string, string]] : [])];
+}
+
+/** Deux séances exigeantes deux jours de suite dans la semaine (hors étape sur deux jours). */
+export function hardInARow(sessions: readonly PlannedSession[]): boolean {
+  const hard = sessions.filter((s) => s.kind !== 'endurance' && !isPaired(s, sessions));
+  return hard.some((a) => hard.some((b) => daysBetween(a.day, b.day) === 1));
+}
+
 /** Rattachement fait par moi : une séance prévue, ou null pour « aucune ». */
 export type ProgramLinks = ReadonlyMap<string, string | null>;
 export type PlannedState = PlannedSession & { activity: CorrectedSession | null; match: Match | null; passed: boolean };
@@ -213,10 +257,13 @@ export function weekState(
   factsOf: FactsOf,
   links: ProgramLinks,
   today: string,
+  moves: ProgramMoves = new Map(),
   settings: Settings = SETTINGS,
 ): WeekState {
   const p = settings.programWeek;
-  const planned = plannedSessions(plan, answers, week, settings);
+  const planned = plannedSessions(plan, answers, week, settings)
+    .map((x) => ({ ...x, day: moves.get(x.id) ?? x.day }))
+    .sort((a, b) => a.day.localeCompare(b.day));
   const inWeek = activities
     .filter((s) => startOfWeek(dayKey(s.start)) === week.monday && sessionMinutes(s) >= p.minActivityMinutes)
     .sort((a, b) => a.start - b.start);
@@ -362,6 +409,7 @@ export type ProgramWeekInputs = {
   activities: readonly CorrectedSession[];
   periods: readonly Period[];
   links: ProgramLinks;
+  moves: ProgramMoves;
   /** Séries saisies depuis le début du plan. */
   strength: readonly StrengthEntry[];
   /** Zones et notes d'effort de la semaine affichée ; absentes pour les semaines passées. */
@@ -379,6 +427,8 @@ export function legsWorked(s: CorrectedSession, entries: readonly StrengthEntry[
 
 export type ProgramWeekView = {
   current: WeekState;
+  /** Semaines finies, de la plus ancienne à la plus récente. */
+  past: WeekState[];
   targets: PhaseTargets;
   verdict: ProgramVerdict | null;
   paused: boolean;
@@ -395,11 +445,12 @@ export function programWeekView(plan: Plan, answers: SummitAnswers, inputs: Prog
     rpe: inputs.efforts.get(s.id) ?? null,
     legs: legsWorked(s, strength),
   });
-  const stateOf = (x: PlanWeek, facts: FactsOf) => weekState(plan, answers, x, activities, facts, links, today, settings);
+  const stateOf = (x: PlanWeek, facts: FactsOf) => weekState(plan, answers, x, activities, facts, links, today, inputs.moves, settings);
   const past = plan.weeks.filter((x) => addDays(x.monday, 6) < today).map((x) => stateOf(x, (s) => ({ ...NO_FACTS, legs: legsWorked(s, strength) })));
   const current = stateOf(week, factsOf);
   return {
     current,
+    past,
     targets: phaseTargets(plan, past, current, activities, periods, settings),
     verdict: programVerdict(plan, past, activities, periods, today, settings),
     paused: isTaggedDay(today, periods),

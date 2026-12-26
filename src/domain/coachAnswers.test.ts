@@ -1,7 +1,7 @@
 // Réponses du coach écrites par l'app : chaque bouton a une réponse, dans tous les états des données
 // (fictives), et les questions tapées de même sens reçoivent la même.
 
-import { COACH_EFFORT_TARGET, COACH_EXPERIMENTS, COACH_TODAY, coachInputs } from './__fixtures__/coach';
+import { COACH_EFFORT_TARGET, COACH_EXPERIMENTS, COACH_TODAY, coachInputs, coachProgram } from './__fixtures__/coach';
 import { series } from './__fixtures__/nights';
 import { answerFor, answerIdFor } from './coachAnswers';
 import { buildCoachContext, type CoachContext, type CoachInputs } from './coachContext';
@@ -46,6 +46,9 @@ const STATES: Record<string, CoachContext> = {
   'charge trop élevée': full({ load: okLoad(1.6, 'high') }),
   calibration: full({ nights: few, recap: buildRecap(few, COACH_TODAY) }),
   'profil incomplet': full({ load: { state: 'profile-missing', missing: ['hrMax'] }, hrMax: null, effortTarget: { state: 'profile-missing', missing: ['hrMax'] } }),
+  'programme en cours': full({ program: coachProgram() }),
+  'programme pas commencé': full({ program: coachProgram(-2) }),
+  'programme en pause': full({ program: coachProgram(5, [{ id: 'p', type: 'travel', start: COACH_TODAY, end: null }]) }),
   'base vide': buildCoachContext(EMPTY),
 };
 
@@ -83,6 +86,8 @@ describe('réponses écrites du coach', () => {
       ['Comment mieux récupérer ?', 'recovery-better'],
       ['Comment alléger mon entraînement sans perdre ma forme ?', 'load-ease'],
       ['Mon poids évolue-t-il bien ?', 'weight-direction'],
+      ['Suis-je en retard sur mon programme ?', 'program-status'],
+      ['C’est quoi ma prochaine séance ?', 'program-next'],
     ];
     expect(typed.map(([t]) => [t, idOf(t)])).toEqual(typed);
   });
@@ -156,5 +161,13 @@ describe('réponses écrites du coach', () => {
     const msg = buildUserMessage(STATES['semaine difficile'], { kind: 'question', text: 'Parle-moi de la zone 2' });
     expect(msg).toContain('À savoir (écrit par l\'app');
     expect(msg).toContain('vélo tranquille');
+  });
+
+  it('programme : objectif, phase et prochaine séance écrits par l’app ; rien sans programme', () => {
+    const line = (ctx: CoachContext) => ctx.sections.find((x) => x.key === 'program')?.line;
+    expect(line(STATES['programme en cours'])).toMatch(/objectif « Sommet fictif ».*phase \S+.*semaine 5 sur.*prochaine séance/);
+    expect(line(STATES['programme en pause'])).toContain('rien n’est compté en retard');
+    expect(line(STATES['semaine difficile'])).toBeUndefined();
+    expect(ask(STATES['semaine difficile'], 'Où en est mon programme ?')?.text).toContain('aucun programme en cours');
   });
 });

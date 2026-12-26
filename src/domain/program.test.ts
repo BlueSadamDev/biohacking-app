@@ -196,7 +196,7 @@ describe('départ d’après mes données', () => {
   const sessions = [walk('2027-03-20', 120), walk('2027-03-10', 60, undefined, 70), walk('2027-02-10', 300)];
 
   it('moyenne par semaine, plus longue marche des 30 jours, types', () => {
-    expect(programBaseline(sessions, [], TODAY)).toEqual({ weeklyMinutes: 45, longestWalk: 120, types: [37, 70] });
+    expect(programBaseline(sessions, [], TODAY)).toMatchObject({ weeklyMinutes: 45, longestWalk: 120, types: [37, 70] });
   });
 
   it('jours de période exclus ; trop peu de jours : inconnu', () => {

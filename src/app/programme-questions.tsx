@@ -1,4 +1,4 @@
-// Questionnaire « Sommet » (lot 7, étape 3 ; DESIGN.md, « Écrans du lot 7 ») : une question par écran, avec ce à quoi
+// Questionnaire « Sommet », « Course » ou « Force » (lot 7, étapes 3 et 6 ; DESIGN.md, « Écrans du lot 7 ») : une question par écran, avec ce à quoi
 // sert la réponse. Chaque « Suivant » garde les réponses : on peut quitter et reprendre.
 
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -18,24 +18,42 @@ import { loadBaseline } from '@/db/programData';
 import { addDays, dayKey } from '@/domain/dates';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
 import { parseNumber } from '@/domain/profile';
-import { completeAnswers, isHighAltitude, isValidGoalDate, planMondays, type Baseline, type ClimbPlace, type Pain, type Relief, type SummitDraft } from '@/domain/program';
+import {
+  completeAnswers,
+  goalOf,
+  isHighAltitude,
+  isValidGoalDate,
+  planMondays,
+  type Baseline,
+  type ClimbPlace,
+  type Goal,
+  type Pain,
+  type ProgramDraft,
+  type RaceAnswers,
+  type RaceDistance,
+  type Relief,
+  type StrengthAnswers,
+} from '@/domain/program';
 import { SETTINGS } from '@/domain/settings';
+import { EXERCISE_LABEL, EXERCISES, type Exercise } from '@/domain/strength';
 import { frenchNumber } from '@/domain/texts/common';
-import { fullDate, monthYear, PAIN_TEXT, PLACE_TEXT, PROGRAM, QUESTIONS, RELIEF_TEXT, shortDay } from '@/domain/texts/program';
+import { AIM_TEXT, DISTANCE_TEXT, EQUIPMENT_TEXT, EXPERIENCE_TEXT, fullDate, GOAL_TEXT, monthYear, PAIN_TEXT, PLACE_TEXT, PROGRAM, QUESTIONS, RELIEF_TEXT, shortDay } from '@/domain/texts/program';
 
 const Q = QUESTIONS;
 const P = SETTINGS.program;
 
-type Context = { draft: SummitDraft; set: (patch: SummitDraft) => void; today: string; baseline: Baseline };
+type Context = { draft: ProgramDraft; set: (patch: ProgramDraft) => void; today: string; baseline: Baseline };
 type Question = {
   key: string;
+  /** Objectifs concernés ; absent : tous. */
+  goals?: readonly Goal[];
   text: { q: string; why: string };
   /** « Suivant » n'est actif qu'avec une réponse. */
-  ready: (d: SummitDraft, today: string) => boolean;
+  ready: (d: ProgramDraft, today: string) => boolean;
   /** Valeur prudente de « Je ne sais pas » ; absente : la question demande une réponse. */
-  unknown?: SummitDraft;
+  unknown?: ProgramDraft;
   /** Question sans effet pour cet objectif : sautée. */
-  skip?: (d: SummitDraft) => boolean;
+  skip?: (d: ProgramDraft) => boolean;
   view: (props: Context) => React.ReactNode;
 };
 
@@ -50,7 +68,7 @@ function Options<T extends string | boolean>({ options, value, onChange }: { opt
   );
 }
 
-function NumberAnswer(props: { label: string; unit: string; value: number | null | undefined; max: number; onChange: (v: number | undefined) => void }) {
+function NumberAnswer(props: { label: string; unit: string; value: number | null | undefined; max: number; decimals?: number; onChange: (v: number | undefined) => void }) {
   return (
     <SettingRow label={props.label}>
       <NumberField
@@ -58,7 +76,7 @@ function NumberAnswer(props: { label: string; unit: string; value: number | null
         label={props.label}
         value={props.value ?? null}
         unit={props.unit}
-        parse={(t) => parseNumber(t, 0, props.max)}
+        parse={(t) => parseNumber(t, 0, props.max, props.decimals)}
         format={frenchNumber}
         onCommit={(v) => props.onChange(v ?? undefined)}
       />
@@ -66,26 +84,168 @@ function NumberAnswer(props: { label: string; unit: string; value: number | null
   );
 }
 
+function NameAnswer({ draft, set, placeholder }: Context & { placeholder: string }) {
+  return (
+    <TextInput
+      value={draft.name ?? ''}
+      onChangeText={(name) => set({ name })}
+      maxLength={P.nameMax}
+      placeholder={placeholder}
+      placeholderTextColor={colors.textMuted}
+      accessibilityLabel={placeholder}
+      style={styles.input}
+    />
+  );
+}
+
+/** Nombre choisi par pas de un. */
+function CountAnswer(props: { label: string; value: number; min: number; max: number; text?: (n: number) => string; onChange: (n: number) => void }) {
+  const change = (delta: number) => props.onChange(Math.min(props.max, Math.max(props.min, props.value + delta)));
+  return (
+    <SettingRow label={props.label}>
+      <TimeStepper label={props.label} text={props.text?.(props.value) ?? String(props.value)} onMinus={() => change(-1)} onPlus={() => change(1)} minusLabel="moins" plusLabel="plus" />
+    </SettingRow>
+  );
+}
+
+const between = (n: number | undefined, unknown: number, min: number, max: number) => Math.min(max, Math.max(min, n || unknown));
+/** Ce qu'Aube connaît déjà pour cet objectif, sans remplacer une réponse donnée. */
+function prefill(goal: Goal, draft: ProgramDraft, b: Baseline): ProgramDraft {
+  if (goal === 'race') {
+    return {
+      goal,
+      runs: draft.runs ?? between(b.runsPerWeek, P.race.runsUnknown, P.race.runsMin, P.race.runsMax),
+      longestRunMinutes: draft.longestRunMinutes ?? (b.longestRecentRun ? Math.round(b.longestRecentRun) : undefined),
+    };
+  }
+  if (goal === 'strength') return { goal, sessions: draft.sessions ?? between(b.strengthPerWeek, P.strength.sessionsUnknown, P.strength.sessionsMin, P.strength.sessionsMax) };
+  return { goal };
+}
+const goalIs = (d: ProgramDraft, goal: Goal) => goalOf(d) === goal;
+const knownOneRm = (b: Baseline, e: Exercise) => (b.oneRm?.[e] ? Math.round(b.oneRm[e] * 2) / 2 : undefined);
+
 const QUESTION_LIST: Question[] = [
   {
-    key: 'name',
-    text: Q.name,
-    ready: (d) => !!d.name?.trim(),
-    view: ({ draft, set }) => (
-      <TextInput
-        value={draft.name ?? ''}
-        onChangeText={(name) => set({ name })}
-        maxLength={P.nameMax}
-        placeholder={Q.name.placeholder}
-        placeholderTextColor={colors.textMuted}
-        accessibilityLabel={Q.name.placeholder}
-        style={styles.input}
+    key: 'goal',
+    text: Q.goal,
+    ready: (d) => !!d.goal,
+    view: ({ draft, set, baseline }) => (
+      <Options options={Object.entries(GOAL_TEXT) as [Goal, string][]} value={draft.goal} onChange={(goal) => set(prefill(goal, draft, baseline))} />
+    ),
+  },
+  { key: 'name', goals: ['summit'], text: Q.name, ready: (d) => !!d.name?.trim(), view: (c) => <NameAnswer {...c} placeholder={Q.name.placeholder} /> },
+  { key: 'raceName', goals: ['race'], text: Q.raceName, ready: (d) => !!d.name?.trim(), view: (c) => <NameAnswer {...c} placeholder={Q.raceName.placeholder} /> },
+  {
+    key: 'exercise',
+    goals: ['strength'],
+    text: Q.exercise,
+    ready: (d) => !!d.exercise,
+    view: ({ draft, set, baseline }) => (
+      <Options
+        options={EXERCISES.map((e) => [e, EXERCISE_LABEL[e]] as const)}
+        value={draft.exercise}
+        onChange={(exercise) => exercise !== draft.exercise && set({ exercise, currentKg: knownOneRm(baseline, exercise), targetKg: undefined })}
       />
     ),
   },
+  {
+    key: 'loads',
+    goals: ['strength'],
+    text: Q.loads,
+    ready: (d) => !!d.currentKg && !!d.targetKg && d.targetKg > d.currentKg,
+    view: ({ draft, set, baseline }) => (
+      <>
+        <SettingsGroup title="" footer={draft.exercise && knownOneRm(baseline, draft.exercise) ? Q.loads.known : undefined}>
+          <NumberAnswer label={Q.loads.current} unit="kg" decimals={1} value={draft.currentKg} max={P.strength.maxKg} onChange={(currentKg) => set({ currentKg })} />
+          <NumberAnswer label={Q.loads.target} unit="kg" decimals={1} value={draft.targetKg} max={P.strength.maxKg} onChange={(targetKg) => set({ targetKg })} />
+        </SettingsGroup>
+        {!!draft.currentKg && !!draft.targetKg && draft.targetKg <= draft.currentKg && <AppText variant="bodySmall">{Q.loads.higher}</AppText>}
+      </>
+    ),
+  },
+  {
+    key: 'distance',
+    goals: ['race'],
+    text: Q.distance,
+    ready: (d) => !!d.distance && (d.distance !== 'trail' || (!!d.trailKm && d.trailClimbM !== undefined)),
+    view: ({ draft, set }) => (
+      <>
+        <Options options={Object.entries(DISTANCE_TEXT) as [RaceDistance, string][]} value={draft.distance} onChange={(distance) => set({ distance })} />
+        {draft.distance === 'trail' && (
+          <SettingsGroup title="">
+            <NumberAnswer label={Q.distance.km} unit="km" value={draft.trailKm} max={P.race.trailMaxKm} onChange={(trailKm) => set({ trailKm })} />
+            <NumberAnswer label={Q.distance.climb} unit="m" value={draft.trailClimbM} max={P.race.trailMaxClimbM} onChange={(trailClimbM) => set({ trailClimbM })} />
+          </SettingsGroup>
+        )}
+      </>
+    ),
+  },
   { key: 'date', text: Q.date, ready: (d, today) => !!d.date && isValidGoalDate(today, d.date), view: (c) => <DateAnswer {...c} /> },
+  { key: 'aim', goals: ['race'], text: Q.aim, ready: (d) => !!d.aim && !(d.aim === 'time' && (d.distance === 'trail' || !d.targetMinutes)), view: (c) => <AimAnswer {...c} /> },
+  {
+    key: 'runs',
+    goals: ['race'],
+    text: Q.runs,
+    ready: (d) => !!d.runs,
+    view: ({ draft, set }) => (
+      <SettingsGroup title="">
+        <CountAnswer label={Q.runs.label} value={draft.runs ?? P.race.runsUnknown} min={P.race.runsMin} max={P.race.runsMax} onChange={(runs) => set({ runs })} />
+      </SettingsGroup>
+    ),
+  },
+  {
+    key: 'longestRun',
+    goals: ['race'],
+    text: Q.longestRun,
+    ready: (d) => d.longestRunMinutes !== undefined,
+    unknown: { longestRunMinutes: null },
+    view: ({ draft, set }) => (
+      <SettingsGroup title="">
+        <NumberAnswer label={Q.longestRun.label} unit="min" value={draft.longestRunMinutes} max={P.walkMaxHours * 60} onChange={(longestRunMinutes) => set({ longestRunMinutes })} />
+      </SettingsGroup>
+    ),
+  },
+  {
+    key: 'alreadyDone',
+    goals: ['race'],
+    text: Q.alreadyDone,
+    ready: (d) => d.alreadyDone !== undefined,
+    view: ({ draft, set }) => (
+      <Options options={[[true, Q.alreadyDone.yes], [false, Q.alreadyDone.no]]} value={draft.alreadyDone} onChange={(alreadyDone) => set({ alreadyDone })} />
+    ),
+  },
+  {
+    key: 'experience2',
+    goals: ['strength'],
+    text: Q.experience2,
+    ready: (d) => !!d.experience,
+    view: ({ draft, set }) => (
+      <Options options={Object.entries(EXPERIENCE_TEXT) as [StrengthAnswers['experience'], string][]} value={draft.experience} onChange={(experience) => set({ experience })} />
+    ),
+  },
+  {
+    key: 'sessions',
+    goals: ['strength'],
+    text: Q.sessions,
+    ready: (d) => !!d.sessions,
+    view: ({ draft, set }) => (
+      <SettingsGroup title="">
+        <CountAnswer label={Q.sessions.label} value={draft.sessions ?? P.strength.sessionsUnknown} min={P.strength.sessionsMin} max={P.strength.sessionsMax} onChange={(sessions) => set({ sessions })} />
+      </SettingsGroup>
+    ),
+  },
+  {
+    key: 'equipment',
+    goals: ['strength'],
+    text: Q.equipment,
+    ready: (d) => !!d.equipment,
+    view: ({ draft, set }) => (
+      <Options options={Object.entries(EQUIPMENT_TEXT) as [StrengthAnswers['equipment'], string][]} value={draft.equipment} onChange={(equipment) => set({ equipment })} />
+    ),
+  },
   {
     key: 'altitude',
+    goals: ['summit'],
     text: Q.altitude,
     // null : « Je ne sais pas » déjà répondu.
     ready: (d) => d.altitudeM !== undefined && d.altitudeM !== 0,
@@ -98,6 +258,7 @@ const QUESTION_LIST: Question[] = [
   },
   {
     key: 'effort',
+    goals: ['summit'],
     text: Q.effort,
     ready: (d) => !!d.days && !!d.climbM,
     unknown: { days: 1, climbM: P.climbUnknownM },
@@ -110,6 +271,7 @@ const QUESTION_LIST: Question[] = [
   },
   {
     key: 'guide',
+    goals: ['summit'],
     text: Q.guide,
     ready: (d) => !!d.guide,
     view: ({ draft, set }) => (
@@ -121,13 +283,9 @@ const QUESTION_LIST: Question[] = [
     text: Q.hours,
     ready: (d) => !!d.hours,
     view: ({ draft, set, baseline }) => {
-      const hours = draft.hours ?? P.hoursUnknown;
-      const change = (delta: number) => set({ hours: Math.min(P.hoursMax, Math.max(P.hoursMin, hours + delta)) });
       return (
         <SettingsGroup title="" footer={baseline.weeklyMinutes === null ? undefined : Q.hours.known}>
-          <SettingRow label={Q.hours.label}>
-            <TimeStepper label={Q.hours.label} text={Q.hours.value(hours)} onMinus={() => change(-1)} onPlus={() => change(1)} minusLabel="moins" plusLabel="plus" />
-          </SettingRow>
+          <CountAnswer label={Q.hours.label} value={draft.hours ?? P.hoursUnknown} min={P.hoursMin} max={P.hoursMax} text={Q.hours.value} onChange={(hours) => set({ hours })} />
         </SettingsGroup>
       );
     },
@@ -135,9 +293,9 @@ const QUESTION_LIST: Question[] = [
   {
     key: 'days',
     text: Q.days,
-    ready: (d) => (d.weekdays?.length ?? 0) >= 2 && d.longDay !== undefined,
+    ready: (d) => (d.weekdays?.length ?? 0) >= 2 && (goalIs(d, 'strength') || d.longDay !== undefined),
     view: ({ draft, set }) => (
-      <WeekPicker value={{ weekdays: draft.weekdays ?? [], longDay: draft.longDay, weekendEndurance: !!draft.weekendEndurance }} onChange={set} />
+      <WeekPicker value={{ weekdays: draft.weekdays ?? [], longDay: draft.longDay, weekendEndurance: !!draft.weekendEndurance }} onChange={set} long={!goalIs(draft, 'strength')} />
     ),
   },
   {
@@ -179,6 +337,7 @@ const QUESTION_LIST: Question[] = [
   { key: 'medical', text: Q.medical, ready: (d) => d.medicalOk !== undefined, view: (c) => <MedicalAnswer {...c} /> },
   {
     key: 'longest',
+    goals: ['summit'],
     text: Q.longest,
     ready: (d) => d.longestMinutes !== undefined,
     unknown: { longestMinutes: null },
@@ -196,6 +355,7 @@ const QUESTION_LIST: Question[] = [
   },
   {
     key: 'experience',
+    goals: ['summit'],
     text: Q.experience,
     ready: (d) => !!d.altitudeExperience,
     skip: (d) => !isHighAltitude(d.altitudeM),
@@ -209,6 +369,7 @@ const QUESTION_LIST: Question[] = [
   },
   {
     key: 'gear',
+    goals: ['summit'],
     text: Q.gear,
     ready: (d) => d.gear !== undefined,
     skip: (d) => !isHighAltitude(d.altitudeM),
@@ -216,6 +377,7 @@ const QUESTION_LIST: Question[] = [
   },
   {
     key: 'places',
+    goals: ['summit'],
     text: Q.places,
     ready: (d) => d.climbPlaces !== undefined,
     unknown: { climbPlaces: [] },
@@ -230,6 +392,7 @@ const QUESTION_LIST: Question[] = [
   },
   {
     key: 'relief',
+    goals: ['summit'],
     text: Q.relief,
     ready: (d) => !!d.relief,
     unknown: { relief: 'none' },
@@ -237,6 +400,7 @@ const QUESTION_LIST: Question[] = [
   },
   {
     key: 'pack',
+    goals: ['summit'],
     text: Q.pack,
     ready: (d) => d.packKg !== undefined,
     unknown: { packKg: null },
@@ -248,9 +412,11 @@ const QUESTION_LIST: Question[] = [
   },
 ];
 
+const questionsFor = (d: ProgramDraft) => QUESTION_LIST.filter((q) => (!q.goals || q.goals.includes(goalOf(d))) && !q.skip?.(d));
+
 export default function QuestionsScreen() {
   const router = useRouter();
-  const [data, setData] = useState<{ draft: SummitDraft; baseline: Baseline; today: string } | null>(null);
+  const [data, setData] = useState<{ draft: ProgramDraft; baseline: Baseline; today: string } | null>(null);
   /** Question ouverte directement depuis le résumé. */
   const { question: wanted } = useLocalSearchParams<{ question?: string }>();
   const [index, setIndex] = useState(0);
@@ -261,7 +427,7 @@ export default function QuestionsScreen() {
       const today = dayKey(new Date());
       const [programs, baseline] = await Promise.all([loadPrograms(today), loadBaseline()]);
       const draft = programs.draft ?? {};
-      setIndex(Math.max(0, QUESTION_LIST.filter((q) => !q.skip?.(draft)).findIndex((q) => q.key === wanted)));
+      setIndex(Math.max(0, questionsFor(draft).findIndex((q) => q.key === wanted)));
       setData({ draft, baseline, today });
     })().catch(() => setError(PROGRAM.loadError));
   }, [wanted]);
@@ -289,12 +455,12 @@ export default function QuestionsScreen() {
   }
 
   const { draft, today, baseline } = data;
-  const questions = QUESTION_LIST.filter((q) => !q.skip?.(draft));
+  const questions = questionsFor(draft);
   const question = questions[Math.min(index, questions.length - 1)];
   const last = index >= questions.length - 1;
-  const set = (patch: SummitDraft) => setData((d) => d && { ...d, draft: { ...d.draft, ...patch } });
+  const set = (patch: ProgramDraft) => setData((d) => d && { ...d, draft: { ...d.draft, ...patch } });
 
-  async function next(patch: SummitDraft = {}, toSummary = last) {
+  async function next(patch: ProgramDraft = {}, toSummary = last) {
     const updated = { ...draft, ...patch };
     set(patch);
     setError(null);
@@ -333,6 +499,32 @@ export default function QuestionsScreen() {
       {question.unknown && <SecondaryButton title={Q.unknown} onPress={() => next(question.unknown)} />}
       <AppText variant="small">{Q.later}</AppText>
     </Screen>
+  );
+}
+
+/** But de la course ; un temps visé seulement sur une distance plate. */
+function AimAnswer({ draft, set }: Context) {
+  const A = Q.aim;
+  const minutes = draft.targetMinutes;
+  const [h, setH] = useState(minutes === undefined ? undefined : Math.floor(minutes / 60));
+  const [m, setM] = useState(minutes === undefined ? undefined : minutes % 60);
+  const update = (hours: number | undefined, mins: number | undefined) => {
+    setH(hours);
+    setM(mins);
+    const total = (hours ?? 0) * 60 + (mins ?? 0);
+    set({ targetMinutes: total > 0 ? total : undefined });
+  };
+  const options = (Object.entries(AIM_TEXT) as [RaceAnswers['aim'], string][]).filter(([k]) => k !== 'time' || draft.distance !== 'trail');
+  return (
+    <>
+      <Options options={options} value={draft.aim} onChange={(aim) => set({ aim })} />
+      {draft.aim === 'time' && draft.distance !== 'trail' && (
+        <SettingsGroup title="" footer={A.note}>
+          <NumberAnswer label={A.hours} unit="h" value={h} max={9} onChange={(v) => update(v, m)} />
+          <NumberAnswer label={A.minutes} unit="min" value={m} max={59} onChange={(v) => update(h, v)} />
+        </SettingsGroup>
+      )}
+    </>
   );
 }
 

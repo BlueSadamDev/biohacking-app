@@ -535,7 +535,7 @@ Exemple fictif : un sommet à 4 000 m le 13 septembre, plan de 24 semaines déma
 
 *Précisions de l'étape 3 (26 décembre 2026, choix pratiques dans `settings.ts`, `program`)* :
 
-- La question « Objectif » n'apparaîtra qu'avec les objectifs Course et Force (étape 6). La montée de la plus longue marche n'est pas demandée : elle ne changerait pas le plan. Les questions d'altitude et de matériel sont sautées sous 3 000 m.
+- La question « Objectif » n'apparaît qu'avec les objectifs Course et Force (étape 6). La montée de la plus longue marche n'est pas demandée : elle ne changerait pas le plan. Les questions d'altitude et de matériel sont sautées sous 3 000 m.
 - Le plan commence le lundi suivant et se termine la veille de la date ; date possible de 2 à 104 semaines.
 - Départ : au moins 2 h par semaine ; 20 % de moins en cas de douleur (genou, pied, hanche ou dos : ni montée ni force des jambes). Moyenne calculée hors jours de période, avec au moins 14 jours.
 - Sortie longue : au plus la moitié du volume d'une semaine en ville ; un week-end en relief peut dépasser les heures habituelles. Durée visée d'après 80 % de la montée du plus gros jour, à 200 m par heure de sortie, entre 3 h et 7 h.
@@ -616,6 +616,21 @@ Exemple fictif : un sommet à 4 000 m le 13 septembre, plan de 24 semaines déma
 6. Questionnaires « Course » et « Force ».
 
 *Condition de passage : un programme suivi 4 semaines ; au moins une activité corrigée, une séance Suunto réunie et un ajustement proposé, tous jugés justes à l'usage.*
+
+*Précisions de l'étape 6, objectifs Course et Force (26 décembre 2026, choix pratiques dans `settings.ts`, `program.race` et `program.strength`)* :
+
+- La question « Objectif » (Gravir un sommet, Préparer une course, Soulever plus lourd) vient en premier et choisit les suivantes. Un seul programme actif à la fois : un autre objectif arrête l'ancien, qui reste consultable ; le modifier le remplace.
+- **Course** : plus longue sortie visée 1 h 15 (10 km), 1 h 50 (semi), 3 h (marathon) ; trail : 60 % de la durée estimée (kilomètres, plus un par 100 m de montée, à 8 minutes), entre 1 h 30 et 5 h. Un trail de 30 km « plats » ou plus suit les seuils du marathon.
+- Aucune course de la semaine n'est plus longue que la sortie longue, dont la hausse est limitée à 10 % ; durées arrondies à 5 minutes. Trail : montée dans chaque sortie longue de la phase Spécifique.
+- Une séance intense par semaine au plus, à partir de 3 courses par semaine et sans douleur aux jambes : en Spécifique et en Allègement pour finir à l'aise, dès le Développement pour un temps. Jamais pour seulement finir.
+- Un temps visé (pas pour un trail) ajoute une étape : courir la moitié de la distance (10 km au plus) à l'allure visée. Sans distance de la montre : « Distance manquante ».
+- L'avis baisse d'un cran avec une douleur aux jambes, ou un temps visé pour une première fois.
+- Séance intense faite : au moins 15 % du temps en zones 4 et 5, sinon note d'effort de 7 ou plus ; à moitié : « En partie » ; sinon « Autre apport ».
+- **Force** : 1RM estimé prérempli, charge visée au-dessus. Séries et charges par phase (fiche L22), arrondies à 2,5 kg en dessous. Les jours libres servent à l'endurance douce (2 au plus). Pas de jour de sortie longue.
+- Étapes de contrôle : un 1RM estimé par phase, atteint à 98 % avec les séries notées. Sans barre : ni charge ni étape, et l'avis est plus prudent. Une douleur qui touche l'exercice le retire.
+- Séance de musculation : « Équivalente » si l'exercice visé est noté, « En partie » sinon.
+- En retard important, la suite repart de ma charge réelle, avec la hausse prévue au départ : la dernière étape peut donc baisser.
+- Aucune séance le jour de l'épreuve, quel que soit l'objectif.
 
 ## 5. Indicateurs et règles de calcul
 

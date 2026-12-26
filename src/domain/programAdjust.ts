@@ -4,10 +4,11 @@
 import type { CorrectedSession } from './activityCorrection';
 import { addDays, dayKey, daysBetween, startOfWeek } from './dates';
 import type { Period } from './periods';
-import { extraHours, nextMonday, rebuildPlan, type Milestone, type Plan, type PlanWeek, type SummitAnswers } from './program';
+import { bestOneRm, extraHours, longTypesOf, nextMonday, rebuildPlan, type Goal, type Milestone, type Plan, type PlanWeek, type ProgramAnswers } from './program';
 import type { ProgramWeekView } from './programWeek';
 import { sessionMinutes } from './sessionEffort';
 import { SETTINGS, type Settings } from './settings';
+import type { StrengthEntry } from './strength';
 
 export type AdjustmentKind = 'resume' | 'lighten' | 'late' | 'more-hours';
 /** Décision déjà prise, une par semaine au plus. */
@@ -20,7 +21,7 @@ export type Adjustment = {
   days: number | null;
   /** Première semaine modifiée. */
   from: string;
-  answers: SummitAnswers;
+  answers: ProgramAnswers;
   plan: Plan;
   before: PlanWeek;
   after: PlanWeek;
@@ -28,19 +29,21 @@ export type Adjustment = {
 
 export type AdjustInputs = {
   plan: Plan;
-  answers: SummitAnswers;
+  answers: ProgramAnswers;
   view: ProgramWeekView;
   activities: readonly CorrectedSession[];
   periods: readonly Period[];
   /** Alertes récentes, hors fausses alertes. */
   alerts: readonly { rule: string; date: string }[];
   log: readonly AdjustmentLog[];
+  /** Séries saisies (objectif force). */
+  strength?: readonly StrengthEntry[];
 };
 
-/** Marches des 30 derniers jours, qui limitent la prochaine sortie longue. */
-export function recentWalks(activities: readonly CorrectedSession[], today: string, settings: Settings = SETTINGS): { day: string; minutes: number }[] {
+/** Sorties (marches, ou courses pour une course) des 30 derniers jours, qui limitent la prochaine sortie longue. */
+export function recentWalks(activities: readonly CorrectedSession[], goal: Goal, today: string, settings: Settings = SETTINGS): { day: string; minutes: number }[] {
   return activities
-    .filter((s) => settings.program.walkTypes.includes(s.exerciseType) && daysBetween(dayKey(s.start), today) <= settings.program.longSessionWindowDays)
+    .filter((s) => longTypesOf(goal, settings).includes(s.exerciseType) && daysBetween(dayKey(s.start), today) <= settings.program.longSessionWindowDays)
     .map((s) => ({ day: dayKey(s.start), minutes: sessionMinutes(s) }));
 }
 
@@ -50,7 +53,7 @@ export function proposeAdjustment(i: AdjustInputs, today: string, settings: Sett
   const from = nextMonday(today);
   const before = plan.weeks.find((x) => x.monday === from);
   if (today < plan.start || !before || view.paused || i.log.some((l) => l.week === startOfWeek(today))) return null;
-  const walks = recentWalks(i.activities, today, settings);
+  const walks = recentWalks(i.activities, plan.kind, today, settings);
   const make = (kind: AdjustmentKind, next: Plan, extra: Partial<Adjustment> = {}): Adjustment | null => {
     const after = next.weeks.find((x) => x.monday === from);
     return after ? { kind, rule: null, days: null, from, answers, plan: next, before, after, ...extra } : null;
@@ -78,7 +81,9 @@ export function proposeAdjustment(i: AdjustInputs, today: string, settings: Sett
     const done = i.activities.filter((s) => recent.includes(startOfWeek(dayKey(s.start)))).reduce((sum, s) => sum + sessionMinutes(s), 0);
     const level = plan.weeks.filter((x) => x.monday < from).at(-1)?.level ?? before.level;
     const real = recent.length ? Math.max(settings.program.startFloorMinutes, done / recent.length) : level;
-    return make('late', rebuildPlan(plan, answers, from, { share: Math.min(1, real / level), walks }, settings));
+    const lifted = answers.goal === 'strength' ? bestOneRm(i.strength ?? [], answers.exercise, addDays(today, -settings.strength.stagnationDays), today) : 0;
+    const oneRm = answers.goal === 'strength' ? { oneRm: lifted || answers.currentKg } : {};
+    return make('late', rebuildPlan(plan, answers, from, { share: Math.min(1, real / level), walks, ...oneRm }, settings));
   }
 
   // 4. Le plan plafonne à ma limite, et je le tiens : proposer plus d'heures.
@@ -86,7 +91,7 @@ export function proposeAdjustment(i: AdjustInputs, today: string, settings: Sett
   const waited = !lastAsked || daysBetween(lastAsked, today) >= a.moreHoursEveryDays;
   const atLimit = before.level >= answers.hours * 60 * a.atLimitShare;
   if (view.verdict === 'on-track' && view.past.length >= a.moreHoursMinWeeks && atLimit && waited && before.phase !== 'taper') {
-    const build = (x: SummitAnswers) => rebuildPlan(plan, x, from, { walks }, settings);
+    const build = (x: ProgramAnswers) => rebuildPlan(plan, x, from, { walks }, settings);
     const hours = extraHours(answers, build, settings);
     if (hours !== null) return make('more-hours', build({ ...answers, hours }), { answers: { ...answers, hours } });
   }

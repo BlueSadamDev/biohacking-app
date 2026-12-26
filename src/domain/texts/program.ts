@@ -1,8 +1,9 @@
 // Textes du programme (lot 7, étape 3 ; DESIGN.md, « Écrans du lot 7 »).
 
-import type { ClimbPlace, Feasibility, Limit, Milestone, MilestoneState, Pain, PhaseKey, PrepItem, Relief, SessionKind, SummitAnswers } from '../program';
+import { goalOf, weekSessions, type ClimbPlace, type Feasibility, type Goal, type Limit, type Milestone, type MilestoneState, type Pain, type PhaseKey, type PrepItem, type ProgramAnswers, type RaceAnswers, type RaceDistance, type Relief, type SessionKind, type StrengthAnswers } from '../program';
 import { packFor } from '../programWeek';
 import { SETTINGS } from '../settings';
+import { EXERCISE_LABEL } from '../strength';
 import { countOf, frenchNumber, hoursMinutes, joinList } from './common';
 
 function day(key: string, options: Intl.DateTimeFormatOptions): string {
@@ -20,7 +21,7 @@ export const shortDay = (key: string): string => day(key, { day: 'numeric', mont
 
 export const PROGRAM = {
   title: 'Programme',
-  empty: 'Choisis un sommet et une date : Aube remonte le temps jusqu’à aujourd’hui et te propose un plan, semaine par semaine.',
+  empty: 'Choisis un objectif et une date : un sommet, une course ou une charge à soulever. Aube remonte le temps jusqu’à aujourd’hui et te propose un plan, semaine par semaine.',
   create: 'Créer un programme',
   draftTitle: 'Programme en préparation',
   draftHelp: 'Tes réponses sont gardées. Rien ne démarre sans ton accord.',
@@ -32,7 +33,11 @@ export const PROGRAM = {
   countdown: (days: number) => `J-${days}`,
   goalDay: 'Jour J',
   countdownA11y: (days: number) => `Encore ${countOf(days, 'jour')}`,
-  goalDayText: 'C’est aujourd’hui. *Bonne ascension.*',
+  goalDayText: {
+    summit: 'C’est aujourd’hui. *Bonne ascension.*',
+    race: 'C’est aujourd’hui. *Bonne course.*',
+    strength: 'C’est aujourd’hui. *Échauffe-toi bien avant ta série.*',
+  } as Record<Goal, string>,
   startsOn: (monday: string) => `Commence lundi ${dayMonth(monday)}`,
   weekOf: (phase: PhaseKey, index: number, total: number) => `${PHASES[phase].name} · semaine ${index + 1} sur ${total}`,
   thisWeek: 'Cette semaine',
@@ -74,7 +79,11 @@ export const PROGRAM = {
   start: 'Démarrer le programme',
   update: 'Mettre à jour le programme',
   keep: 'Garder pour plus tard',
-  disclaimer: 'Aube donne des repères d’entraînement. Elle ne juge ni l’altitude, ni la technique, ni la météo.',
+  disclaimer: {
+    summit: 'Aube donne des repères d’entraînement. Elle ne juge ni l’altitude, ni la technique, ni la météo.',
+    race: 'Aube donne des repères d’entraînement, sans promettre un résultat. Elle ne juge ni le parcours, ni la météo.',
+    strength: 'Aube donne des repères d’entraînement, sans promettre un résultat. Elle ne voit pas ta technique.',
+  } as Record<Goal, string>,
   disclaimerGuide: 'Ton guide a le dernier mot.',
   blockedTitle: 'Avant de commencer',
   blocked: 'Aube ne propose *aucun plan sans l’accord d’un médecin*. Quand tu l’auras, coche la confirmation.',
@@ -92,18 +101,53 @@ export const PHASES: Record<PhaseKey, { name: string; aim: string }> = {
   taper: { name: 'Allègement', aim: 'Moins de volume, pour arriver reposé.' },
 };
 
-/** But de la phase, avec le poids du sac quand il est connu (du quart au poids du jour J). */
-export function phaseAim(key: PhaseKey, packKg: number | null, legsExcluded: boolean): string {
-  const aim = key === 'foundation' && legsExcluded ? 'Régularité et endurance douce.' : PHASES[key].aim;
-  const kg = packFor(key, packKg);
+const GOAL_AIMS: Record<'race' | 'strength', Record<PhaseKey, string>> = {
+  race: {
+    foundation: 'Courir souvent et doucement, renforcer les jambes.',
+    development: 'Allonger les sorties, toujours en douceur.',
+    specific: 'Les plus longues sorties avant ta course.',
+    maintenance: PHASES.maintenance.aim,
+    taper: PHASES.taper.aim,
+  },
+  strength: {
+    foundation: 'Apprendre le geste avec des séries longues.',
+    development: 'Séries plus courtes et plus lourdes.',
+    specific: 'Charges proches de ton objectif.',
+    maintenance: PHASES.maintenance.aim,
+    taper: 'Moins de séries, mêmes charges, pour arriver reposé.',
+  },
+};
+
+/** But de la phase ; pour un sommet, avec le poids du sac quand il est connu (du quart au poids du jour J). */
+export function phaseAim(key: PhaseKey, a: ProgramAnswers): string {
+  const noLegs = SETTINGS.program.legPain.includes(a.pain);
+  if (a.goal === 'strength') return GOAL_AIMS.strength[key];
+  if (a.goal === 'race') {
+    // La phrase suit les séances vraiment prévues.
+    const kinds = weekSessions(a, key);
+    if (key === 'foundation' && !kinds.includes('legs')) return 'Courir souvent et doucement.';
+    return `${GOAL_AIMS.race[key]}${kinds.includes('intensity') ? ' Une séance intense par semaine.' : ''}`;
+  }
+  const aim = key === 'foundation' && noLegs ? 'Régularité et endurance douce.' : PHASES[key].aim;
+  const kg = packFor(key, a.packKg);
   if (kg === null) return aim;
   return `${aim} Une marche avec ${key === 'development' ? 'un sac léger' : 'le sac du jour J'} (${frenchNumber(kg)} kg) toutes les deux semaines.`;
 }
 
+/** « 5 min 40 au km ». */
+export function paceText(secPerKm: number): string {
+  const sec = Math.round(secPerKm);
+  return `${Math.floor(sec / 60)} min ${String(sec % 60).padStart(2, '0')} au km`;
+}
+
+const duration = (minutes: number): string => (minutes < 60 ? `${minutes} min` : hoursMinutes(minutes));
+
 export function milestoneText(m: Milestone): string {
+  if (m.kind === 'lift') return `${EXERCISE_LABEL[m.exercise!]} : ${frenchNumber(m.kg ?? 0)} kg de 1RM estimé`;
+  if (m.kind === 'pace') return `Course de ${frenchNumber(m.km ?? 0)} km à ${paceText(m.paceSec ?? 0)}`;
   const climb = m.climbM === null ? '' : `, ${m.climbM} m de montée`;
   if (m.kind === 'two-days') return `Deux jours d’affilée, ${hoursMinutes(m.minutes)}${climb} par jour`;
-  return `${m.kind === 'relief' ? 'Sortie en relief' : 'Marche'} de ${hoursMinutes(m.minutes)}${climb}`;
+  return `${{ relief: 'Sortie en relief', walk: 'Marche', run: 'Course' }[m.kind]} de ${duration(m.minutes)}${climb}`;
 }
 
 export const MILESTONE_STATE: Record<MilestoneState, string> = {
@@ -111,6 +155,7 @@ export const MILESTONE_STATE: Record<MilestoneState, string> = {
   todo: 'À venir',
   missed: 'Pas atteinte',
   'no-climb': 'Montée manquante',
+  'no-distance': 'Distance manquante',
 };
 
 const KINDS: Record<SessionKind, [string, string]> = {
@@ -118,6 +163,9 @@ const KINDS: Record<SessionKind, [string, string]> = {
   climb: ['montée', 'montées'],
   legs: ['force des jambes', 'forces des jambes'],
   long: ['sortie longue', 'sorties longues'],
+  run: ['course facile', 'courses faciles'],
+  intensity: ['séance intense', 'séances intenses'],
+  strength: ['musculation', 'musculations'],
 };
 
 /** « 2 endurances douces, 1 force des jambes et 1 sortie longue ». */
@@ -133,46 +181,88 @@ export const PREP: Record<PrepItem, string> = {
   'altitude-night': 'Passer une nuit en altitude avant le sommet',
   acclimatization: 'Prévoir les jours d’acclimatation',
   doctor: 'Parler du projet à un médecin',
+  entry: 'T’inscrire à la course',
+  shoes: 'Courir avec les chaussures du jour J avant la date',
+  fuel: 'Essayer ton ravitaillement pendant une sortie longue',
+  safety: 'Prévoir des barres de sécurité ou quelqu’un pour t’assurer',
 };
 
-const LIMIT_TEXT: Record<Limit, (a: SummitAnswers, weeks: number) => string> = {
+const LIMIT_TEXT: Record<Limit, (a: ProgramAnswers, weeks: number) => string> = {
   weeks: (_, weeks) => `*${countOf(weeks, 'semaine')}* d’ici la date`,
   hours: (a) => `*${a.hours} h par semaine*`,
-  relief: (a) => (a.relief === 'none' ? '*aucun week-end en relief*' : '*peu de week-ends en relief*'),
+  relief: (a) => ('relief' in a && a.relief === 'none' ? '*aucun week-end en relief*' : '*peu de week-ends en relief*'),
+  pain: () => '*ta douleur actuelle*',
+  first: () => '*un temps visé pour une première fois*',
+  gain: (a) => (a.goal === 'strength' ? `*${frenchNumber(Math.round((a.targetKg - a.currentKg) * 10) / 10)} kg de plus*` : ''),
+  equipment: () => '*l’entraînement sans barre*',
 };
+const MARGIN: Record<Goal, string> = { summit: 'pour les longues journées', race: 'pour progresser sans te presser', strength: 'pour atteindre cette charge' };
 
 /** Raison de l'avis : ce qui limite, ou ce qui laisse de la marge. */
-export function reasonText(a: SummitAnswers, weeks: number, limits: readonly Limit[]): string {
+export function reasonText(a: ProgramAnswers, weeks: number, limits: readonly Limit[]): string {
   if (limits.length === 0) return `*${countOf(weeks, 'semaine')} et ${a.hours} h par semaine* laissent de la marge pour progresser sans te presser.`;
   const parts = joinList(limits.map((l) => LIMIT_TEXT[l](a, weeks)));
   const sentence = parts.replace(/^(\*?)(.)/, (_, star: string, c: string) => star + c.toUpperCase());
-  return `${sentence} : ${limits.length > 1 ? 'ces points laissent' : 'ce point laisse'} peu de marge pour les longues journées.`;
+  return `${sentence} : ${limits.length > 1 ? 'ces points laissent' : 'ce point laisse'} peu de marge ${MARGIN[goalOf(a)]}.`;
 }
 
 const GAIN: Record<Limit, string> = {
   weeks: 'décale la date',
   hours: 'libère un peu plus de temps',
   relief: 'ajoute un week-end en relief',
+  pain: 'attends que la douleur soit passée',
+  first: 'vise d’abord de finir à l’aise',
+  gain: 'vise une charge plus proche',
+  equipment: 'entraîne-toi en salle',
 };
+const EASIER: Record<Goal, string> = { summit: 'prévois un sommet plus facile avant', race: 'prévois une course plus courte avant', strength: 'avance par étapes plus petites' };
 
-export function gainText(f: Feasibility): string | null {
+export function gainText(f: Feasibility, goal: Goal = 'summit'): string | null {
   if (f.limits.length === 0) return null;
-  return `Pour gagner de la marge : ${[...f.limits.map((l) => GAIN[l]), 'prévois un sommet plus facile avant'].join(', ou ')}.`;
+  return `Pour gagner de la marge : ${[...f.limits.map((l) => GAIN[l]), EASIER[goal]].join(', ou ')}.`;
 }
 
 export const WEEKDAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'] as const;
 
 const f = SETTINGS.program;
 
-/** Questionnaire « Sommet » : question, à quoi sert la réponse, choix. */
+/** Questionnaire : question, à quoi sert la réponse, choix. */
 export const QUESTIONS = {
   title: 'Questionnaire',
-  progress: (index: number, total: number) => `Ton sommet · question ${index + 1} sur ${total}`,
+  progress: (index: number, total: number) => `Question ${index + 1} sur ${total}`,
   next: 'Suivant',
   finish: 'Voir le résumé',
   unknown: 'Je ne sais pas',
   later: 'Tu pourras changer cette réponse plus tard.',
   saveError: 'Pas enregistré. *Réessaie dans un instant.*',
+  goal: {
+    q: 'Quel est ton objectif\u00a0?',
+    why: 'Les questions suivantes en dépendent.',
+  },
+  raceName: { q: 'Comment s’appelle ta course\u00a0?', why: 'Ce nom reste sur ton téléphone.', placeholder: 'Nom de la course' },
+  distance: { q: 'Quelle distance\u00a0?', why: 'Elle fixe la durée de tes plus longues sorties.', km: 'Distance', climb: 'Montée totale' },
+  aim: {
+    q: 'Que vises-tu\u00a0?',
+    why: 'Finir à l’aise ou viser un temps ajoute une séance intense par semaine, à partir de 3 courses.',
+    hours: 'Heures',
+    minutes: 'Minutes',
+    note: 'Ton allure se vérifie seulement avec la distance de tes fichiers Suunto.',
+  },
+  runs: { q: 'Combien de fois par semaine veux-tu courir\u00a0?', why: 'Sortie longue comprise. Les autres jours servent à la force et à l’endurance.', label: 'Courses par semaine' },
+  longestRun: { q: 'Quelle est ta plus longue course des 2 derniers mois\u00a0?', why: 'Elle sert de départ si tu n’as pas couru longtemps récemment.', label: 'Durée' },
+  alreadyDone: { q: 'As-tu déjà couru cette distance\u00a0?', why: 'Pour une première fois, l’avis est plus prudent si tu vises un temps.', yes: 'Oui', no: 'Non' },
+  exercise: { q: 'Quel exercice veux-tu faire progresser\u00a0?', why: 'Il sera au programme de tes deux premières séances de la semaine.' },
+  loads: {
+    q: 'Où en es-tu, et quelle charge vises-tu\u00a0?',
+    why: 'La charge maximale que tu peux soulever une fois, ou ton 1RM estimé.',
+    current: 'Aujourd’hui',
+    target: 'Objectif',
+    higher: 'L’objectif doit dépasser ta charge d’aujourd’hui.',
+    known: 'Prérempli avec ton 1RM estimé des dernières semaines.',
+  },
+  experience2: { q: 'Depuis combien de temps fais-tu de la musculation\u00a0?', why: 'Les progrès ralentissent avec les années : l’avis en tient compte.' },
+  sessions: { q: 'Combien de séances de musculation par semaine\u00a0?', why: 'Deux séances suffisent souvent. Les jours restants servent à l’endurance.', label: 'Séances par semaine' },
+  equipment: { q: 'Avec quel matériel\u00a0?', why: 'Sans barre, Aube ne propose pas de charge et ne suit pas ton 1RM.' },
   name: { q: 'Quel sommet veux-tu gravir\u00a0?', why: 'Ce nom reste sur ton téléphone.', placeholder: 'Nom du sommet' },
   date: {
     q: 'Quand veux-tu y être\u00a0?',
@@ -240,3 +330,36 @@ export const PAIN_TEXT: Record<Pain, string> = {
   shoulder: 'Oui, à l’épaule ou au bras',
   other: 'Oui, ailleurs',
 };
+
+export const GOAL_TEXT: Record<Goal, string> = { summit: 'Gravir un sommet', race: 'Préparer une course', strength: 'Soulever plus lourd' };
+export const DISTANCE_TEXT: Record<RaceDistance, string> = { '10k': '10 km', half: 'Semi-marathon', marathon: 'Marathon', trail: 'Trail' };
+export const AIM_TEXT: Record<RaceAnswers['aim'], string> = { finish: 'Finir', easy: 'Finir à l’aise', time: 'Un temps' };
+export const EXPERIENCE_TEXT: Record<StrengthAnswers['experience'], string> = { new: 'Moins d’un an', some: '1 à 3 ans', long: 'Plus de 3 ans' };
+export const EQUIPMENT_TEXT: Record<StrengthAnswers['equipment'], string> = { gym: 'Barre et disques', dumbbells: 'Haltères', body: 'Poids du corps' };
+
+/** Résumé : ce qui décrit l'objectif, « libellé, valeur ». */
+export function goalFacts(a: ProgramAnswers): [string, string][] {
+  if (a.goal === 'strength') {
+    return [
+      ['Objectif', a.name],
+      ['Aujourd’hui', `${frenchNumber(a.currentKg)} kg`],
+      ['Pratique', EXPERIENCE_TEXT[a.experience]],
+      ['Matériel', EQUIPMENT_TEXT[a.equipment]],
+      ['Musculation', `${countOf(a.sessions, 'séance')} par semaine`],
+    ];
+  }
+  if (a.goal === 'race') {
+    const trail = a.distance === 'trail' ? `, ${frenchNumber(a.trailKm ?? 0)} km et ${a.trailClimbM} m de montée` : '';
+    return [
+      ['Objectif', a.name],
+      ['Distance', `${DISTANCE_TEXT[a.distance]}${trail}`],
+      ['But', a.aim === 'time' ? `Finir en ${duration(a.targetMinutes ?? 0)}` : AIM_TEXT[a.aim]],
+      ['Courses', `${a.runs} par semaine`],
+    ];
+  }
+  return [
+    ['Objectif', a.altitudeM === null ? a.name : `${a.name}, ${a.altitudeM} m`],
+    ['Durée et montée', `${countOf(a.days, 'jour')}, ${a.climbM} m le plus gros jour`],
+    ['Week-ends en relief', RELIEF_TEXT[a.relief]],
+  ];
+}

@@ -3,10 +3,11 @@
 import type { CorrectedSession } from '@/domain/activityCorrection';
 import { addDays, dayKey, startOfWeek } from '@/domain/dates';
 import { effectiveHrMax } from '@/domain/profile';
-import { programBaseline, type Baseline, type Plan, type PlanRecovery } from '@/domain/program';
+import { bestOneRm, programBaseline, type Baseline, type Plan, type PlanRecovery } from '@/domain/program';
 import { proposeAdjustment, type Adjustment, type AdjustmentKind } from '@/domain/programAdjust';
 import { programWeekView, type ProgramWeekInputs, type ProgramWeekView } from '@/domain/programWeek';
 import { SETTINGS } from '@/domain/settings';
+import { EXERCISES, type StrengthEntry } from '@/domain/strength';
 import type { SportGroup } from '@/domain/sportRecovery';
 import { sessionZones, type ZoneMinutes } from '@/domain/zones';
 
@@ -21,6 +22,8 @@ import { loadSportRecovery } from './sportRecovery';
 import { loadStrengthEntries } from './strength';
 
 const DAY_MS = 86_400_000;
+/** « Plus longue course des 2 derniers mois ». */
+const BASELINE_DAYS = 61;
 
 const msOf = (day: string): number => {
   const [y, m, d] = day.split('-').map(Number);
@@ -28,13 +31,19 @@ const msOf = (day: string): number => {
 };
 
 export async function loadBaseline(now = new Date()): Promise<Baseline> {
-  const days = Math.max(SETTINGS.program.longSessionWindowDays, SETTINGS.program.baselineDays) + 1;
-  const [sessions, periods, recovery] = await Promise.all([
-    loadExercises(now.getTime() - days * DAY_MS),
+  const today = dayKey(now);
+  const since = addDays(today, -SETTINGS.strength.stagnationDays);
+  const [sessions, periods, recovery, strength] = await Promise.all([
+    loadExercises(now.getTime() - BASELINE_DAYS * DAY_MS),
     loadPeriods(),
     loadPlanRecovery(now).catch(() => ({})),
+    loadStrengthEntries(since),
   ]);
-  return { ...programBaseline(sessions, periods, dayKey(now)), recovery };
+  const oneRm = Object.fromEntries(EXERCISES.flatMap((e) => {
+    const best = bestOneRm(strength, e, since, today);
+    return best > 0 ? [[e, best]] : [];
+  }));
+  return { ...programBaseline(sessions, periods, today), recovery, oneRm };
 }
 
 /** Ma récupération par sport (F13), seulement quand elle est connue. */
@@ -46,12 +55,15 @@ async function loadPlanRecovery(now: Date): Promise<PlanRecovery> {
   };
   const legs = daysAfter('strength');
   const hike = daysAfter('hike');
-  return { ...(legs !== undefined && { legs }), ...(hike !== undefined && { climb: hike, long: hike }) };
+  const run = daysAfter('run');
+  return { ...(legs !== undefined && { legs, strength: legs }), ...(run !== undefined && { intensity: run, longRun: run }), ...(hike !== undefined && { climb: hike, long: hike }) };
 }
 
 export async function loadPlanSessions(plan: Plan): Promise<CorrectedSession[]> {
   return loadExercises(msOf(plan.start));
 }
+
+export const loadPlanStrength = (plan: Plan): Promise<StrengthEntry[]> => loadStrengthEntries(plan.start);
 
 /** Mes rattachements pour ce programme. */
 async function loadLinks(programId: string): Promise<Map<string, string | null>> {
@@ -86,9 +98,9 @@ export async function loadAdjustment(program: StoredProgram, loaded: { view: Pro
     loadRecentAlerts(addDays(today, -SETTINGS.programAdjust.alertDays)),
     db.getAllAsync<{ week: string; kind: AdjustmentKind; applied: number }>('SELECT week, kind, applied FROM program_adjustment WHERE program_id = ?', program.id),
   ]);
-  const { activities, periods } = loaded.inputs;
+  const { activities, periods, strength } = loaded.inputs;
   const log = rows.map((r) => ({ week: r.week, kind: r.kind, applied: r.applied === 1 }));
-  return proposeAdjustment({ plan: program.plan, answers: program.answers, view: loaded.view, activities, periods, alerts, log }, today);
+  return proposeAdjustment({ plan: program.plan, answers: program.answers, view: loaded.view, activities, periods, alerts, log, strength }, today);
 }
 
 /** `undefined` : laisser Aube choisir ; null : aucune séance prévue. */

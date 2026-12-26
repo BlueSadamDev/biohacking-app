@@ -18,7 +18,7 @@ import { usePrograms, type ProgramsView } from '@/components/usePrograms';
 import { deleteDraft, saveDraft, type StoredProgram } from '@/db/program';
 import { loadBaseline } from '@/db/programData';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
-import { milestoneState, prepItems, programNow, suggestedHours } from '@/domain/program';
+import { goalOf, milestoneState, prepItems, programNow, suggestedHours } from '@/domain/program';
 import { sessionMinutes } from '@/domain/sessionEffort';
 import { ERRORS } from '@/domain/texts/common';
 import { fullDate, milestoneText, PROGRAM } from '@/domain/texts/program';
@@ -107,7 +107,7 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
   const now = programNow(plan, view.today);
   const next = plan.milestones.find((m) => {
     const phase = plan.phases.find((p) => p.key === m.phase);
-    return m.by >= view.today && phase && milestoneState(m, phase.start, view.sessions, view.today) !== 'done';
+    return m.by >= view.today && phase && milestoneState(m, phase.start, view.sessions, view.today, view.strength) !== 'done';
   });
   const items = prepItems(answers);
   const done = items.filter((i) => program.prep.includes(i)).length;
@@ -134,7 +134,7 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
               : fullDate(plan.goal)}
         </AppText>
       </View>
-      {now.state === 'goal-day' && <RichText variant="constat" text={PROGRAM.goalDayText} />}
+      {now.state === 'goal-day' && <RichText variant="constat" text={PROGRAM.goalDayText[goalOf(answers)]} />}
       {view.adjustment && (
         <View style={styles.proposal}>
           <AppText variant="label" style={{ color: colors.infoText }}>
@@ -178,7 +178,7 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
       )}
       <RowGroup>
         <ListRow row={{ title: PROGRAM.planRow, detail: next ? PROGRAM.nextStep(milestoneText(next), next.by) : PROGRAM.noStep }} onPress={open} />
-        <ListRow row={{ title: ORGANIZE.title, detail: ORGANIZE.row }} onPress={() => router.push('/programme-semaine')} />
+        <ListRow row={{ title: ORGANIZE.title, detail: answers.goal === 'strength' ? ORGANIZE.rowDays : ORGANIZE.row }} onPress={() => router.push('/programme-semaine')} />
         <ListRow row={{ title: PROGRAM.prepRow, detail: PROGRAM.prepDone(done, items.length) }} onPress={open} />
       </RowGroup>
     </>

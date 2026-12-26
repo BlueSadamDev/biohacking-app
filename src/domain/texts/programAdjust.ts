@@ -1,6 +1,6 @@
 // Textes des ajustements du programme, de l'organisation de la semaine et des heures en plus (lot 7, étape 5).
 
-import type { Plan, SummitAnswers } from '../program';
+import type { Plan, ProgramAnswers } from '../program';
 import { changedMilestones, longestOuting, type Adjustment } from '../programAdjust';
 import { hardInARow, type PlannedSession, type PlannedState } from '../programWeek';
 import { countOf, hoursMinutes } from './common';
@@ -44,6 +44,7 @@ export const ORGANIZE = {
   free: 'libre',
   swap: (s: Pick<PlannedSession, 'kind'>) => `échange avec ${KIND_TEXT[s.kind].toLowerCase()}`,
   row: 'Mes jours, week-end, sortie longue',
+  rowDays: 'Mes jours d’entraînement',
 } as const;
 
 const weekday = (day: string): string => {
@@ -83,7 +84,7 @@ export type Change = { label: string; before: string; after: string };
 const change = (label: string, before: string, after: string): Change[] => (before === after ? [] : [{ label, before, after }]);
 
 /** Avant et après : seulement ce qui change. */
-export function adjustChanges(a: Adjustment, current: { plan: Plan; answers: SummitAnswers }): Change[] {
+export function adjustChanges(a: Adjustment, current: { plan: Plan; answers: ProgramAnswers }): Change[] {
   return [
     ...change(ADJUST.limit, `${current.answers.hours} h`, `${a.answers.hours} h`),
     ...change(ADJUST.volume, hoursMinutes(a.before.minutes), hoursMinutes(a.after.minutes)),

@@ -7,7 +7,7 @@ import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { SecondaryButton } from '@/components/Buttons';
-import { legsExcludedBy, PlanTimeline, PrepList } from '@/components/ProgramViews';
+import { PlanTimeline, PrepList } from '@/components/ProgramViews';
 import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
 import { colors } from '@/components/theme';
@@ -51,9 +51,8 @@ export default function PlanScreen() {
           </View>
           <PlanTimeline
             plan={program.plan}
-            packKg={program.answers.packKg}
-            legsExcluded={legsExcludedBy(program.answers.pain)}
-            progress={{ sessions: view.sessions, today: view.today }}
+            answers={program.answers}
+            progress={{ sessions: view.sessions, strength: view.strength, today: view.today }}
           />
           <PrepList
             items={prepItems(program.answers)}

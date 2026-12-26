@@ -2,7 +2,7 @@
 
 import type { CorrectedSession } from './activityCorrection';
 import { addDays, daysBetween } from './dates';
-import { buildPlan, extraHours, rebuildPlan, type Baseline, type Plan, type SummitAnswers } from './program';
+import { buildPlan, extraHours, rebuildPlan, type Baseline, type Plan, type SessionKind, type ProgramAnswers, type SummitAnswers } from './program';
 import { changedMilestones, longestOuting, proposeAdjustment, type AdjustInputs } from './programAdjust';
 import { plannedSessions, programWeekView } from './programWeek';
 import type { Period } from './periods';
@@ -15,9 +15,9 @@ const ANSWERS: SummitAnswers = {
 };
 const BASE: Baseline = { weeklyMinutes: 200, longestWalk: 120, types: [] };
 const TODAY = '2027-03-24';
-const build = (a: SummitAnswers) => buildPlan(a, BASE, TODAY);
+const build = (a: ProgramAnswers) => buildPlan(a, BASE, TODAY);
 const PLAN = build(ANSWERS) as Plan;
-const TYPE = { endurance: 56, climb: 68, legs: 70, long: 37 };
+const TYPE: Partial<Record<SessionKind, number>> = { endurance: 56, climb: 68, legs: 70, long: 37 };
 
 const follow = (until: string, plan = PLAN): CorrectedSession[] =>
   plan.weeks
@@ -26,7 +26,7 @@ const follow = (until: string, plan = PLAN): CorrectedSession[] =>
     .map((s) => {
       const [y, m, d] = s.day.split('-').map(Number);
       const start = new Date(y, m - 1, d, 9).getTime();
-      return { id: s.id, start, end: start + s.minutes * 60_000, exerciseType: TYPE[s.kind], origin: 'test', ...(s.climbM !== null && { elevationM: s.climbM }) };
+      return { id: s.id, start, end: start + s.minutes * 60_000, exerciseType: TYPE[s.kind]!, origin: 'test', ...(s.climbM !== null && { elevationM: s.climbM }) };
     });
 
 function propose(today: string, extra: Partial<AdjustInputs> = {}, list = follow(today)) {

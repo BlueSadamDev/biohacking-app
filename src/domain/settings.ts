@@ -459,7 +459,77 @@ export const SETTINGS = {
     walkMaxHours: 24,
     nameMax: 40,
     /** Avis : seuils « Réaliste » puis « Serré » ; le critère le plus faible l'emporte. */
-    feasibility: { summit: { weeks: [20, 12], hours: [6, 4], relief: [3, 1] } },
+    feasibility: {
+      summit: { weeks: [20, 12], hours: [6, 4] },
+      '10k': { weeks: [8, 6], hours: [2.5, 2] },
+      half: { weeks: [12, 8], hours: [3.5, 2.5] },
+      long: { weeks: [18, 14], hours: [5, 3.5] },
+      strength: { weeks: [12, 8], hours: [2, 1.5] },
+    } as Record<'summit' | '10k' | 'half' | 'long' | 'strength', Record<'weeks' | 'hours', readonly number[]>>,
+    reliefFeasibility: [3, 1] as readonly number[],
+
+    /** Course (étape 6 ; fiche L20) : durées visées de la plus longue sortie, choix pratiques. */
+    race: {
+      distancesKm: { '10k': 10, half: 21.1, marathon: 42.2 },
+      longTargetMinutes: { '10k': 75, half: 110, marathon: 180 },
+      /** Trail : kilomètres plus un par 100 m de montée, à N minutes chacun ; part de l'épreuve visée en une sortie. */
+      trailMinutesPerUnit: 8,
+      trailLongShare: 0.6,
+      trailLongMinutes: [90, 300] as readonly number[],
+      /** À partir de cette taille, le trail suit les seuils du marathon. */
+      trailLongUnits: 30,
+      trailClimbShare: 0.5,
+      trailClimbPerHour: 300,
+      trailMaxKm: 170,
+      trailMaxClimbM: 10000,
+      longSessionMaxRise: 0.1,
+      longFloorMinutes: 30,
+      types: [56, 57] as readonly number[],
+      runsMin: 2,
+      runsMax: 5,
+      runsUnknown: 3,
+      /** Séance intense : une par semaine, à partir de N courses par semaine ; au plus cette part du volume (75 % reste facile). */
+      intensityMinRuns: 3,
+      intensityMaxShare: 0.25,
+      intensityMaxMinutes: 60,
+      /** Un temps visé : course plus courte à l'allure de l'épreuve, vérifiée avec la distance de la montre. */
+      paceShare: 0.5,
+      paceMaxKm: 10,
+      paceTolerance: 1.03,
+    },
+
+    /** Force (étape 6 ; fiches L20 et L22). */
+    strength: {
+      sessionsMin: 1,
+      sessionsMax: 5,
+      sessionsUnknown: 2,
+      sessionMaxMinutes: 75,
+      /** Avec des jours libres : endurance d'entretien, au plus N séances. */
+      enduranceMax: 2,
+      /** Séances de la semaine qui contiennent l'exercice visé ; la deuxième est plus légère. */
+      liftSessions: 2,
+      secondShare: 0.9,
+      /** Séries, répétitions et part du 1RM du moment, par phase. */
+      sets: {
+        foundation: { sets: 3, reps: 8, share: 0.7 },
+        development: { sets: 4, reps: 5, share: 0.8 },
+        specific: { sets: 4, reps: 3, share: 0.85 },
+        maintenance: { sets: 3, reps: 5, share: 0.75 },
+        taper: { sets: 2, reps: 3, share: 0.85 },
+      },
+      stepKg: 2.5,
+      maxKg: 400,
+      /** Hausse visée du 1RM : « Réaliste » puis « Serré » ; moitié moins après 3 ans de pratique. */
+      gain: [0.1, 0.2] as readonly number[],
+      experiencedShare: 0.5,
+      /** Étape atteinte à partir de cette part de la charge. */
+      milestoneShare: 0.98,
+      painExcludes: {
+        squat: ['knee', 'foot', 'hip', 'back'],
+        deadlift: ['knee', 'hip', 'back', 'shoulder'],
+        bench: ['shoulder'],
+      } as Record<'squat' | 'bench' | 'deadlift', readonly string[]>,
+    },
   },
 
   /** Semaine du programme (lot 7, étape 4) : équivalences de docs/PREUVES.md, fiche L21, et choix pratiques. */
@@ -485,10 +555,19 @@ export const SETTINGS = {
       climb: { full: [68, 1002, 37], partial: [8, 9, 56, 57, 25, 79] },
       legs: { full: [70, 81], partial: [1001, 10, 13, 68] },
       long: { full: [79, 37, 56, 57, 1002], partial: [8, 9] },
-    } as Record<'endurance' | 'climb' | 'legs' | 'long', { full: readonly number[]; partial: readonly number[] }>,
+      // Objectif course : seule la course remplace tout à fait une course.
+      longRun: { full: [56, 57], partial: [79, 37, 8, 9, 1002] },
+      run: { full: [56, 57], partial: [8, 9, 25, 54, 73, 74, 37, 79, 68, 1002, 1001] },
+      intensity: { full: [56, 57], partial: [36, 8, 9, 25, 54, 68, 1001] },
+      strength: { full: [70, 81], partial: [13, 10, 1001] },
+    } as Record<'endurance' | 'climb' | 'legs' | 'long' | 'longRun' | 'run' | 'intensity' | 'strength', { full: readonly number[]; partial: readonly number[] }>,
     /** Endurance douce : au-delà de cette part en zones 3 à 5, trop intense ; sinon, note d'effort au plus. */
     maxHardShare: 0.4,
     easyMaxRpe: 4,
+    /** Séance intense : part en zones 4 et 5, sinon note d'effort ; en dessous de la moitié, séance douce. */
+    intenseShare: 0.15,
+    intenseMinRpe: 7,
+    moderateMinRpe: 5,
     /** Marche classée « montée » à partir de N mètres par heure. */
     walkClimbPerHour: 150,
     /** Semaine régulière : part des séances prévues servies. */

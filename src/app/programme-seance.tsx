@@ -124,7 +124,7 @@ function Todo({ planned, state, onMove }: { planned: PlannedState; state: WeekSt
           {plannedDetail(planned)}
         </AppText>
         <AppText variant="label">{PROGRAM_WEEK.how}</AppText>
-        <RichText variant="constat" text={howText(planned.kind)} />
+        <RichText variant="constat" text={howText(planned)} />
         <AppText variant="label">{PROGRAM_WEEK.counts}</AppText>
         <AppText variant="bodySmall">{countsText(planned)}</AppText>
       </Card>

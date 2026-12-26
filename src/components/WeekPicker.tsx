@@ -17,7 +17,8 @@ export const toggled = <T,>(all: readonly T[] | undefined, item: T): T[] => (all
 
 export type WeekChoice = { weekdays: number[]; longDay: number | undefined; weekendEndurance: boolean };
 
-export function WeekPicker({ value, onChange }: { value: WeekChoice; onChange: (v: WeekChoice) => void }) {
+/** `long` faux (objectif force) : seulement les jours disponibles. */
+export function WeekPicker({ value, onChange, long = true }: { value: WeekChoice; onChange: (v: WeekChoice) => void; long?: boolean }) {
   const { weekdays, longDay, weekendEndurance } = value;
   const hasWeekend = WEEKEND.some((d) => weekdays.includes(d));
   // Week-end gardé pour l'endurance : la sortie longue y va aussi.
@@ -35,7 +36,7 @@ export function WeekPicker({ value, onChange }: { value: WeekChoice; onChange: (
     <>
       <AppText variant="label">{ORGANIZE.days}</AppText>
       <Chips items={names(WEEK_ORDER)} selected={weekdays} onToggle={(d) => update({ weekdays: toggled(weekdays, d) })} multiple />
-      {hasWeekend ? (
+      {!long ? null : hasWeekend ? (
         <SettingsGroup title="" footer={ORGANIZE.weekendHelp}>
           <SettingRow label={ORGANIZE.weekend}>
             <Switch label={ORGANIZE.weekend} value={weekendEndurance} onChange={(v) => update({ weekendEndurance: v })} />
@@ -44,7 +45,7 @@ export function WeekPicker({ value, onChange }: { value: WeekChoice; onChange: (
       ) : (
         <AppText variant="small">{ORGANIZE.noWeekend}</AppText>
       )}
-      {weekdays.length >= 2 && (
+      {long && weekdays.length >= 2 && (
         <>
           <AppText variant="label">{ORGANIZE.long}</AppText>
           <Chips items={names(longChoices)} selected={longDay === undefined ? [] : [longDay]} onToggle={(d) => update({ longDay: d })} />

@@ -35,14 +35,16 @@ function Form({ program, from }: { program: StoredProgram; from: string }) {
   const router = useRouter();
   const { answers, plan } = program;
   const [choice, setChoice] = useState<WeekChoice>({ weekdays: answers.weekdays, longDay: answers.longDay, weekendEndurance: !!answers.weekendEndurance });
+  const long = answers.goal !== 'strength';
+  const longDay = long ? choice.longDay : choice.weekdays[0];
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
   async function save() {
-    if (choice.longDay === undefined) return;
+    if (longDay === undefined) return;
     setBusy(true);
     setFailed(false);
-    const next = { ...answers, ...choice, longDay: choice.longDay };
+    const next = { ...answers, ...choice, longDay };
     try {
       await updateProgram(program.id, next, { ...plan, layouts: [...plan.layouts.filter((l) => l.from < from), layoutFrom(next, from)] });
       router.back();
@@ -54,10 +56,10 @@ function Form({ program, from }: { program: StoredProgram; from: string }) {
 
   return (
     <>
-      <WeekPicker value={choice} onChange={setChoice} />
+      <WeekPicker value={choice} onChange={setChoice} long={long} />
       <AppText variant="small">{ORGANIZE.from(from)}</AppText>
       {failed && <RichText variant="bodySmall" text={ERRORS.save} style={{ color: colors.low }} />}
-      <PrimaryButton title={ORGANIZE.save} busy={busy} disabled={choice.weekdays.length < 2 || choice.longDay === undefined} onPress={save} />
+      <PrimaryButton title={ORGANIZE.save} busy={busy} disabled={choice.weekdays.length < 2 || longDay === undefined} onPress={save} />
     </>
   );
 }

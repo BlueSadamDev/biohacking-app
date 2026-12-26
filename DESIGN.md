@@ -1104,6 +1104,9 @@ Maquettes : canevas « Aube – Lot 7, Programme » (valeurs fictives). Rien n'e
   résumé » évite de tout reparcourir. Le bouton retour d'Android revient à la question précédente.
 - Sans l'accord d'un médecin quand il en faut un : ni avis ni plan, une carte « Avant de commencer » et un bouton vers la
   question. Le choix unique ou multiple utilise `ChoiceOption` (56 px, contour et coche `info`).
+- Étape 6 : la première question est l'objectif ; les suivantes, le résumé, les séances et les cibles en dépendent. Un
+  champ lié à une réponse (trail, temps visé) apparaît sous le choix, sur le même écran. Force : séries sur la ligne de la
+  séance (« squat 4 × 5 à 80 kg »), cible « 1RM estimé » montrée dès la première série notée.
 
 ### Rétroplanning (étape 3)
 - Frise verticale : phase passée (point plein gris), en cours (point `info` et pastille), à venir (point vide) ; dates,

@@ -608,6 +608,39 @@ Aube n'a qu'une personne et peu de jours de données. Ce référentiel apporte c
 - Étude de 1993 – escaliers ou course, 9 semaines : https://pubmed.ncbi.nlm.nih.gov/8289616/
 - Étude de 2004 – escaliers, elliptique et course, 12 semaines : https://pubmed.ncbi.nlm.nih.gov/15470311/
 
+### L22 – Faire progresser une charge maximale
+
+**Ce que dit la recherche** (résumés lus, pas les articles complets)
+- **Charge** : des charges de plus de 60 % du 1RM font davantage progresser le 1RM que des charges plus légères (Schoenfeld et al. 2017, 21 études). L'écart entre charges moyennes et lourdes est moins net (Lopez et al. 2021).
+- **Personnes entraînées** : environ 80 % du 1RM et 2 séances par semaine ressortent comme le plus efficace (Swinton et al. 2024).
+- **Fréquence** : à volume égal, le nombre de séances par semaine change peu les gains (Grgic et al. 2018 ; Ralston et al. 2018).
+- **Rythme** : chez des pratiquants de force athlétique, la hausse est la plus forte la première année (environ 7,5 à 12,5 %), puis ralentit nettement (environ 20 % en 10 ans ; Latella et al.). La variation d'une personne à l'autre est grande.
+
+**Niveau de preuve** : moyen pour la charge et la fréquence ; faible pour les seuils de l'avis et les séries par phase, qui restent des choix pratiques.
+
+**Valeurs de départ pour Aube** (choix pratiques, `program.strength`)
+
+| Phase | Séries × répétitions | Part du 1RM du moment |
+|---|---|---|
+| Fondation | 3 × 8 | 70 % |
+| Développement | 4 × 5 | 80 % |
+| Spécifique | 4 × 3 | 85 % |
+| Allègement | 2 × 3 | 85 % |
+
+- L'exercice visé revient dans les deux premières séances de la semaine ; la deuxième à 90 % de la charge. Semaine légère : même charge, moins de séries.
+- 1RM attendu : même hausse à chaque semaine normale, jamais dans une semaine légère.
+- Avis : hausse visée 10 % / 20 % du 1RM ; moitié moins après 3 ans de pratique.
+
+**Conséquences pour Aube** : aucune charge proposée sans barre, ni pour un exercice exclu par une douleur ; « une ou deux répétitions en réserve » rappelé sur chaque séance ; aucun texte ne promet la charge visée.
+
+**Références**
+- Schoenfeld et al. 2017, charges légères ou lourdes, méta-analyse : https://pubmed.ncbi.nlm.nih.gov/28834797/
+- Lopez et al. 2021, charge et force, méta-analyse en réseau : https://pmc.ncbi.nlm.nih.gov/articles/PMC8126497
+- Swinton et al. 2024, Sports Medicine – dose et réponse : https://link.springer.com/article/10.1007/s40279-024-02006-3
+- Grgic et al. 2018, fréquence et force, méta-analyse : https://pubmed.ncbi.nlm.nih.gov/29470825
+- Ralston et al. 2018, Sports Medicine – Open, fréquence et force : https://pmc.ncbi.nlm.nih.gov/articles/PMC6081873
+- Latella et al., progression en force athlétique : https://ro.ecu.edu.au/ecuworks2022-2026/3457
+
 ---
 
 ## 4. Valeurs pour settings.ts
@@ -680,6 +713,10 @@ Noms proposés ; Claude Code les adapte aux conventions du fichier. Les effets s
 | `program.loadedWalkEveryDays` | 10 à 14 | — | jours | L20 |
 | `program.equivalentShare` / `partialShare` | 0,80 / 0,40 | — | part de la durée prévue | L21 |
 | `program.feasibility` | voir le tableau de L20 | — | semaines, heures, relief | L20 |
+| `program.race.longTargetMinutes` (10 km / semi / marathon) | 75 / 110 / 180 | — | min, plus longue sortie | choix pratique |
+| `program.race.intensityMaxShare` | 0,25 | — | part du volume (75 % reste doux) | L20 |
+| `program.strength.sets` | voir le tableau de L22 | — | séries, répétitions, part du 1RM | L22 |
+| `program.strength.gain` | 0,10 / 0,20 | — | hausse visée du 1RM (moitié après 3 ans) | L20, L22 |
 | `program.regularWeekShare` | 0,75 | — | part des séances prévues | choix pratique |
 
 ## 5. Garde-fous de plausibilité

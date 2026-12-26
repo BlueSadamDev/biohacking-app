@@ -29,7 +29,7 @@ import { SETTINGS, type Settings } from './settings';
 import { EXERCISE_LABEL, type ExerciseProgress, type StrengthTrend } from './strength';
 import { countOf, hoursMinutes } from './texts/common';
 import { clock, PROPOSAL } from './texts/experiments';
-import { programNow, type Plan, type SummitAnswers } from './program';
+import { programNow, type Plan, type ProgramAnswers } from './program';
 import { isServed, type ProgramWeekView } from './programWeek';
 import { fullDate, PHASES } from './texts/program';
 import { plannedDetail, plannedTitle, VERDICT_TEXT } from './texts/programWeek';
@@ -703,7 +703,7 @@ function sleepPrepSection(i: CoachInputs): CoachSection {
     : built;
 }
 
-export type CoachProgram = { answers: SummitAnswers; plan: Plan; view: ProgramWeekView };
+export type CoachProgram = { answers: ProgramAnswers; plan: Plan; view: ProgramWeekView };
 
 /** Programme (lot 7, étape 5) : objectif, phase, verdict et séances de la semaine. Rubrique absente sans programme. */
 function programSection(i: CoachInputs): CoachSection[] {

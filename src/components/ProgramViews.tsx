@@ -4,9 +4,9 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { CorrectedSession } from '@/domain/activityCorrection';
-import { milestoneState, type MilestoneState, type Plan, type PlanPhase, type PrepItem } from '@/domain/program';
+import { milestoneState, type MilestoneState, type Plan, type PlanPhase, type PrepItem, type ProgramAnswers } from '@/domain/program';
 import type { MatchVerdict, PhaseTargets, PlannedState } from '@/domain/programWeek';
-import { SETTINGS } from '@/domain/settings';
+import type { StrengthEntry } from '@/domain/strength';
 import { MILESTONE_STATE, milestoneText, phaseAim, PHASES, PREP, PROGRAM } from '@/domain/texts/program';
 import type { Change } from '@/domain/texts/programAdjust';
 import { plannedDetail, plannedPill, plannedTitle, PROGRAM_WEEK, targetRows } from '@/domain/texts/programWeek';
@@ -99,17 +99,17 @@ const STATE_COLOR: Record<MilestoneState, string | undefined> = {
   todo: undefined,
   missed: colors.mid,
   'no-climb': colors.mid,
+  'no-distance': colors.mid,
 };
 
 type TimelineProps = {
   plan: Plan;
-  packKg: number | null;
-  legsExcluded: boolean;
-  /** Marches faites et jour, pour l'état des étapes ; absents avant le démarrage. */
-  progress?: { sessions: readonly CorrectedSession[]; today: string };
+  answers: ProgramAnswers;
+  /** Sorties et séries faites, et jour, pour l'état des étapes ; absents avant le démarrage. */
+  progress?: { sessions: readonly CorrectedSession[]; strength: readonly StrengthEntry[]; today: string };
 };
 
-export function PlanTimeline({ plan, packKg, legsExcluded, progress }: TimelineProps) {
+export function PlanTimeline({ plan, answers, progress }: TimelineProps) {
   const today = progress?.today ?? '';
   return (
     <View>
@@ -117,14 +117,14 @@ export function PlanTimeline({ plan, packKg, legsExcluded, progress }: TimelineP
         <PhaseItem
           key={phase.key}
           phase={phase}
-          aim={phaseAim(phase.key, packKg, legsExcluded)}
+          aim={phaseAim(phase.key, answers)}
           past={today > phase.end}
           current={today >= phase.start && today <= phase.end}
           last={i === plan.phases.length - 1}>
           {plan.milestones
             .filter((m) => m.phase === phase.key)
             .map((m) => {
-              const state = progress ? milestoneState(m, phase.start, progress.sessions, today) : 'todo';
+              const state = progress ? milestoneState(m, phase.start, progress.sessions, today, progress.strength) : 'todo';
               return (
                 <View key={m.id} style={styles.step} accessible accessibilityLabel={`${milestoneText(m)}, ${PROGRAM.before(m.by)}, ${MILESTONE_STATE[state]}`}>
                   <View style={styles.flex}>
@@ -195,8 +195,6 @@ export function PrepList({ items, done, onChange }: { items: readonly PrepItem[]
     </Card>
   );
 }
-
-export const legsExcludedBy = (pain: string): boolean => SETTINGS.program.legPain.includes(pain);
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },

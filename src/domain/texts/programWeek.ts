@@ -19,9 +19,10 @@ import {
 } from '../programWeek';
 import { sessionMinutes } from '../sessionEffort';
 import { SETTINGS } from '../settings';
+import { EXERCISE_LABEL } from '../strength';
 import { countOf, frenchNumber, hoursMinutes, joinList } from './common';
 import type { HomeRow } from './home';
-import { PROGRAM, WEEKDAYS } from './program';
+import { PROGRAM, WEEKDAYS, paceText } from './program';
 import { meters } from './suunto';
 
 const p = SETTINGS.programWeek;
@@ -31,6 +32,9 @@ export const KIND_TEXT: Record<SessionKind, string> = {
   climb: 'Montée',
   legs: 'Force des jambes',
   long: 'Sortie longue',
+  run: 'Course facile',
+  intensity: 'Séance intense',
+  strength: 'Musculation',
 };
 
 export const PROGRAM_WEEK = {
@@ -80,6 +84,13 @@ export const plannedTitle = (s: Pick<PlannedSession, 'kind' | 'minutes'>): strin
 /** « Endurance douce de mercredi ». */
 export const plannedName = (s: Pick<PlannedSession, 'kind' | 'day'>): string => `${KIND_TEXT[s.kind]} de ${weekday(s.day).toLowerCase()}`;
 
+/** « squat 4 × 5 à 80 kg » ; sans charge connue, seulement les répétitions. */
+export function setsText(s: Pick<PlannedSession, 'exercise' | 'sets'>): string {
+  if (!s.exercise || !s.sets) return '';
+  const { sets, reps, kg } = s.sets;
+  return `${EXERCISE_LABEL[s.exercise].toLowerCase()} ${sets} × ${reps}${kg === null ? '' : ` à ${frenchNumber(kg)} kg`}`;
+}
+
 /** Ligne d'une séance prévue : jour et ce qui a été fait, ou ce qui est demandé. */
 export function plannedDetail(s: PlannedState): string {
   if (s.activity) {
@@ -91,6 +102,8 @@ export function plannedDetail(s: PlannedState): string {
     s.fixed === 'relief' ? 'en relief' : '',
     s.climbM !== null ? `${meters(s.climbM)} de montée` : '',
     s.packKg !== null ? `sac de ${frenchNumber(s.packKg)} kg` : '',
+    s.paceSec ? `allure visée ${paceText(s.paceSec)}` : '',
+    s.exercise ? setsText(s) : '',
   ]
     .filter(Boolean)
     .join(', ');
@@ -130,6 +143,8 @@ export function targetRows(t: PhaseTargets): { label: string; text: string; valu
     ['Sortie la plus longue', t.longest, minutesText],
     ['Montée en une sortie', t.climb, meters],
     ['Force des jambes', t.legs, frenchNumber],
+    ['Musculation cette semaine', t.strength, frenchNumber],
+    ['1RM estimé', t.lift, (n) => `${frenchNumber(n)} kg`],
     ['Semaines régulières', t.regular, frenchNumber],
   ];
   return rows.flatMap(([label, x, format]) => (x ? [{ label, ...x, text: `${format(x.value)} sur ${format(x.target)}` }] : []));
@@ -150,6 +165,9 @@ const AS_GOAL: Record<SessionKind, string> = {
   climb: 'une séance de montée',
   legs: 'une séance de force des jambes',
   long: 'une sortie longue',
+  run: 'une course facile',
+  intensity: 'une séance intense',
+  strength: 'ta séance de musculation',
 };
 
 /** Une phrase : ce que la séance apporte, et pourquoi elle sert ou non le but prévu. */
@@ -166,6 +184,8 @@ export function matchText(s: CorrectedSession, planned: Pick<PlannedSession, 'ki
       return `${good}, mais *trop courte* pour compter comme ${goal}.`;
     case 'intense':
       return `${good}, mais *trop intense* pour compter comme ${goal}.`;
+    case 'too-easy':
+      return `${good}, mais *trop douce* pour compter comme ${goal}.`;
     case 'near-type':
       return `${good}, mais elle ne remplace *qu’en partie* ${goal}.`;
     case 'relief-only':
@@ -175,9 +195,9 @@ export function matchText(s: CorrectedSession, planned: Pick<PlannedSession, 'ki
     case 'no-climb':
       return 'Il manque *la montée* pour savoir ce que cette sortie apporte.';
     case 'no-effort':
-      return 'Il manque *ta note d’effort* pour savoir si l’allure était douce.';
+      return `Il manque *ta note d’effort* pour savoir si ${planned.kind === 'intensity' ? 'la séance était intense' : 'l’allure était douce'}.`;
     case 'no-sets':
-      return 'Il manque *tes séries* pour savoir si tes jambes ont travaillé.';
+      return `Il manque *tes séries* pour savoir si ${planned.kind === 'strength' ? 'tu as fait l’exercice visé' : 'tes jambes ont travaillé'}.`;
     default:
       return `${good}, mais elle ne remplace pas *${goal}*.`;
   }
@@ -187,9 +207,10 @@ export function matchText(s: CorrectedSession, planned: Pick<PlannedSession, 'ki
 export function matchFacts(s: CorrectedSession, planned: PlannedSession, facts: SessionFacts): { label: string; value: string }[] {
   const minutes = sessionMinutes(s);
   const rows: { label: string; value: string }[] = [{ label: PROGRAM_WEEK.duration, value: `${minutesText(minutes)} sur ${minutesText(planned.minutes)}` }];
-  if (planned.kind === 'endurance' && facts.zones) {
+  if ((planned.kind === 'endurance' || planned.kind === 'run') && facts.zones) {
     rows.push({ label: PROGRAM_WEEK.easy, value: minutesText(facts.zones[0] + facts.zones[1]) });
   }
+  if (planned.sets) rows.push({ label: 'Séries prévues', value: setsText(planned) });
   if (planned.climbM !== null) {
     rows.push({ label: PROGRAM_WEEK.climb, value: s.elevationM === undefined ? 'Non renseignée' : `${meters(s.elevationM)} sur ${meters(planned.climbM)}` });
   }
@@ -209,13 +230,20 @@ const HOW: Record<SessionKind, string> = {
   climb: 'Monte d’un *pas régulier*, sans courir. Redescends doucement.',
   legs: 'Squat ou soulevé de terre d’abord, avec une charge que tu *maîtrises jusqu’au bout*.',
   long: 'Pars doucement : *la durée compte plus que l’allure*. Bois et mange en route.',
+  run: 'Cours à une allure où tu peux *parler sans t’essouffler*, quitte à marcher un peu.',
+  intensity: 'Échauffe-toi 10 minutes, alterne *efforts soutenus et récupération douce*, puis termine tranquillement.',
+  strength: 'Garde *une ou deux répétitions en réserve* à chaque série. Baisse la charge si le geste se dégrade.',
 };
-export const howText = (kind: SessionKind): string => HOW[kind];
+export function howText(s: Pick<PlannedSession, 'kind' | 'paceSec' | 'exercise'>): string {
+  if (s.kind === 'intensity' && s.paceSec) return `Après 10 minutes d’échauffement, cours *des morceaux à ${paceText(s.paceSec)}*, séparés par un trot facile.`;
+  if (s.kind === 'strength' && s.exercise) return `${EXERCISE_LABEL[s.exercise]} d’abord. ${HOW.strength}`;
+  return HOW[s.kind];
+}
 
 /** Activités qui comptent pour ce but : « course, vélo… ». */
-export function countsText(s: Pick<PlannedSession, 'kind' | 'fixed'>): string {
+export function countsText(s: Pick<PlannedSession, 'kind' | 'fixed' | 'run'>): string {
   const program = SETTINGS.program;
-  const types = s.fixed === 'relief' ? program.reliefTypes : s.fixed === 'walk' ? program.walkTypes : p.goals[s.kind].full;
+  const types = s.fixed === 'relief' ? program.reliefTypes : s.fixed === 'walk' ? program.walkTypes : p.goals[s.run ? 'longRun' : s.kind].full;
   return joinList(types.map((t) => exerciseTypeLabel(t).toLowerCase()));
 }
 

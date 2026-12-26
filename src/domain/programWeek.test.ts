@@ -188,7 +188,7 @@ describe('cibles et verdict', () => {
     activities, periods: [], links: new Map(), moves: new Map(), strength: activities.filter((a) => a.exerciseType === 70).map((a) => sets(a.id, 'squat')),
     zones: new Map(), efforts: new Map(), ...extra,
   });
-  const TYPE = { endurance: 56, climb: 68, legs: 70, long: 37 };
+  const TYPE: Record<string, number> = { endurance: 56, climb: 68, legs: 70, long: 37 };
   /** Tout le plan fait jusqu'à ce jour, sauf les semaines listées. */
   const follow = (until: string, skip: string[] = []) =>
     PLAN.weeks

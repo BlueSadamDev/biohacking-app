@@ -8,7 +8,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { PrimaryButton, SecondaryButton } from '@/components/Buttons';
 import { Card, Pill } from '@/components/Card';
-import { ChangeRow, Fact, legsExcludedBy, PlanTimeline } from '@/components/ProgramViews';
+import { ChangeRow, Fact, PlanTimeline } from '@/components/ProgramViews';
 import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
 import { colors, fonts, radius, tint, TOUCH } from '@/components/theme';
@@ -16,14 +16,14 @@ import { loadPrograms, saveDraft, startProgram } from '@/db/program';
 import { loadBaseline } from '@/db/programData';
 import { dayKey } from '@/domain/dates';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
-import { buildPlan, completeAnswers, extraHours, feasibility, weekSessions, type Plan, type SummitAnswers } from '@/domain/program';
+import { buildPlan, completeAnswers, extraHours, feasibility, goalOf, weekSessions, type Plan, type ProgramAnswers } from '@/domain/program';
 import { longestOuting } from '@/domain/programAdjust';
 import { countOf, ERRORS, hoursMinutes, joinList } from '@/domain/texts/common';
 import { HOURS } from '@/domain/texts/programAdjust';
-import { fullDate, gainText, PROGRAM, reasonText, RELIEF_TEXT, WEEKDAYS, weekTypeText } from '@/domain/texts/program';
+import { fullDate, gainText, goalFacts, PROGRAM, reasonText, WEEKDAYS, weekTypeText } from '@/domain/texts/program';
 
 type Summary = {
-  answers: SummitAnswers | null;
+  answers: ProgramAnswers | null;
   plan: Plan | null;
   updating: boolean;
   /** Heures au-delà de ma limite dont le plan aurait besoin, et le plan qu'elles donnent. */
@@ -42,7 +42,7 @@ export default function SummaryScreen() {
       const today = dayKey(new Date());
       const [programs, baseline] = await Promise.all([loadPrograms(today), loadBaseline()]);
       const answers = programs.draft && completeAnswers(programs.draft);
-      const build = (a: SummitAnswers) => buildPlan(a, baseline, today);
+      const build = (a: ProgramAnswers) => buildPlan(a, baseline, today);
       const hours = answers && extraHours(answers, build);
       const longer = answers && hours ? build({ ...answers, hours }) : null;
       setView({
@@ -56,14 +56,14 @@ export default function SummaryScreen() {
   useFocusEffect(refresh);
 
   /** Accepter plus d'heures : la réponse du questionnaire change, le plan est recalculé. */
-  function acceptHours(answers: SummitAnswers, hours: number) {
+  function acceptHours(answers: ProgramAnswers, hours: number) {
     setError(null);
     saveDraft({ ...answers, hours })
       .then(refresh)
       .catch(() => setError(ERRORS.save));
   }
 
-  async function start(answers: SummitAnswers, plan: Plan) {
+  async function start(answers: ProgramAnswers, plan: Plan) {
     setBusy(true);
     setError(null);
     try {
@@ -106,11 +106,11 @@ export default function SummaryScreen() {
         <>
           <Card style={styles.card}>
             <AppText variant="label">{PROGRAM.result}</AppText>
-            <Fact label={PROGRAM.weekType} value={weekTypeText(weekSessions(answers))} />
+            <Fact label={PROGRAM.weekType} value={weekTypeText(weekSessions(answers, answers.goal === 'race' ? 'specific' : 'development'))} />
             {plan.weeks.some((w) => w.light) && <Fact label={PROGRAM.lightWeeks} value={PROGRAM.lightWeeksValue} />}
-            <Fact label={PROGRAM.longest} value={hoursMinutes(longestOuting(plan))} />
+            {longestOuting(plan) > 0 && <Fact label={PROGRAM.longest} value={hoursMinutes(longestOuting(plan))} />}
           </Card>
-          <PlanTimeline plan={plan} packKg={answers.packKg} legsExcluded={legsExcludedBy(answers.pain)} />
+          <PlanTimeline plan={plan} answers={answers} />
           {answers.pain !== 'none' && <RichText variant="bodySmall" text={PROGRAM.painAdvice} />}
         </>
       )}
@@ -122,17 +122,17 @@ export default function SummaryScreen() {
       {view && <SecondaryButton title={PROGRAM.keep} disabled={busy} onPress={() => router.dismissTo('/programme')} />}
       {answers && plan && !blocked && (
         <AppText variant="small">
-          {PROGRAM.disclaimer}
-          {answers.guide === 'yes' ? ` ${PROGRAM.disclaimerGuide}` : ''}
+          {PROGRAM.disclaimer[goalOf(answers)]}
+          {'guide' in answers && answers.guide === 'yes' ? ` ${PROGRAM.disclaimerGuide}` : ''}
         </AppText>
       )}
     </Screen>
   );
 }
 
-function Opinion({ answers, plan }: { answers: SummitAnswers; plan: Plan }) {
+function Opinion({ answers, plan }: { answers: ProgramAnswers; plan: Plan }) {
   const opinion = feasibility(answers, plan.weeks.length);
-  const gain = gainText(opinion);
+  const gain = gainText(opinion, goalOf(answers));
   return (
     <View style={styles.opinion}>
       <View style={styles.row}>
@@ -147,7 +147,7 @@ function Opinion({ answers, plan }: { answers: SummitAnswers; plan: Plan }) {
   );
 }
 
-function Answers({ answers: a, onEdit }: { answers: SummitAnswers; onEdit: () => void }) {
+function Answers({ answers: a, onEdit }: { answers: ProgramAnswers; onEdit: () => void }) {
   return (
     <Card style={styles.card}>
       <View style={styles.row}>
@@ -158,13 +158,13 @@ function Answers({ answers: a, onEdit }: { answers: SummitAnswers; onEdit: () =>
           <AppText style={styles.editText}>{PROGRAM.change}</AppText>
         </Pressable>
       </View>
-      <Fact label="Objectif" value={a.altitudeM === null ? a.name : `${a.name}, ${a.altitudeM} m`} />
+      {goalFacts(a).map(([label, value]) => (
+        <Fact key={label} label={label} value={value} />
+      ))}
       <Fact label="Date" value={fullDate(a.date)} />
-      <Fact label="Durée et montée" value={`${countOf(a.days, 'jour')}, ${a.climbM} m le plus gros jour`} />
       <Fact label="Temps disponible" value={`${a.hours} h, ${countOf(a.weekdays.length, 'jour')} par semaine`} />
-      <Fact label="Jour long" value={WEEKDAYS[a.longDay]} />
+      {a.goal !== 'strength' && <Fact label="Jour long" value={WEEKDAYS[a.longDay]} />}
       {a.weekendEndurance && <Fact label="Week-end" value="Gardé pour l’endurance" />}
-      <Fact label="Week-ends en relief" value={RELIEF_TEXT[a.relief]} />
       {a.kept.length > 0 && <Fact label="Activités gardées" value={joinList(a.kept.map(exerciseTypeLabel))} />}
       {a.unavailable.length > 0 && <Fact label="Indisponible" value={countOf(a.unavailable.length, 'semaine')} />}
     </Card>

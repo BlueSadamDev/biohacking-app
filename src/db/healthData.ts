@@ -1,6 +1,8 @@
 // Lecture et écriture des données de santé dans la base locale.
 // Convertit les lignes de la base vers les types de `src/domain/`.
 
+import { correctSessions, type CorrectedSession } from '@/domain/activityCorrection';
+import { joinWatchSessions } from '@/domain/watchSessions';
 import { RESTORE_FLOOR_KEY, type LocalRow } from '@/domain/syncPlan';
 import type { StepsRecord, WeightEntry } from '@/domain/daily';
 import { dayKey } from '@/domain/dates';
@@ -9,6 +11,8 @@ import { computeNights, type NightValue, type Sample, type SleepSession } from '
 import { mergeOverlappingSessions, sessionsOnly, type ExerciseSession, type SessionMerge } from '@/domain/load';
 import type { Meal } from '@/domain/nutrition';
 
+import { loadActivityRules, loadCorrections } from './activityCorrection';
+import { loadWatchSessions } from './watchSessions';
 import { getDb, writeTransaction, type WritePriority } from './database';
 import { currentRecorder } from './syncRuns';
 
@@ -271,8 +275,15 @@ export async function loadRawExercises(sinceMs: number): Promise<ExerciseSession
  * Activités terminées après `sinceMs`, celles qui se chevauchent fusionnées en une seule (lot 5b) :
  * c'est ce que voient tous les calculs (charge, zones, séances de la semaine, liens, suggestions).
  */
-export async function loadExercises(sinceMs: number): Promise<ExerciseSession[]> {
-  return mergeOverlappingSessions(await loadRawExercises(sinceMs)).sessions;
+export async function loadExercises(sinceMs: number): Promise<CorrectedSession[]> {
+  const [raw, watch, corrections, rules] = await Promise.all([
+    loadRawExercises(sinceMs),
+    loadWatchSessions(sinceMs),
+    loadCorrections(),
+    loadActivityRules(),
+  ]);
+  // Lot 7 : le type corrigé à la main (ou par une règle) remplace celui du bracelet dans tous les calculs.
+  return correctSessions(joinWatchSessions(mergeOverlappingSessions(raw).sessions, watch), corrections, rules);
 }
 
 /** Fusions de séances qui se chevauchent depuis `sinceMs` (Contrôle des données). */

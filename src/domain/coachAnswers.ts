@@ -21,6 +21,8 @@ type Intent = {
 
 /** Dans l'ordre : la première formulation reconnue l'emporte (du plus précis au plus général). */
 const INTENTS: readonly Intent[] = [
+  { id: 'program-next', sections: ['program'], also: ['load', 'effortTarget'], match: [/prochaine seance/, /(que|quoi) faire.*programme/, /seances? prevue/] },
+  { id: 'program-status', sections: ['program'], also: ['load'], match: [/(ou en|avance|retard|temps|comment va).*programme/, /programme.*(retard|avance|temps|bien)/] },
   { id: 'experiment-hidden', sections: ['experiments'], match: [/pourquoi.*experience.*(pas|affich|cache|cours)/, /pourquoi.*(pas|affich|cache).*experience/] },
   { id: 'experiment-result', sections: ['experiments'], match: [/resultats?.*experience/, /experience.*(resultat|donne|montre)/] },
   { id: 'target-over', sections: ['effortTarget'], also: ['load'], match: [/depasse.*(cible|effort)/, /cible.*depasse/] },
@@ -92,6 +94,8 @@ const PROPOSED: Readonly<Record<string, AnswerId>> = {
   'Mon poids va-t-il dans le bon sens ?': 'weight-direction',
   'Ma masse grasse change-t-elle vraiment ?': 'fat-change',
   'Que veut dire le résultat de mon expérience ?': 'experiment-result',
+  'Où en est mon programme ?': 'program-status',
+  'Quelle est ma prochaine séance ?': 'program-next',
   'Pourquoi le résultat de mon expérience n’est-il pas affiché en cours de route ?': 'experiment-hidden',
 };
 
@@ -109,6 +113,7 @@ const NEAREST: Partial<Record<SectionKey, AnswerId>> = {
   experiments: 'experiment-result',
   effortTarget: 'target-origin',
   sleepPrep: 'sleep-debt',
+  program: 'program-status',
 };
 
 /** Date passée, douleur ou autre précision qu'une réponse écrite ne prend pas en compte. */

@@ -38,7 +38,9 @@ export function suggestedQuestions(context: CoachContext, exchanges: CoachExchan
     : [];
   const fromStuck = stuck.map((s) => s.question ?? q.bySection[s.section]).filter((x): x is string => !!x);
   const seen = new Set<string>();
-  return [...followUps, ...fromStuck, ...q.general]
+  // Lot 7 : un programme en cours donne sa question, avant les questions générales.
+  const program = context.sections.some((s) => s.key === 'program') ? (q.followUps.program ?? []).slice(0, 1) : [];
+  return [...followUps, ...fromStuck, ...program, ...q.general]
     .filter((x) => {
       const k = key(x);
       if (asked.has(k) || seen.has(k)) return false;

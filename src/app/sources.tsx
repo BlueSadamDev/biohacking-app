@@ -1,5 +1,5 @@
 // Sources de données (DESIGN.md, écran 4), ouvert depuis Réglages : calibration,
-// Helio Strap, Suunto (hors périmètre), poids et Suivi macro,
+// Helio Strap, Suunto (import de fichiers FIT), poids et Suivi macro,
 // autorisations, synchronisation manuelle.
 
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -24,6 +24,7 @@ import { useHealthData } from '@/components/useHealthData';
 import { loadSourcesStatus, type SourcesStatus } from '@/db/healthData';
 import { SETTINGS } from '@/domain/settings';
 import { SOURCES } from '@/domain/texts/reglages';
+import { SUUNTO } from '@/domain/texts/suunto';
 import { askReadPermissions, hasBackgroundAccess } from '@/sources/healthConnect';
 
 import { hasScreenTimeAccess, isScreenTimeAvailable, openScreenTimeSettings } from '../../modules/screen-time';
@@ -98,7 +99,8 @@ export default function SourcesScreen() {
 
       <Card style={styles.card}>
         <AppText variant="strong">Suunto 9 Peak Pro</AppText>
-        <AppText variant="small">Hors périmètre : la montre n’écrit pas dans Health Connect.</AppText>
+        <AppText variant="small">{SUUNTO.sourceHelp}</AppText>
+        <SecondaryButton title={SUUNTO.importTitle} onPress={() => router.push('/suunto')} />
       </Card>
 
       <Card style={styles.card}>

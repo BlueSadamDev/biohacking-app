@@ -10,6 +10,8 @@ import { loadAlerts } from '@/db/alerts';
 import { loadDiscoveryHistory, loadLatestAnalysisRun } from '@/db/analyses';
 import { loadExperimentData } from '@/db/experimentData';
 import { loadExperimentSkips, loadExperiments } from '@/db/experiments';
+import { loadPrograms } from '@/db/program';
+import { loadProgramWeek } from '@/db/programData';
 import { loadNights } from '@/db/healthData';
 import { loadLoadInputs } from '@/db/loadData';
 import { loadYesterdayNutrition, loadYesterdayProteinMeals } from '@/db/nutritionData';
@@ -92,6 +94,13 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
     ),
   );
   const sports = await orNull(loadSportRecovery(now));
+  // Lot 7 : programme en cours et sa semaine, comme dans l'onglet Programme.
+  const program = await orNull(
+    loadPrograms(today).then(async ({ active }) => {
+      const week = active && (await loadProgramWeek(active, today, now));
+      return active && week ? { answers: active.answers, plan: active.plan, view: week.view } : null;
+    }),
+  );
   const wakePlan = await loadWakePlan().catch(() => NO_WAKE_PLAN);
   return buildCoachContext({
     today,
@@ -114,6 +123,7 @@ export async function loadCoachContext(now: Date = new Date()): Promise<CoachCon
     effortTarget,
     proposal,
     sportRecovery: sports ?? [],
+    program,
     // Lot 6 : dette de sommeil et heure de coucher conseillée (recalculées, jamais enregistrées).
     // Toutes les nuits : celles des jours étiquetés comptent dans la dette (la dette est réelle).
     daylight: safely(() => daylightOn(today, cityById(userSettings?.cityId))),

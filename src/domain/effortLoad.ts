@@ -41,7 +41,7 @@ export function effortCheck(
 ): EffortCheck {
   const e = settings.evidence.effortLoad;
   const pairs = hrLoads
-    .filter((l) => e.enduranceTypes.includes(l.exerciseType) && l.trimp !== null && !l.estimated && !l.fromEffort)
+    .filter((l) => e.enduranceTypes.includes(l.exerciseType) && l.trimp !== null && !l.estimated && !l.fromEffort && !l.fromWatch)
     .map((l) => ({ trimp: l.trimp as number, perceived: perceived.get(l.id) ?? 0 }))
     .filter((p) => p.perceived > 0);
   const correlation = pairs.length >= 3 ? pearson(pairs.map((p) => p.trimp), pairs.map((p) => p.perceived)) : null;

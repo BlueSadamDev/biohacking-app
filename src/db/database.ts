@@ -440,6 +440,84 @@ const MIGRATIONS: string[] = [
     minutes INTEGER NOT NULL
   );
   `,
+  // 25 – Lot 7 (étape 1) : nature corrigée d'une activité (type d'origine conservé, montée et poids du sac
+  // facultatifs) et règles « Toujours classer ainsi ». Ajout seulement.
+  `
+  CREATE TABLE activity_correction (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    from_type INTEGER NOT NULL,
+    type INTEGER NOT NULL,
+    elevation_m REAL,
+    pack_kg REAL,
+    saved_ms INTEGER NOT NULL
+  );
+  CREATE TABLE activity_rule (
+    from_type INTEGER PRIMARY KEY NOT NULL,
+    to_type INTEGER NOT NULL,
+    since_ms INTEGER NOT NULL
+  );
+  `,
+  // 26 – Lot 7 (étape 2) : séances de la montre Suunto lues dans un fichier FIT, totaux seulement (ni le fichier,
+  // ni le tracé GPS). `type` vide : non précisé ; `separate` = 1 : jamais réunie avec le bracelet. Ajout seulement.
+  `
+  CREATE TABLE watch_session (
+    id TEXT PRIMARY KEY NOT NULL,
+    start_ms INTEGER NOT NULL,
+    end_ms INTEGER NOT NULL,
+    type INTEGER,
+    distance_m REAL,
+    elevation_m REAL,
+    avg_hr REAL,
+    pack_kg REAL,
+    separate INTEGER NOT NULL DEFAULT 0,
+    saved_ms INTEGER NOT NULL
+  );
+  `,
+  // 27 – Lot 7 (étape 3) : programmes. `status` : « draft » (questionnaire), « active » (un seul), « stopped »,
+  // « finished », « replaced » (réponses modifiées). Réponses, plan accepté et cases cochées en JSON : le plan
+  // enregistré est celui que j'ai accepté, jamais recalculé tout seul. Ajout seulement.
+  `
+  CREATE TABLE program (
+    id TEXT PRIMARY KEY NOT NULL,
+    kind TEXT NOT NULL,
+    status TEXT NOT NULL,
+    answers_json TEXT NOT NULL,
+    plan_json TEXT,
+    prep_json TEXT,
+    created_ms INTEGER NOT NULL,
+    started_ms INTEGER,
+    ended_ms INTEGER
+  );
+  `,
+  // 28 – Lot 7 (étape 4) : activité rattachée à la main à une séance prévue du programme (`planned_id` nul :
+  // « aucune séance prévue »). Sans ligne, Aube choisit. Ajout seulement.
+  `
+  CREATE TABLE program_link (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    program_id TEXT NOT NULL,
+    planned_id TEXT,
+    saved_ms INTEGER NOT NULL
+  );
+  `,
+  // 29 – Lot 7 (étape 5) : séances déplacées à la main (un jour par séance) et décisions sur les ajustements
+  // (une par semaine au plus). Ajout seulement.
+  `
+  CREATE TABLE program_move (
+    program_id TEXT NOT NULL,
+    planned_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    saved_ms INTEGER NOT NULL,
+    PRIMARY KEY (program_id, planned_id)
+  );
+  CREATE TABLE program_adjustment (
+    program_id TEXT NOT NULL,
+    week TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    applied INTEGER NOT NULL,
+    saved_ms INTEGER NOT NULL,
+    PRIMARY KEY (program_id, week)
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

@@ -1,9 +1,9 @@
-// Barre de navigation : 72 px, 4 onglets (Aujourd'hui, Tendances, Sport, Coach).
+// Barre de navigation : 72 px, 5 onglets (Aujourd'hui, Tendances, Sport, Programme, Coach).
 
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CoachIcon, SportIcon, TodayIcon, TrendsIcon } from '@/components/Icons';
+import { CoachIcon, MountainIcon, SportIcon, TodayIcon, TrendsIcon } from '@/components/Icons';
 import { colors, fonts } from '@/components/theme';
 
 export default function TabsLayout() {
@@ -36,6 +36,10 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="sport"
         options={{ title: 'Sport', tabBarIcon: ({ color }) => <SportIcon color={color} /> }}
+      />
+      <Tabs.Screen
+        name="programme"
+        options={{ title: 'Programme', tabBarIcon: ({ color }) => <MountainIcon color={color} /> }}
       />
       <Tabs.Screen
         name="coach"

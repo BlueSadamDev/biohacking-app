@@ -74,7 +74,7 @@ Contraste : tout texte doit atteindre 4,5:1 sur son fond (les valeurs ci-dessus 
 - **Sélecteur 1 à 5** : 5 boutons égaux de 44 px ; sélectionné = fond `text` / texte `bg` ; sinon contour `border`.
 - **Onglets de période (7 j / 30 j / 90 j)** : groupe sur fond `surface`, onglet actif fond `track`.
 - **Graphique de tendance** : barres arrondies en haut, `#5C6B7E` par défaut, `mid` pour les valeurs sous la plage, dernière barre (aujourd'hui) en `good` ; plage normale en bande `info` à 10 % avec bords pointillés.
-- **Barre de navigation** : 72 px, 4 onglets (Aujourd'hui, Tendances, Sport, Réglages ; 5 à partir du lot 4, voir « Écrans du lot 4 »), icône + libellé 11 px, actif en `text`, inactifs en `#8B97A6`. Libellés à taille fixe (ils ne suivent pas la police agrandie du téléphone, pour ne jamais être coupés).
+- **Barre de navigation** : 72 px, 5 onglets (Aujourd'hui, Tendances, Sport, Programme, Coach), icône + libellé 11 px, actif en `text`, inactifs en `#8B97A6`. Libellés à taille fixe (ils ne suivent pas la police agrandie du téléphone, pour ne jamais être coupés).
 - **Barre d'état** (décembre 2026) : bande de fond `bg` fixe en haut de chaque écran, de la hauteur de la zone sûre ; le contenu défile dessous sans se superposer à l'heure et aux icônes.
 - **Synchro en cours** (décembre 2026) : petite pastille centrée en bas de l'écran, au-dessus de la barre de navigation (fond `surfaceAlt`, bordure `border`, petit indicateur + « Synchro en cours… » en 12 px `textMuted`), sur l'accueil, Tendances, Sport et Sources. Le gros rond blanc de rafraîchissement n'apparaît plus qu'après un geste « tirer vers le bas ». Pendant la synchro, les cartes Charge de la semaine, Cible d'effort du jour et Nutrition d'hier affichent « Mise à jour… » (12 px, `textMuted`) à droite de leur titre (à la place de « via Suivi macro » pour la nutrition) : leurs chiffres peuvent encore changer.
 
@@ -83,7 +83,7 @@ Contraste : tout texte doit atteindre 4,5:1 sur son fond (les valeurs ci-dessus 
 1. **Accueil – récap du matin** : en-tête aube + date, titre, accès au diagnostic (bouton rond), anneau + pastille, carte Recommandation, 3 tuiles (HRV, FC au repos, Sommeil), jauge de charge 7 j / 28 j, bouton « Saisir poids et ressenti », navigation.
 2. **Détail d'un indicateur** (HRV d'abord, même gabarit pour FC au repos et sommeil) : retour, valeur + pastille d'état + moyenne 7 j, onglets de période, graphique avec plage normale et légende, carte « Ce qui fait ton score de récupération » (contributions +, =, −).
 3. **Saisie du matin** : poids (champ numérique, kg), ressentis Énergie / Courbatures / Humeur (1 à 5), note libre facultative, bouton Enregistrer.
-4. **Sources de données** : calibration des normes (jauge « n / 28 jours »), carte Helio Strap (dernière synchro, types reçus), carte Suunto (« hors périmètre », sans bouton), poids et Suivi macro (via Health Connect), bouton « Synchroniser maintenant ».
+4. **Sources de données** : calibration des normes (jauge « n / 28 jours »), carte Helio Strap (dernière synchro, types reçus), carte Suunto (bouton « Importer de Suunto », lot 7), poids et Suivi macro (via Health Connect), bouton « Synchroniser maintenant ».
 
 ## Écrans du lot 2
 
@@ -1002,7 +1002,7 @@ Maquettes : canevas « Aube – Refonte des écrans » (valeurs fictives). Princ
   pesées écartées) ; Masse grasse ; Tour de taille (bouton de mesure) ; Idée de la semaine (carte suggestion).
 
 ### Étape 4 : Coach et Réglages
-- **Navigation** : 4 onglets (Aujourd'hui, Tendances, Sport, Coach). Réglages s'ouvre depuis l'en-tête de
+- **Navigation** : 4 onglets (Aujourd'hui, Tendances, Sport, Coach ; 5 depuis le lot 7, avec Programme). Réglages s'ouvre depuis l'en-tête de
   l'accueil (bouton rond 44 px, icône à curseurs), à côté des Alertes ; il remplace le drapeau.
 - **Réglages**, un sommaire en lignes groupées (icône, titre, état en détail, chevron) :
   1. « Mettre en pause » seule dans sa carte : ouvre le panneau « Signaler une période » ; pendant une pause,
@@ -1073,6 +1073,83 @@ dans les écrans existants. Rien n'est lancé ni appliqué sans accord.
 - « Cible d'effort du jour atteinte », « Tu as bien bougé aujourd'hui. » ; la toucher ouvre « Ton effort ».
 - Réglages > Notifications : interrupteur « Cible d'effort atteinte » (activé par défaut).
 
+## Écrans du lot 7
+Maquettes : canevas « Aube – Lot 7, Programme » (valeurs fictives). Rien n'est appliqué sans accord.
+
+### Barre de navigation (étape 3)
+- 5 onglets : Aujourd'hui, Tendances, Sport, **Programme**, Coach. Icône de Programme : une montagne en trait fin.
+
+### Onglet Programme (étapes 3 et 4)
+- En tête : nom de l'objectif, pastille du verdict (« Dans les temps » `good`, « Un peu en retard » `mid`, « À revoir »
+  `low`), « J-104 » en 48/700, puis phase et semaine (13, `textMuted`). C'est l'information principale de l'écran.
+- « Cette semaine » : un constat, puis une ligne par séance (but et durée ; jour et activité faite ; pastille
+  « Équivalent » `good`, « En partie » `mid`, « Autre apport » ou « À faire » neutre). La ligne ouvre l'analyse.
+- « Mes cibles de la phase » : au plus 4 jauges `info`, « valeur sur cible » à droite.
+- Deux lignes : « Rétroplanning » (prochaine étape) et « À préparer ».
+- Sans programme : une phrase, le bouton « Créer un programme » et rien d'autre (sauf les programmes précédents, s'il y en a).
+  Questionnaire commencé : son nom, « Reprendre » et « Abandonner cette préparation » (avec confirmation).
+- « À compléter » (`infoText`) : montée, note d'effort ou séries manquantes. « Passée » (neutre) : plus de 2 jours après
+  le jour prévu ; la sortie longue reste « À faire » jusqu'à dimanche.
+- Verdict et cibles seulement une fois le programme commencé ; pas de verdict avant une semaine complète, ni pendant une
+  période (« Programme en pause »). « Autres activités de la semaine » : celles qui ne servent aucune séance prévue.
+- Accueil : une ligne dans « Ton plan du jour » (montagne, but, durée, coche si faite), seulement s'il y a une séance ce
+  jour-là. Si la récupération est basse ou la cible d'effort dépassée, elle rappelle que la cible passe d'abord.
+
+### Questionnaire et résumé (étapes 3 et 6)
+- Une question par écran, barre d'avancement, une phrase qui dit à quoi sert la réponse, choix d'au moins 56 px,
+  « Suivant » (principal) et « Je ne sais pas » (secondaire).
+- Résumé : avis (carte `info`, pastille « Réaliste » `good`, « Serré » `mid`, « Peu réaliste » `low`) avec sa raison et ce
+  qui redonnerait de la marge ; réponses modifiables ; « Démarrer le programme » et « Garder pour plus tard ».
+- Réponses gardées à chaque « Suivant » : on peut quitter et reprendre. Quand toutes les réponses sont là, « Voir le
+  résumé » évite de tout reparcourir. Le bouton retour d'Android revient à la question précédente.
+- Sans l'accord d'un médecin quand il en faut un : ni avis ni plan, une carte « Avant de commencer » et un bouton vers la
+  question. Le choix unique ou multiple utilise `ChoiceOption` (56 px, contour et coche `info`).
+- Étape 6 : la première question est l'objectif ; les suivantes, le résumé, les séances et les cibles en dépendent. Un
+  champ lié à une réponse (trail, temps visé) apparaît sous le choix, sur le même écran. Force : séries sur la ligne de la
+  séance (« squat 4 × 5 à 80 kg »), cible « 1RM estimé » montrée dès la première série notée.
+
+### Rétroplanning (étape 3)
+- Frise verticale : phase passée (point plein gris), en cours (point `info` et pastille), à venir (point vide) ; dates,
+  but, étapes de contrôle avec leur état (« Fait » `good`, « À venir » neutre, « Pas atteinte » et « Montée manquante »
+  `mid`). Dessous, « À préparer » : cases à cocher, puis « Modifier mes réponses » et « Arrêter le programme ».
+
+### Analyse d'une séance (étape 4)
+- Activité, verdict, une phrase ; « Pour ton programme » : prévu, ce qui est couvert, puis quoi garder dans la semaine.
+- Lignes : « Corriger l'activité », « Rattacher à une autre séance », « Ajouter le fichier Suunto », « Changer la note
+  d'effort » (musculation : « Saisir mes séries »). Jamais de pourcentage.
+- Séance pas encore faite : ce qui est demandé, « Comment faire » en une phrase, « Compte aussi » (activités équivalentes).
+- « Rattacher » ouvre la liste des séances de la semaine sous les lignes, avec « Aucune séance prévue » et, après un choix
+  à la main, « Laisser Aube choisir ».
+
+### Corriger l'activité (étape 1)
+- Type d'origine toujours visible ; 7 types fréquents (le type choisi en tête s'il n'y est pas), puis « Voir tous les
+  types » ; montée et poids du sac facultatifs pour la marche, la course et la montée ; « Toujours classer ainsi »
+  (à la deuxième correction identique) ; « Enregistrer » et « Revenir au type d'origine ».
+- Ouvert depuis « Note ta séance », la saisie des séries et « Ta semaine » (activités des 7 derniers jours).
+- Réglages > Mes données, « Activités reclassées » : une ligne par règle, un toucher l'annule (absent sans règle).
+
+### Séance Suunto (étape 2)
+- **Importer de Suunto** (depuis Ta semaine, Sources de données et « Corriger l'activité ») : une phrase, « Choisir des
+  fichiers FIT » (plusieurs à la fois), le résultat (importées, déjà importées, fichiers refusés avec leur raison) et les
+  10 dernières séances. Un seul fichier lu ouvre directement sa séance.
+- **Séance Suunto** : totaux lus (allure pour la course, vitesse de montée sinon, pauses comprises), puis « Réunie avec ton
+  bracelet » : qui donne quoi, ou « Pas réunie ». Poids du sac facultatif. La séance est gardée dès l'import :
+  « Enregistrer » garde le poids du sac. « Séparer les deux » (puis « Réunir avec le bracelet »), « Supprimer cette séance
+  Suunto » (avec confirmation). Mention : « Aube garde ces totaux, jamais ton tracé GPS. »
+- Ta semaine : totaux de la montre dans la ligne de l'activité ; « Montée manquante » sur une randonnée sans montée.
+
+### Ajustement (étape 5)
+- Même carte que l'ajustement d'une alerte : raison, lignes « avant → après », effet sur la date, « Appliquer » et
+  « Garder le plan ». Pause pendant une période : « rien n'est compté en retard ».
+- Onglet Programme : la carte (fond `info` teinté, raison, « Voir la proposition ») passe avant « Cette semaine » ;
+  l'écran « Ajuster ton programme » montre seulement ce qui change, étapes de contrôle comprises. Retard important :
+  « Viser des étapes plus courtes », « Garder le plan », puis « Autres choix » (date, temps).
+- Résumé : carte « Augmenter ton volume ? » sous l'avis, plus longue sortie avant et après, « Passer à 8 h » (secondaire).
+- **Changer de jour** (séance pas encore faite) : la ligne ouvre la liste des jours, « Vendredi · libre » ou « Jeudi ·
+  échange avec force des jambes » ; un toucher suffit, la semaine se met à jour.
+- **Organiser ma semaine** (ligne de l'onglet) : jours, interrupteur « Garder le week-end pour l'endurance », jour long,
+  date d'effet, « Enregistrer ». Mêmes composants que la question « Jours » (`WeekPicker`).
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.
@@ -1125,6 +1202,9 @@ action. Français, tutoiement.
 | Durée de sommeil réglée dans Mes cibles (lot 6) | sommeil visé | besoin, objectif de sommeil |
 | Repas d'au moins 0,4 g de protéines par kg (lot 6) | repas protéiné | repas complet, bon repas |
 | % de masse grasse d'une balance (lot 6) | masse grasse (estimation) | taux de gras, body fat |
+| Plan daté vers un objectif (lot 7) | programme | plan d'entraînement, coaching |
+| Étape mesurable du programme (lot 7) | étape de contrôle | jalon, milestone |
+| Mètres montés (lot 7) | montée | dénivelé positif, D+ |
 
 ### Relief
 - Trois étages par carte : le constat en style « constat » (15–16 px),

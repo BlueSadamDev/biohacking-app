@@ -235,6 +235,15 @@ export function JournalIcon(props: IconProps) {
   );
 }
 
+/** Onglet « Programme » : montagne. */
+export function MountainIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <Path d="M3 20l6-11 4 6 2-3 6 8z" />
+    </Icon>
+  );
+}
+
 /** Fait. */
 export function CheckIcon(props: IconProps) {
   return (

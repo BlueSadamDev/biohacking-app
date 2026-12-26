@@ -12,7 +12,7 @@ export function SettingsGroup({ title, footer, children }: { title: string; foot
   const rows = Children.toArray(children).filter(Boolean);
   return (
     <View style={styles.group}>
-      <AppText variant="label">{title}</AppText>
+      {title !== '' && <AppText variant="label">{title}</AppText>}
       <View style={styles.card}>
         {rows.map((row, i) => (
           <Fragment key={i}>
@@ -69,6 +69,7 @@ export function NumberField({
   parse,
   format,
   onCommit,
+  live,
 }: {
   value: number | null;
   placeholder?: string;
@@ -77,6 +78,8 @@ export function NumberField({
   parse: (text: string) => number | null | 'invalid';
   format: (v: number) => string;
   onCommit: (v: number | null) => void;
+  /** Écran avec un bouton « Enregistrer » : la valeur est transmise pendant la frappe (le bouton ne ferme pas le clavier). */
+  live?: boolean;
 }) {
   const [text, setText] = useState(value === null ? '' : format(value));
   const [invalid, setInvalid] = useState(false);
@@ -105,7 +108,9 @@ export function NumberField({
         value={text}
         onChangeText={(t) => {
           setText(t);
+          const parsed = live ? parse(t) : 'invalid';
           setInvalid(false);
+          if (parsed !== 'invalid' && parsed !== value) onCommit(parsed);
         }}
         onEndEditing={commit}
         onSubmitEditing={commit}

@@ -385,6 +385,230 @@ export const SETTINGS = {
     minCoverage: 0.5,
   },
 
+  /** Correction du type d'une activité (lot 7, étape 1). Codes 1001 et 1002 : types propres à Aube. */
+  activityCorrection: {
+    /** Corrections identiques avant de proposer « Toujours classer ainsi ». */
+    rulePromptCount: 2,
+    /** Types proposés d'abord : cross training, musculation, escaliers, tapis incliné, randonnée, marche, course. */
+    frequentTypes: [1001, 70, 68, 1002, 37, 79, 56] as readonly number[],
+    /** Activités où la montée et le poids du sac ont un sens. */
+    climbTypes: [37, 79, 68, 1002, 56, 57] as readonly number[],
+    elevationMaxM: 5000,
+    packMaxKg: 40,
+    /** Une activité peut être corrigée pendant N jours. */
+    windowDays: 30,
+    /** « Ta semaine » : activités des N derniers jours. */
+    listDays: 7,
+  },
+
+  /** Programme (lot 7, étape 3) : valeurs de départ de docs/PREUVES.md, fiche L20. */
+  program: {
+    /** Volume : hausse maximale par semaine ; une semaine sur N plus légère ; allègement avant la date. */
+    maxWeeklyVolumeRise: 0.1,
+    lightWeekEvery: 4,
+    lightWeekCut: 0.35,
+    taperCuts: [0.4, 0.6] as readonly number[],
+    /** Durée des phases, en part du plan ; l'Allègement prend le reste (1 à 2 semaines). */
+    phaseShares: { foundation: 1 / 3, development: 1 / 3, specific: 1 / 4 },
+    /** En dessous : entretien et allègement seulement. */
+    minPhasedWeeks: 6,
+    /** Date choisie : au plus tôt et au plus tard, en semaines entières. */
+    minWeeks: 2,
+    maxWeeks: 104,
+    /** Volume de départ : moyenne récente (28 jours, au moins `minBaselineDays` jours hors période), minimum en minutes. */
+    baselineDays: 28,
+    minBaselineDays: 14,
+    startFloorMinutes: 120,
+    /** Douleur ou blessure actuelle : départ plus doux. */
+    painStartShare: 0.8,
+    /** Sortie longue (marche) : hausse maximale par rapport à la plus longue des 30 derniers jours. */
+    longSessionMaxRise: 0.2,
+    longSessionWindowDays: 30,
+    longFloorMinutes: 60,
+    /** Sans marche récente : part de la plus longue marche déclarée (12 mois) prise comme départ. */
+    declaredLongShare: 0.5,
+    /** Sortie longue d'une semaine en ville : part maximale du volume. */
+    longShareOfWeek: 0.5,
+    /** Sommet : montée visée en une sortie, en part de la plus grosse journée ; montée par heure de sortie (descente comprise). */
+    climbTargetShare: 0.8,
+    climbPerHour: 200,
+    longTargetMinMinutes: 180,
+    longTargetMaxMinutes: 420,
+    /** Deux jours d'affilée : part de la sortie longue visée chaque jour. */
+    twoDaysShare: 0.75,
+    /** Étape de contrôle atteinte à partir de cette part de la durée et de la montée. */
+    milestoneShare: 0.95,
+    /** Types qui comptent comme marche : randonnée, marche, tapis incliné. */
+    walkTypes: [37, 79, 1002] as readonly number[],
+    /** Sortie en relief : dehors seulement. */
+    reliefTypes: [37, 79] as readonly number[],
+    /** Week-ends en relief : nombre retenu pour chaque réponse (le bas de la fourchette). */
+    reliefWeekends: { none: 0, few: 1, some: 3, many: 6 },
+    /** À partir de cette altitude : acclimatation, crampons et piolet. */
+    highAltitudeM: 3000,
+    /** Douleurs qui excluent la montée et la force des jambes. */
+    legPain: ['knee', 'foot', 'hip', 'back'] as readonly string[],
+    /** Réponses : bornes, et valeur prudente pour « Je ne sais pas ». */
+    hoursMin: 2,
+    hoursMax: 12,
+    hoursUnknown: 4,
+    climbUnknownM: 1000,
+    climbMaxM: 3000,
+    altitudeMaxM: 8900,
+    daysMax: 15,
+    walkMaxHours: 24,
+    nameMax: 40,
+    /** Avis : seuils « Réaliste » puis « Serré » ; le critère le plus faible l'emporte. */
+    feasibility: {
+      summit: { weeks: [20, 12], hours: [6, 4] },
+      '10k': { weeks: [8, 6], hours: [2.5, 2] },
+      half: { weeks: [12, 8], hours: [3.5, 2.5] },
+      long: { weeks: [18, 14], hours: [5, 3.5] },
+      strength: { weeks: [12, 8], hours: [2, 1.5] },
+    } as Record<'summit' | '10k' | 'half' | 'long' | 'strength', Record<'weeks' | 'hours', readonly number[]>>,
+    reliefFeasibility: [3, 1] as readonly number[],
+
+    /** Course (étape 6 ; fiche L20) : durées visées de la plus longue sortie, choix pratiques. */
+    race: {
+      distancesKm: { '10k': 10, half: 21.1, marathon: 42.2 },
+      longTargetMinutes: { '10k': 75, half: 110, marathon: 180 },
+      /** Trail : kilomètres plus un par 100 m de montée, à N minutes chacun ; part de l'épreuve visée en une sortie. */
+      trailMinutesPerUnit: 8,
+      trailLongShare: 0.6,
+      trailLongMinutes: [90, 300] as readonly number[],
+      /** À partir de cette taille, le trail suit les seuils du marathon. */
+      trailLongUnits: 30,
+      trailClimbShare: 0.5,
+      trailClimbPerHour: 300,
+      trailMaxKm: 170,
+      trailMaxClimbM: 10000,
+      longSessionMaxRise: 0.1,
+      longFloorMinutes: 30,
+      types: [56, 57] as readonly number[],
+      runsMin: 2,
+      runsMax: 5,
+      runsUnknown: 3,
+      /** Séance intense : une par semaine, à partir de N courses par semaine ; au plus cette part du volume (75 % reste facile). */
+      intensityMinRuns: 3,
+      intensityMaxShare: 0.25,
+      intensityMaxMinutes: 60,
+      /** Un temps visé : course plus courte à l'allure de l'épreuve, vérifiée avec la distance de la montre. */
+      paceShare: 0.5,
+      paceMaxKm: 10,
+      paceTolerance: 1.03,
+    },
+
+    /** Force (étape 6 ; fiches L20 et L22). */
+    strength: {
+      sessionsMin: 1,
+      sessionsMax: 5,
+      sessionsUnknown: 2,
+      sessionMaxMinutes: 75,
+      /** Avec des jours libres : endurance d'entretien, au plus N séances. */
+      enduranceMax: 2,
+      /** Séances de la semaine qui contiennent l'exercice visé ; la deuxième est plus légère. */
+      liftSessions: 2,
+      secondShare: 0.9,
+      /** Séries, répétitions et part du 1RM du moment, par phase. */
+      sets: {
+        foundation: { sets: 3, reps: 8, share: 0.7 },
+        development: { sets: 4, reps: 5, share: 0.8 },
+        specific: { sets: 4, reps: 3, share: 0.85 },
+        maintenance: { sets: 3, reps: 5, share: 0.75 },
+        taper: { sets: 2, reps: 3, share: 0.85 },
+      },
+      stepKg: 2.5,
+      maxKg: 400,
+      /** Hausse visée du 1RM : « Réaliste » puis « Serré » ; moitié moins après 3 ans de pratique. */
+      gain: [0.1, 0.2] as readonly number[],
+      experiencedShare: 0.5,
+      /** Étape atteinte à partir de cette part de la charge. */
+      milestoneShare: 0.98,
+      painExcludes: {
+        squat: ['knee', 'foot', 'hip', 'back'],
+        deadlift: ['knee', 'hip', 'back', 'shoulder'],
+        bench: ['shoulder'],
+      } as Record<'squat' | 'bench' | 'deadlift', readonly string[]>,
+    },
+  },
+
+  /** Semaine du programme (lot 7, étape 4) : équivalences de docs/PREUVES.md, fiche L21, et choix pratiques. */
+  programWeek: {
+    /** Séances prévues : durée minimale (sinon, une séance de moins) et maximum de la force des jambes. */
+    minSessionMinutes: 30,
+    legsMaxMinutes: 60,
+    /** Jours entre deux séances exigeantes, quand la récupération par sport n'est pas connue. */
+    hardGapDays: 2,
+    /** Marche avec sac : une semaine sur N à partir du Développement ; part du poids au début. */
+    packEveryWeeks: 2,
+    packStartShare: 0.25,
+    /** Activité plus courte : ni comparée ni affichée. */
+    minActivityMinutes: 20,
+    /** Séance prévue la plus proche : au plus N jours d'écart. */
+    matchDays: 2,
+    /** « Équivalent » et « En partie » : part de la durée (et de la montée) prévue. */
+    equivalentShare: 0.8,
+    partialShare: 0.4,
+    /** Types d'activité qui servent chaque but, tout à fait ou en partie (codes de exerciseTypes.ts). */
+    goals: {
+      endurance: { full: [56, 57, 37, 79, 1002, 8, 9, 25, 54, 73, 74], partial: [1001, 68, 10, 16, 26, 36, 51] },
+      climb: { full: [68, 1002, 37], partial: [8, 9, 56, 57, 25, 79] },
+      legs: { full: [70, 81], partial: [1001, 10, 13, 68] },
+      long: { full: [79, 37, 56, 57, 1002], partial: [8, 9] },
+      // Objectif course : seule la course remplace tout à fait une course.
+      longRun: { full: [56, 57], partial: [79, 37, 8, 9, 1002] },
+      run: { full: [56, 57], partial: [8, 9, 25, 54, 73, 74, 37, 79, 68, 1002, 1001] },
+      intensity: { full: [56, 57], partial: [36, 8, 9, 25, 54, 68, 1001] },
+      strength: { full: [70, 81], partial: [13, 10, 1001] },
+    } as Record<'endurance' | 'climb' | 'legs' | 'long' | 'longRun' | 'run' | 'intensity' | 'strength', { full: readonly number[]; partial: readonly number[] }>,
+    /** Endurance douce : au-delà de cette part en zones 3 à 5, trop intense ; sinon, note d'effort au plus. */
+    maxHardShare: 0.4,
+    easyMaxRpe: 4,
+    /** Séance intense : part en zones 4 et 5, sinon note d'effort ; en dessous de la moitié, séance douce. */
+    intenseShare: 0.15,
+    intenseMinRpe: 7,
+    moderateMinRpe: 5,
+    /** Marche classée « montée » à partir de N mètres par heure. */
+    walkClimbPerHour: 150,
+    /** Semaine régulière : part des séances prévues servies. */
+    regularShare: 0.75,
+    /** Verdict : dernières semaines comptées, et part servie sous laquelle le plan est à revoir. */
+    verdictWeeks: 4,
+    reviewShare: 0.5,
+    /** Étapes de contrôle manquées à partir desquelles le plan est à revoir. */
+    reviewMilestones: 2,
+  },
+
+  /** Ajustements proposés (lot 7, étape 5) : choix pratiques, jamais appliqués sans accord. */
+  programAdjust: {
+    /** Semaine plus légère : une de ces alertes dans les N derniers jours. */
+    lightenRules: ['overload', 'illness-or-stress', 'load-high', 'hrv-low', 'resting-hr-high'] as readonly string[],
+    alertDays: 3,
+    /** Reprise : période finie depuis N jours au plus ; volume repris selon sa durée en jours (la plus longue atteinte). */
+    resumeWithinDays: 7,
+    resumeShares: [
+      { days: 7, share: 0.8 },
+      { days: 14, share: 0.7 },
+      { days: 28, share: 0.5 },
+    ] as readonly { days: number; share: number }[],
+    /** Heures en plus : après N semaines finies dans les temps, au maximum prévu ; pas reproposé avant N jours. */
+    moreHoursMinWeeks: 4,
+    atLimitShare: 0.98,
+    moreHoursEveryDays: 28,
+  },
+
+  /** Séances de la montre Suunto, importées par fichier FIT (lot 7, étape 2). */
+  watch: {
+    /** Réunion avec le bracelet : part du plus court des deux enregistrements recouverte par l'autre. */
+    joinMinOverlap: 0.5,
+    /** Mention « montée manquante » : randonnée. */
+    elevationExpectedTypes: [37] as readonly number[],
+    /** Taille maximale d'un fichier FIT (Mo). */
+    maxFileMb: 20,
+    /** Dernières séances affichées dans l'écran d'import. */
+    listCount: 10,
+  },
+
   /** Musculation (lot 3) : saisie de la meilleure série des 3 exercices clés, 1RM estimé (Epley). */
   strength: {
     /**
@@ -523,7 +747,7 @@ export const SETTINGS = {
      * `comparisonDays` jours après l'activation.
      */
     effortLoad: {
-      enduranceTypes: [8, 9, 25, 37, 54, 56, 57, 68, 73, 74] as readonly number[],
+      enduranceTypes: [8, 9, 25, 37, 54, 56, 57, 68, 73, 74, 1002] as readonly number[],
       climbingTypes: [51] as readonly number[],
       minSessions: 10,
       minCorrelation: 0.5,
@@ -928,7 +1152,7 @@ export const SETTINGS = {
       /** Rubriques du constat pour une question ou un « Pourquoi ? » (au plus N). */
       factSections: 3,
       /** Rubriques du constat du bilan de la semaine (celles qui sont disponibles). */
-      weeklySections: ['recovery', 'sleep', 'hrv', 'restingHr', 'load', 'zone2', 'nutrition', 'strength', 'weight', 'discoveries', 'experiments'] as readonly string[],
+      weeklySections: ['recovery', 'sleep', 'hrv', 'restingHr', 'load', 'zone2', 'nutrition', 'strength', 'weight', 'discoveries', 'experiments', 'program'] as readonly string[],
       /** Actions numérotées dans le bilan de la semaine (exactement). */
       weeklyMaxActions: 2,
       /** Bilan : essais du modèle avant le repli de l'app, et phrases gardées pour la synthèse. */
@@ -941,6 +1165,8 @@ export const SETTINGS = {
      * du résumé mises en tête. Sans mot-clé reconnu : tout le résumé, dans l'ordre habituel.
      */
     focus: [
+      // Lot 7 : programme en cours (en tête : « ma prochaine séance » parle du programme).
+      { pattern: '\\bprogramme|mon objectif|sommet|ascension|prochaine s[ée]ance|s[ée]ances? pr[ée]vue|sortie longue', sections: ['program', 'load'] },
       // Lot 5e : expériences et cible d'effort du jour (en tête : sujet principal même si la question parle aussi de charge ou de caféine).
       { pattern: 'expérience|experience|tirage|tiré au sort|tire au sort|consigne', sections: ['experiments', 'proposal'] },
       // Lot 6b : récupération par sport (espacement des séances).
@@ -1053,7 +1279,7 @@ export const SETTINGS = {
        */
       openPatterns: ['combien', '\\bquel', '\\bcomment\\b', '\\bpourquoi\\b', '\\bquand\\b', '\\boù\\b', 'qu.est-ce'] as readonly string[],
       outOfScope:
-        'Je ne peux pas répondre à cette question : je ne connais que les chiffres suivis par l’app (sommeil, récupération, HRV, fréquence cardiaque au repos, entraînement, nutrition, force, poids, expériences, cible d’effort).',
+        'Je ne peux pas répondre à cette question : je ne connais que les chiffres suivis par l’app (sommeil, récupération, HRV, fréquence cardiaque au repos, entraînement, nutrition, force, poids, expériences, cible d’effort, programme).',
       /** Rubrique sans chiffres : ce qui manque, dit par l'app (« Je ne peux pas encore te répondre : … »). */
       missing: {
         recovery: 'pas encore assez de nuits enregistrées par le bracelet pour calculer ta récupération',
@@ -1069,6 +1295,7 @@ export const SETTINGS = {
         experiments: 'aucune expérience en cours ni terminée avec une conclusion, tu peux en lancer une depuis Tendances, Mes expériences',
         effortTarget: 'pas de cible d’effort calculée aujourd’hui',
         sleepPrep: 'la préparation de la nuit n’est pas calculée pour l’instant',
+        program: 'aucun programme en cours, tu peux en créer un dans l’onglet Programme',
       } as Readonly<Record<string, string>>,
       general: [
         'Est-ce que je récupère bien ?',
@@ -1092,6 +1319,7 @@ export const SETTINGS = {
         weight: ['Est-ce que je prends du muscle ou du gras ?', 'Mon poids va-t-il dans le bon sens ?', 'Ma masse grasse change-t-elle vraiment ?'],
         experiments: ['Que veut dire le résultat de mon expérience ?', 'Pourquoi le résultat de mon expérience n’est-il pas affiché en cours de route ?'],
         effortTarget: ['D’où vient ma cible d’effort ?', 'Que faire si j’ai déjà dépassé ma cible d’effort ?'],
+        program: ['Où en est mon programme ?', 'Quelle est ma prochaine séance ?'],
         sleepPrep: ['Pourquoi cette heure de coucher ?', 'Comment rattraper ma dette de sommeil ?', 'Mon téléphone le soir retarde-t-il mon coucher ?'],
       } as Readonly<Record<string, readonly string[]>>,
     },

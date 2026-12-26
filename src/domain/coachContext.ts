@@ -29,6 +29,10 @@ import { SETTINGS, type Settings } from './settings';
 import { EXERCISE_LABEL, type ExerciseProgress, type StrengthTrend } from './strength';
 import { countOf, hoursMinutes } from './texts/common';
 import { clock, PROPOSAL } from './texts/experiments';
+import { programNow, type Plan, type ProgramAnswers } from './program';
+import { isServed, type ProgramWeekView } from './programWeek';
+import { fullDate, PHASES } from './texts/program';
+import { plannedDetail, plannedTitle, VERDICT_TEXT } from './texts/programWeek';
 import { DISCOVERIES, insightRange, insightSentence } from './texts/insights';
 import { SPORT_RECOVERY } from './texts/sportRecovery';
 import type { Proposal } from './proposal';
@@ -81,6 +85,8 @@ export type CoachInputs = {
   proposal?: Proposal | null;
   sportRecovery?: readonly SportRecovery[];
   bodyMeasures?: { fat: FatTrend; waist: WaistTrend } | null;
+  /** Lot 7 : programme en cours et sa semaine (faits écrits par l'app). */
+  program?: CoachProgram | null;
 };
 
 export type SectionKey =
@@ -103,7 +109,8 @@ export type SectionKey =
   | 'effortTarget'
   | 'sleepPrep'
   | 'proposal'
-  | 'sportRecovery';
+  | 'sportRecovery'
+  | 'program';
 
 export type CoachSection = {
   key: SectionKey;
@@ -696,6 +703,45 @@ function sleepPrepSection(i: CoachInputs): CoachSection {
     : built;
 }
 
+export type CoachProgram = { answers: ProgramAnswers; plan: Plan; view: ProgramWeekView };
+
+/** Programme (lot 7, étape 5) : objectif, phase, verdict et séances de la semaine. Rubrique absente sans programme. */
+function programSection(i: CoachInputs): CoachSection[] {
+  const x = i.program;
+  if (!x) return [];
+  const now = programNow(x.plan, i.today);
+  if (now.state !== 'running' && now.state !== 'before') return [];
+  const { current, paused, verdict } = x.view;
+  const running = now.state === 'running';
+  // Sortie longue pas faite au jour prévu : elle reste la prochaine, on peut encore changer son jour.
+  const left = current.sessions.filter((s) => !isServed(s) && !s.passed);
+  const next = running && !paused ? (left.find((s) => s.day >= i.today) ?? left.find((s) => s.kind === 'long') ?? null) : null;
+  const done = current.sessions.filter(isServed).length;
+  const parts = [`objectif « ${x.answers.name} » le ${fullDate(x.answers.date)}`];
+  if (running) parts.push(`phase ${PHASES[now.week.phase].name}, semaine ${now.index + 1} sur ${x.plan.weeks.length}${now.week.light ? ' (semaine légère)' : ''}`);
+  else parts.push(`départ le ${fullDate(x.plan.start)}`);
+  if (paused) parts.push('en pause pendant ta période, rien n’est compté en retard');
+  else if (verdict) parts.push(`avancement : ${VERDICT_TEXT[verdict].toLowerCase()}`);
+  if (running && current.sessions.length) parts.push(`séances faites cette semaine : ${done} sur ${current.sessions.length}`);
+  if (next) parts.push(`prochaine séance : ${plannedTitle(next).toLowerCase()} (${plannedDetail(next).toLowerCase()})`);
+  return [
+    section('program', 'Programme', parts.join(', '), {
+      state: now.state,
+      paused,
+      verdict: verdict ? VERDICT_TEXT[verdict] : null,
+      name: x.answers.name,
+      start: fullDate(x.plan.start),
+      phase: running ? PHASES[now.week.phase].name : null,
+      week: running ? now.index + 1 : null,
+      weeks: x.plan.weeks.length,
+      done,
+      planned: current.sessions.length,
+      next: next ? plannedTitle(next) : null,
+      nextDetail: next ? plannedDetail(next) : null,
+    }),
+  ];
+}
+
 /** Construit le résumé chiffré du coach à partir des résultats de l'app. */
 export function buildCoachContext(i: CoachInputs, settings: Settings = SETTINGS): CoachContext {
   const cal = i.recap.calibration;
@@ -727,6 +773,7 @@ export function buildCoachContext(i: CoachInputs, settings: Settings = SETTINGS)
     sleepPrepSection(i),
     proposalSection(i),
     sportRecoverySection(i),
+    ...programSection(i),
   ];
   const text = [`Résumé de mes données calculé par l’app Aube (au ${i.today}) :`, ...sections.map((s) => `- ${s.line}`)].join('\n');
   return { date: i.today, calibrating: !cal.done, sections, text, numbers: [...new Set(extractNumbers(text))] };

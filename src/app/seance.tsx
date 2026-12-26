@@ -5,8 +5,8 @@
 // Séance retenue : la séance de musculation du jour pas encore saisie, sinon la dernière du jour
 // (pour corriger), sinon aucune (saisie datée d'aujourd'hui).
 
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
@@ -14,6 +14,7 @@ import { PrimaryButton } from '@/components/Buttons';
 import { Card } from '@/components/Card';
 import { EffortScale } from '@/components/Controls';
 import { formatDecimal, formatDuration, formatLongDate } from '@/components/format';
+import { ListRow } from '@/components/ListRows';
 import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
 import { Stepper } from '@/components/StrengthControls';
@@ -23,10 +24,11 @@ import { cancelEffortReminder } from '@/background/effortReminder';
 import { loadExerciseHeartRate, loadExercises } from '@/db/healthData';
 import { loadSessionEfforts, saveSessionEffort } from '@/db/sessionEffort';
 import { loadStrengthHistory, saveStrengthSession, type SetInput } from '@/db/strength';
+import { originalTypeOf, type CorrectedSession } from '@/domain/activityCorrection';
 import { dayKey } from '@/domain/dates';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
-import type { ExerciseSession } from '@/domain/load';
 import { SETTINGS } from '@/domain/settings';
+import { correctRow } from '@/domain/texts/activities';
 import { ERRORS } from '@/domain/texts/common';
 import { EFFORT, effortLabel } from '@/domain/texts/sport';
 import {
@@ -43,7 +45,7 @@ import {
 import { originLabel } from '@/sources/healthConnect';
 
 type Draft = { loadKg: number; reps: number; skipped: boolean };
-type Detected = { session: ExerciseSession; avgHr: number | null } | null;
+type Detected = { session: CorrectedSession; avgHr: number | null } | null;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const s = SETTINGS.strength;
@@ -97,6 +99,18 @@ export default function StrengthEntryScreen() {
   }, [today]);
 
   const sessionId = detected?.session.id ?? null;
+  // Retour de « Corriger l'activité » : seul le type affiché est relu, la saisie en cours reste.
+  useFocusEffect(
+    useCallback(() => {
+      if (!sessionId) return;
+      loadExercises(Date.now() - 2 * DAY_MS)
+        .then((all) => {
+          const fresh = all.find((x) => x.id === sessionId);
+          if (fresh) setDetected((d) => (d ? { ...d, session: fresh } : d));
+        })
+        .catch(() => undefined);
+    }, [sessionId]),
+  );
   const date = detected ? dayKey(detected.session.start) : today;
 
   function update(ex: Exercise, patch: Partial<Draft>) {
@@ -144,6 +158,10 @@ export default function StrengthEntryScreen() {
           <AppText variant="small">
             {detected.avgHr === null ? 'FC moyenne non disponible' : `FC moyenne ${Math.round(detected.avgHr)} bpm`}
           </AppText>
+          <ListRow
+            row={correctRow(originalTypeOf(detected.session), detected.session.originalType !== undefined)}
+            onPress={() => router.push({ pathname: '/activite', params: { id: detected.session.id } })}
+          />
         </Card>
       ) : (
         <Card>

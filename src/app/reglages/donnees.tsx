@@ -1,7 +1,7 @@
 // Réglages > Mes données (refonte des écrans, étape 4) : sources, périodes, export, restauration, effacement.
 
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { scheduleMorningNotifications } from '@/background/morningNotification';
@@ -10,9 +10,14 @@ import { BackHeader, Screen } from '@/components/Screen';
 import { SettingLink, SettingsGroup } from '@/components/SettingsControls';
 import { colors } from '@/components/theme';
 import { reloadFromDb, syncNow } from '@/components/useHealthData';
+import { deleteActivityRule, loadActivityRules } from '@/db/activityCorrection';
 import { applyRestore, prepareRestore, restoreRowCount, type PreparedRestore } from '@/db/backupRestore';
 import { eraseAllData, exportAllToCsv } from '@/db/dataAdmin';
+import type { ActivityRule } from '@/domain/activityCorrection';
 import type { RestoreProblem } from '@/domain/backupRestore';
+import { ACTIVITY } from '@/domain/texts/activities';
+import { ERRORS } from '@/domain/texts/common';
+import { plainText } from '@/domain/texts/markup';
 import { REGLAGES, RESTORE } from '@/domain/texts/reglages';
 import { SETTINGS_ROWS } from '@/domain/texts/reglagesRows';
 
@@ -20,6 +25,7 @@ export default function DataSettingsScreen() {
   const router = useRouter();
   const [busy, setBusy] = useState<'export' | 'restore' | 'erase' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [rules, setRules] = useState<ActivityRule[]>([]);
 
   async function exportCsv() {
     setBusy('export');
@@ -32,6 +38,32 @@ export default function DataSettingsScreen() {
     } finally {
       setBusy(null);
     }
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      loadActivityRules()
+        .then(setRules)
+        .catch(() => setRules([]));
+    }, []),
+  );
+
+  function confirmStopRule(rule: ActivityRule) {
+    Alert.alert(ACTIVITY.ruleStop, ACTIVITY.ruleStopHelp, [
+      { text: ACTIVITY.cancel, style: 'cancel' },
+      {
+        text: ACTIVITY.stop,
+        onPress: async () => {
+          try {
+            await deleteActivityRule(rule.fromType);
+            setRules(await loadActivityRules());
+            await reloadFromDb();
+          } catch {
+            setMessage(plainText(ERRORS.save));
+          }
+        },
+      },
+    ]);
   }
 
   function explainRestore() {
@@ -92,7 +124,7 @@ export default function DataSettingsScreen() {
   function confirmErase() {
     Alert.alert(
       'Effacer toutes les données ?',
-      'Tes saisies (journal du matin, poids, ressenti, musculation, périodes), les bilans et la conversation du coach, et les ajustements d’alertes seront perdus définitivement. Les données de Health Connect seront relues à la prochaine synchro. Tes réglages sont conservés.',
+      'Tes saisies (journal du matin, poids, ressenti, musculation, périodes, programme), les bilans et la conversation du coach, et les ajustements d’alertes seront perdus définitivement. Les données de Health Connect seront relues à la prochaine synchro. Tes réglages sont conservés.',
       [
         { text: 'Annuler', style: 'cancel' },
         {
@@ -136,6 +168,14 @@ export default function DataSettingsScreen() {
           onPress={busy ? () => undefined : confirmErase}
         />
       </SettingsGroup>
+
+      {rules.length > 0 && (
+        <SettingsGroup title={ACTIVITY.rulesTitle}>
+          {rules.map((r) => (
+            <SettingLink key={r.fromType} label={ACTIVITY.ruleRow(r.fromType, r.toType)} onPress={() => confirmStopRule(r)} />
+          ))}
+        </SettingsGroup>
+      )}
     </Screen>
   );
 }

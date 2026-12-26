@@ -145,7 +145,7 @@ Et aussi :
 > **Ce qui marche** : tes séances du mardi et du jeudi sont toutes faites.
 >
 > **À améliorer** : ta sortie longue a sauté *2 dimanches sur 4*, alors que tes samedis sont tous faits.
-> **À faire** : passe-la au *samedi*, 2 h 15 en marche facile. [Organiser ma semaine]
+> **À faire** : passe ta sortie longue au *samedi*, 2 h 15 en marche facile. [Organiser ma semaine]
 > **Réussi si** : 3 sorties longues sur les 4 prochaines semaines.
 >
 > **Prochaine étape** : marche de 2 h 15, avant le 11 juillet.
@@ -154,6 +154,14 @@ Et aussi :
 > *4 séances, 4 h 10*, proche de tes 4 dernières semaines (4 h par semaine). Charge dans ton rythme habituel.
 > Développé couché : *stable* depuis 6 semaines. Course : *pas assez de données*, il manque 2 sorties importées.
 > **Action sport** : travaille le développé couché *2 fois par semaine*, la deuxième plus légère. Tu l'as fait 3 fois en 4 semaines.
+
+Règles de cette partie (étape 2) :
+
+- Seules les activités dont l'état a changé depuis la semaine d'avant sont montrées, 3 au plus ; sinon, une phrase le dit.
+- L'action sport est écrite par l'app. Dans l'ordre : la prudence (charge trop haute, récupération en baisse), l'action encore en cours du bilan du mois, puis la première du classement. Rien à corriger : garder le rythme, ou suivre le programme.
+- L'autre action, écrite par le modèle, porte seulement sur le sommeil ou les protéines, et jamais sur ce que l'action sport traite déjà. Si elle parle d'entraînement, l'app la remplace par la sienne.
+- L'action de la semaine n'est pas vérifiée à part : seul le bilan du mois suit ses actions.
+- Semaine avec 3 jours de période ou plus : le volume seul, sans jugement ni action sport ; le bilan garde alors ses deux actions habituelles.
 
 ### Mois
 > **Mai** — Un mois régulier, avec un vrai progrès en course.

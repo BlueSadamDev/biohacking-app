@@ -542,6 +542,10 @@ const MIGRATIONS: string[] = [
     checked_by TEXT
   );
   `,
+  // 31 – Lot 8 (étape 2) : partie « Sport » du bilan de la semaine (JSON ; vide pour les bilans d'avant).
+  `
+  ALTER TABLE coach_review ADD COLUMN sport_json TEXT;
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

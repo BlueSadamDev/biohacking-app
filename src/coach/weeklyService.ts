@@ -4,9 +4,11 @@
 
 import { recordCoachRun } from '@/db/coachRuns';
 import { loadLatestWeekReview, saveWeeklyReview } from '@/db/coachWeekly';
+import { loadSportWeek } from '@/db/sportReviewData';
 import { coachRunResult } from '@/domain/coachRuns';
 import { dayKey } from '@/domain/dates';
 import { onDemandPeriod } from '@/domain/reviewHistory';
+import { SETTINGS } from '@/domain/settings';
 import { isReviewDue, runWeeklyReview, weekToReview, type WeeklyReview } from '@/domain/weeklyReview';
 
 import { loadCoachContext } from './contextLoader';
@@ -70,11 +72,13 @@ async function writeReview(
 ): Promise<WeeklyReview | null> {
   const startedMs = Date.now();
   const context = await loadCoachContext(contextAt);
+  // Sans elle (lecture impossible), le bilan garde sa forme d'avant : deux actions du modèle.
+  const sport = await loadSportWeek(period, now).catch(() => null);
   const model = new LlamaCoachModel(installed.uri);
   onStart({ stop: () => model.stop(), cancel: () => model.interrupt() });
   try {
     await model.load();
-    const { review, outcome } = await runWeeklyReview(model, context, period, onText, now.getTime());
+    const { review, outcome } = await runWeeklyReview(model, context, period, onText, now.getTime(), SETTINGS, sport);
     // Interrompu par l'app (onglet quitté, app en arrière-plan, autre modèle) : rien n'est enregistré.
     if (model.interrupted) return null;
     await recordCoachRun({

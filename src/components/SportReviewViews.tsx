@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ReviewContent, SportReview } from '@/domain/sportReview';
+import type { SportWeek } from '@/domain/sportWeek';
 import { periodTitle, REVIEW, type ReviewLink, type ReviewRow, type Tone } from '@/domain/texts/sportReview';
 
 import { AppText } from './AppText';
@@ -41,6 +42,21 @@ export function UnreadReviewsCard({ reviews, onOpen }: { reviews: SportReview[];
       {others.map((r) => (
         <ListRow key={r.id} row={{ title: periodTitle(r.kind, r.period), detail: REVIEW.kindName[r.kind] }} onPress={() => onOpen(r.id)} />
       ))}
+    </View>
+  );
+}
+
+/** Partie « Sport » du bilan de la semaine : volume, puis les activités dont l'état a changé. */
+export function SportWeekBlock({ sport }: { sport: SportWeek }) {
+  return (
+    <View style={styles.week}>
+      <AppText variant="label">{REVIEW.weekSport}</AppText>
+      <RichText text={sport.totals} />
+      {sport.progress.length > 0 && <AppText variant="small">{REVIEW.weekCompared}</AppText>}
+      {sport.progress.map((r) => (
+        <StateRow key={r.title} row={r} />
+      ))}
+      {sport.unchanged && <AppText variant="small">{sport.unchanged}</AppText>}
     </View>
   );
 }
@@ -163,6 +179,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   flex: { flex: 1 },
   block: { gap: 8 },
+  week: { borderTopWidth: 1, borderColor: colors.surfaceAlt, marginTop: 14, paddingTop: 14, gap: 6 },
   soft: { color: colors.textSoft, lineHeight: 19 },
   row: { minHeight: 56, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
   rowText: { flex: 1, gap: 2 },

@@ -14,6 +14,7 @@ import type { PlannedFact, ReviewData } from '@/domain/reviewData';
 import { isServed } from '@/domain/programWeek';
 import { SETTINGS } from '@/domain/settings';
 import { buildReview, lastPeriods, periodAt, sportReviewId, type ReviewKind, type SportReview } from '@/domain/sportReview';
+import { buildSportWeek, type SportWeek } from '@/domain/sportWeek';
 import { sessionZones } from '@/domain/zones';
 
 import { getUserSettings } from './appSettings';
@@ -165,6 +166,17 @@ export function writeDueSportReviews(now: Date, onStart: () => void): Promise<vo
     running = null;
   });
   return running;
+}
+
+/** Partie « Sport » du bilan de la semaine ; null sans données. Après les bilans dus : elle reprend l'action du mois. */
+export async function loadSportWeek(week: { weekStart: string; weekEnd: string }, now: Date): Promise<SportWeek | null> {
+  await writeDueSportReviews(now, () => undefined).catch(() => undefined);
+  const first = await firstDay();
+  if (first === null || first > week.weekEnd) return null;
+  // Deux fois 4 semaines, et une de plus pour savoir ce qui a changé.
+  const wanted = addDays(week.weekEnd, -7 * (2 * SETTINGS.sportReview.weeks + 1) - MARGIN_DAYS);
+  const data = await loadReviewData(first > wanted ? first : wanted, now);
+  return buildSportWeek(data, { from: week.weekStart, to: week.weekEnd }, await loadTrackedActions());
 }
 
 /** Seul le dernier bilan de chaque type peut être réécrit : les actions des suivants en dépendent. */

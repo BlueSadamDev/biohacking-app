@@ -1175,7 +1175,7 @@ Bilans sportifs (F15). Valeurs des maquettes fictives ; textes et règles dans d
 - Bilan long non lu : carte `info` teintée en haut, « Ton mois de mai », pastille « Nouveau », une phrase, « Lire le bilan ».
   Les autres bilans du même jour : une ligne chacun dans la même carte. Une fois lu, il va dans « Bilans précédents ».
 - « Ta semaine » : partie « Sport » sous la synthèse (une phrase, pastilles des activités dont l'état a changé), puis les deux
-  actions, celle du sport d'abord.
+  actions, celle du sport d'abord. Bilan ouvert : la même partie, suivie du constat qui justifie l'action sport.
 - **Bilans précédents** : filtre Semaines, Mois, Trimestres, Années.
 
 ## États à toujours prévoir

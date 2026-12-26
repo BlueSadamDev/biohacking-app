@@ -16,6 +16,8 @@ import { AppText } from './AppText';
 import { SecondaryButton } from './Buttons';
 import { formatShortDate } from './format';
 import { SendIcon, StopIcon } from './Icons';
+import { RichText } from './RichText';
+import { SportWeekBlock } from './SportReviewViews';
 import { colors, fonts, radius, TOUCH } from './theme';
 
 /** Lien « Pourquoi ? » en bas d'une carte alerte ou lien observé (masqué sans modèle : à l'appelant). */
@@ -222,13 +224,14 @@ export function WeekSummaryCard({ review, onOpen }: { review: WeeklyReview; onOp
   return (
     <View style={styles.summary}>
       <AppText style={styles.summarySynthesis}>{review.synthesis}</AppText>
+      {review.sport && <SportWeekBlock sport={review.sport} />}
       {review.actions.length > 0 && <AppText style={styles.todo}>{COACH.todo}</AppText>}
       {review.actions.map((a, i) => (
         <View key={i} style={[styles.actionRow, i > 0 && styles.actionSeparator]}>
           <View style={styles.number}>
             <AppText style={styles.numberText}>{i + 1}</AppText>
           </View>
-          <AppText style={styles.summaryAction}>{a}</AppText>
+          <RichText style={styles.summaryAction} text={a} />
         </View>
       ))}
       <Pressable
@@ -267,14 +270,14 @@ export function WeeklyReviewCard({ review, factsOpen = false }: { review: Weekly
       {/* Points déjà dits par la synthèse : pas répétés en dessous. */}
       {worked.length > 0 && <Line label="Ce qui a marché" color={colors.good} text={`${joinList(worked)}.`} />}
       {stuck.length > 0 && <Line label="Ce qui coince" color={colors.mid} text={`${joinList(stuck)}.`} />}
+      {review.sport && <SportWeekBlock sport={review.sport} />}
+      {review.sport?.finding && <RichText variant="bodySmall" text={review.sport.finding} />}
       <View style={styles.separator} />
       <AppText variant="small">
         {review.actions.length > 1 ? `Tes ${review.actions.length} actions pour la semaine` : 'Ton action pour la semaine'}
       </AppText>
       {review.actions.map((a, i) => (
-        <AppText key={i} style={styles.action}>
-          {i + 1}. {a}
-        </AppText>
+        <RichText key={i} style={styles.action} text={`${i + 1}. ${a}`} />
       ))}
       {review.facts.length > 0 && <FactsToggle text={review.facts.join(' · ')} initiallyShown={factsOpen} />}
     </View>

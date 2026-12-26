@@ -2,7 +2,8 @@
 // rédaction, enregistrement, relecture, mise à jour et vérification des actions le mois suivant.
 
 import { loadSportReview, loadSportReviews, loadTrackedActions, loadUnreadSportReviews, markSportReviewRead } from './sportReview';
-import { updateSportReview, writeDueSportReviews } from './sportReviewData';
+import { loadSportWeek, updateSportReview, writeDueSportReviews } from './sportReviewData';
+import { loadLatestWeekReview, saveWeeklyReview } from './coachWeekly';
 import { getDb } from './database';
 
 jest.mock('expo-sqlite', () => {
@@ -90,5 +91,17 @@ maybe('bilans sportifs, de la base à l’écran', () => {
     expect(checked.every((a) => a.outcome !== null && a.checkedBy === 'month-2027-06-01')).toBe(true);
     const june = (await loadSportReview('month-2027-06-01'))!;
     expect(june.content.previousActions).toHaveLength(checked.length);
+  });
+
+  it('partie « Sport » du dimanche : lue, enregistrée avec le bilan et relue', async () => {
+    const sport = await loadSportWeek({ weekStart: '2027-06-21', weekEnd: '2027-06-27' }, setNow(new Date(at(7, 1, 9))));
+    expect(sport).toMatchObject({ totals: '*2 séances, 2 h*, proche de tes 4 semaines d’avant (2 h par semaine).' });
+    expect(sport?.action).toBeTruthy();
+    const review = { weekStart: '2027-06-21', weekEnd: '2027-06-27', synthesis: 'x', actions: [sport!.action!], worked: [], stuck: [], facts: [], source: 'app' as const, createdMs: 1, kind: 'week' as const };
+    await saveWeeklyReview({ ...review, sport });
+    expect(await loadLatestWeekReview()).toEqual({ ...review, sport });
+    // Bilan d'avant le lot 8 : sans partie « Sport ».
+    await saveWeeklyReview(review);
+    expect((await loadLatestWeekReview())?.sport).toBeNull();
   });
 });

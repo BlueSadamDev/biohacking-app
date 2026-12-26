@@ -72,6 +72,12 @@ export const REVIEW = {
   updateFailed: 'Le bilan n’a pas pu être mis à jour. Réessaie dans un instant.',
   previousActions: 'Tes actions précédentes',
   running: 'En cours',
+  /** Bilan du dimanche (étape 2). */
+  weekSport: 'Sport',
+  weekCompared: '4 dernières semaines, comparées aux 4 précédentes',
+  weekUnchanged: 'Ton niveau et ta pratique n’ont pas changé de tendance cette semaine.',
+  weekKeep: 'Garde *ton rythme d’entraînement* actuel.',
+  weekKeepProgram: 'Suis *les séances prévues* de ton programme.',
   progress: 'Tes progrès par activité',
   worked: 'Ce qui marche',
   improve: 'À améliorer',
@@ -163,6 +169,17 @@ export function totalsText(kind: ReviewKind, now: Totals, before: (Totals & { fr
   return `${text(now)}. ${when} : ${text(before)}.`;
 }
 
+/** Bilan du dimanche : volume de la semaine, face aux 4 semaines d'avant (`usual` : minutes par semaine). */
+export function weekTotalsText(now: Totals, usual: number | null): string {
+  const base = now.sessions === 0 ? '*Aucune séance* cette semaine' : `*${countOf(now.sessions, 'séance')}, ${duration(now.minutes)}*`;
+  if (usual === null || usual < 1) return `${base}.`;
+  const rhythm = `${duration(usual)} par semaine`;
+  if (now.sessions === 0) return `${base}. Tes 4 semaines d’avant : ${rhythm}.`;
+  const change = now.minutes / usual - 1;
+  const limit = SETTINGS.sportReview.progress.practiceChange;
+  return `${base}, ${change >= limit ? 'plus que' : change <= -limit ? 'moins que' : 'proche de'} tes 4 semaines d’avant (${rhythm}).`;
+}
+
 export function partialText(
   kind: ReviewKind,
   period: Range,
@@ -223,14 +240,14 @@ function ruleText(r: ActionRule): Omit<ImprovementText, 'success'> {
     case 'recovery-low':
       return { title: 'Un jour léger après chaque grosse séance', finding: 'Ta récupération baisse et ta HRV est sous ta norme.', action: 'Garde *un jour léger* après chaque grosse séance.', link: null };
     case 'hard-gap':
-      return { title: `Espacer tes séances : ${groupName(r.sport)}`, finding: `Tes séances de ${groupName(r.sport).toLowerCase()} se suivent de plus près que ta récupération habituelle.`, action: `Laisse *${countOf(r.days, 'jour')}* entre deux séances.`, link: null };
+      return { title: `Espacer tes séances : ${groupName(r.sport)}`, finding: `Tes séances de ${groupName(r.sport).toLowerCase()} se suivent de plus près que ta récupération habituelle.`, action: `Laisse *${countOf(r.days, 'jour')}* entre deux séances de ${groupName(r.sport).toLowerCase()}.`, link: null };
     case 'load-low':
       return { title: 'Ajouter une séance modérée', finding: 'Ta charge de la semaine est nettement sous ton rythme habituel.', action: `Ajoute *une séance modérée de ${r.minutes} minutes*.`, link: null };
     case 'move-day':
       return {
         title: r.long ? 'Changer le jour de ta sortie longue' : `Déplacer ta séance du ${DAY[r.from]}`,
         finding: `Ta ${r.long ? 'sortie longue' : 'séance'} du ${DAY[r.from]} a sauté *${countOf(r.missed, 'fois', 'fois')}* en ${countOf(r.weeks, 'semaine')}, alors que tes séances du ${DAY[r.to]} sont toutes faites.`,
-        action: `Passe-la au *${DAY[r.to]}*, et mets celle du ${DAY[r.to]} le ${DAY[r.from]}.`,
+        action: `Passe ta ${r.long ? 'sortie longue' : `séance du ${DAY[r.from]}`} au *${DAY[r.to]}*, et celle du ${DAY[r.to]} au ${DAY[r.from]}.`,
         link: 'week',
       };
     case 'short-nights':
@@ -248,7 +265,7 @@ function ruleText(r: ActionRule): Omit<ImprovementText, 'success'> {
     case 'add-intense':
       return { title: 'Une sortie plus intense par semaine', finding: 'Ta zone 2 est tenue, mais ton niveau en course ne bouge plus.', action: 'Rends *une sortie par semaine* plus intense, par exemple avec des côtes.', link: null };
     case 'long-shorter':
-      return { title: 'Allonger ta sortie longue par étapes', finding: `Ta sortie longue a été plus courte que prévu *${countOf(r.times, 'fois', 'fois')}* ces dernières semaines.`, action: `Repars de *${duration(r.minutes)}*, puis allonge peu à peu.`, link: null };
+      return { title: 'Allonger ta sortie longue par étapes', finding: `Ta sortie longue a été plus courte que prévu *${countOf(r.times, 'fois', 'fois')}* ces dernières semaines.`, action: `Pour ta sortie longue, repars de *${duration(r.minutes)}*, puis allonge peu à peu.`, link: null };
     case 'climb-unknown':
       return { title: 'Connaître ta montée', finding: `La montée manque sur *${countOf(r.times, 'randonnée')}*.`, action: '*Importe le fichier de ta montre* après chaque sortie, ou saisis la montée dans l’activité.', link: 'import' };
     case 'long-missing':
@@ -282,7 +299,7 @@ function ruleText(r: ActionRule): Omit<ImprovementText, 'success'> {
       return {
         title: `Changer tes séries ${LIFT[r.exercise].at}`,
         finding: `${cap(LIFT[r.exercise].yours)} ne progresse plus${r.ruledOut ? ', et ni ta charge, ni tes protéines, ni ton sommeil ne ressortent' : ''}.`,
-        action: `Essaie *${r.sets} séries de ${r.reps} à ${exactKg(r.kg)}* pendant 6 semaines.`,
+        action: `${cap(LIFT[r.exercise].at)}, essaie *${r.sets} séries de ${r.reps} à ${exactKg(r.kg)}* pendant 6 semaines.`,
         link: 'strength',
       };
     case 'no-strength':

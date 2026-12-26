@@ -12,7 +12,15 @@ import { COACH_TOPICS } from './coachResearch';
 /** Ce qu'on demande au coach. */
 export type CoachTask =
   /** Bilan : `worked` / `stuck` = ce qui a marché et ce qui coince, décidés par l'app (étape C4). */
-  | { kind: 'weekly'; worked?: string[]; stuck?: string[]; sections?: string[]; reasons?: string[] }
+  | {
+      kind: 'weekly';
+      worked?: string[];
+      stuck?: string[];
+      sections?: string[];
+      reasons?: string[];
+      /** Lot 8 : l'app a déjà écrit l'action sport. Point visé par l'action du modèle ; null : aucune action à écrire. */
+      rest?: string | null;
+    }
   | { kind: 'why-alert'; title: string; theme: AlertTheme }
   | { kind: 'why-link'; sentence: string }
   /**
@@ -44,6 +52,10 @@ export const COACH_SYSTEM_PROMPT = [
   "Pas d'emoji, pas de formule de politesse à la fin.",
 ].join('\n');
 
+/** Actions que le modèle doit écrire dans le bilan. */
+export const weeklyActionCount = (task: CoachTask, settings: Settings = SETTINGS): number =>
+  task.kind !== 'weekly' || task.rest === undefined ? settings.coach.generation.weeklyMaxActions : task.rest === null ? 0 : 1;
+
 /** Demande et format attendu, pour chaque tâche. */
 function request(task: CoachTask, settings: Settings): string {
   switch (task.kind) {
@@ -60,6 +72,20 @@ function request(task: CoachTask, settings: Settings): string {
       // Décembre 2026 : l'exemple « Ta semaine… » était recopié tel quel, et les actions écrites en phrases
       // libres au futur, sans numéro (bilan refusé) : format montré ligne par ligne, verbe à l'impératif.
       const format = Array.from({ length: n }, (_, i) => `${i + 1}. …`).join('\n');
+      const concrete =
+        "Elle commence par un verbe à l'impératif, jamais au futur. N'écris aucun chiffre, même pour une durée ou une quantité : écris par exemple « Couche-toi un peu plus tôt », pas « Couche-toi 30 minutes plus tôt ».";
+      const actions =
+        task.rest === null
+          ? ["N'écris aucune action : l'app l'a déjà écrite."]
+          : task.rest !== undefined
+            ? [
+                `Puis écris une seule action pour la semaine prochaine, sur une ligne qui commence par « 1. ». Elle porte seulement sur ce point : « ${task.rest} ». Ne parle pas d'entraînement dans cette action : l'app a déjà écrit celle du sport.`,
+                `L'action est concrète : elle dit quoi faire et à quel moment de la semaine. ${concrete}`,
+              ]
+            : [
+                `Puis écris exactement ${n} actions pour la semaine prochaine, une par ligne, numérotées comme ceci :\n${format}\n${target}`,
+                `Chaque action est concrète : elle dit quoi faire et à quel moment de la semaine. ${concrete}`,
+              ];
       return [
         // Décembre 2026 (banc d'essai avec Gemma 4 E2B et LFM2.5) : avec deux phrases, synthèse trop courte et
         // creuse (« Cela impacte ta récupération ») ; sans rien qui ait marché, « d'abord ce qui a marché » faisait
@@ -69,8 +95,7 @@ function request(task: CoachTask, settings: Settings): string {
             ? "Commence par ce qui a marché, puis chaque point de ce qui coince."
             : "Rien n'a été jugé réussi cette semaine : n'invente aucune réussite et parle de chaque point de ce qui coince."
         } Respecte les verdicts : ce qui coince n'est jamais présenté comme positif.`,
-        `Puis écris exactement ${n} actions pour la semaine prochaine, une par ligne, numérotées comme ceci :\n${format}\n${target}`,
-        "Chaque action est concrète : elle dit quoi faire et à quel moment de la semaine. Elle commence par un verbe à l'impératif, jamais au futur. N'écris aucun chiffre, même pour une durée ou une quantité : écris par exemple « Couche-toi un peu plus tôt », pas « Couche-toi 30 minutes plus tôt ».",
+        ...actions,
       ].join(' ');
     }
     case 'why-alert':

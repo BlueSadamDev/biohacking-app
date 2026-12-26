@@ -1223,6 +1223,13 @@ export const SETTINGS = {
       ] as readonly WeeklyRule[],
       /** Points affichés au plus dans « Ce qui a marché » et « Ce qui coince ». */
       maxItems: 3,
+      /**
+       * Lot 8 : l'action sport est écrite par l'app ; celle du modèle porte sur l'une de ces rubriques, et elle est
+       * remplacée par celle de l'app si elle parle de sport (deux conseils sportifs pourraient se contredire).
+       */
+      restSections: ['sleep', 'nutrition'] as readonly string[],
+      sportWords:
+        'séance|entra[iî]n|sortie|musculation|\\bcour(s|se|ir)\\b|squat|développé|soulevé|endurance|zone 2|\\bmarche|cardio|effort|sport|\\bvélo|randonn',
     },
     /**
      * Questions libres (étape C6). Questions suggérées : une par rubrique qui coince (même règles que
@@ -1750,6 +1757,8 @@ export const SETTINGS = {
     taggedDaysPerWeek: 3,
     /** Semaine jugée : au moins ce nombre de jours avec une nuit ou une activité (sinon, bracelet non porté). */
     followedDaysPerWeek: 4,
+    /** Bilan du dimanche : activités citées au plus. */
+    weekRows: 3,
     progress: {
       /** 1RM : fiche L23. */
       strengthUp: 0.025,

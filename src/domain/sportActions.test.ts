@@ -53,7 +53,7 @@ describe('programme : sortie longue et régularité', () => {
     const planned = [...week(0, true), ...week(1, false), ...week(2, true), ...week(3, false)];
     const f = ofTopic('long', { planned })!;
     expect(f.rule).toEqual({ rule: 'move-day', long: true, from: 0, to: 2, missed: 2, weeks: 4 });
-    expect(improvementText(f.rule, f.check).action).toBe('Passe-la au *mardi*, et mets celle du mardi le dimanche.');
+    expect(improvementText(f.rule, f.check).action).toBe('Passe ta sortie longue au *mardi*, et celle du mardi au dimanche.');
   });
   it('sortie longue trop courte : repartir de la plus longue récente', () => {
     const planned = [0, 1, 2, 3].flatMap((w) => week(w, true, { doneMinutes: 60 }));

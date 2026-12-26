@@ -2,6 +2,7 @@ import { coachInputs } from './__fixtures__/coach';
 import { buildCoachContext } from './coachContext';
 import type { CoachModel } from './coachRun';
 import { SETTINGS } from './settings';
+import type { SportWeek } from './sportWeek';
 import {
   fallbackWeekly,
   isReviewDue,
@@ -219,6 +220,51 @@ describe('bilan de la semaine', () => {
     const { review } = await runWeeklyReview(model, ctx, weekToReview('2026-11-08'));
     expect(model.calls).toHaveLength(1);
     expect(review.actions).toEqual(['Allège ta prochaine séance.', 'couche-toi plus tôt.']);
+  });
+});
+
+describe('avec la partie « Sport » (lot 8)', () => {
+  const sport = { totals: '*3 séances, 3 h*.', progress: [], unchanged: null, finding: null, action: 'Retire *une séance* cette semaine.', covers: null };
+  const run = (model: CoachModel, s: SportWeek, c = ctx) => runWeeklyReview(model, c, weekToReview('2026-11-08'), undefined, 1000, SETTINGS, s);
+
+  it('action sport de l’app d’abord, puis une seule action du modèle, sur le reste', async () => {
+    const model = fakeModel(['Semaine fatigante, ta récupération baisse.\n1. Couche-toi un peu plus tôt en semaine.\n2. Bois plus d’eau.']);
+    const { review } = await run(model, sport);
+    expect(model.calls).toHaveLength(1);
+    expect(model.calls[0]).toContain('écris une seule action');
+    expect(model.calls[0]).toContain('Elle porte seulement sur ce point : « ton sommeil reste sous la durée visée »');
+    expect(model.calls[0]).not.toContain('exactement 2 actions');
+    expect(review).toMatchObject({ actions: ['Retire *une séance* cette semaine.', 'Couche-toi un peu plus tôt en semaine.'], source: 'model', sport });
+  });
+
+  it('action du modèle qui parle de sport : remplacée par celle de l’app, sa synthèse est gardée', async () => {
+    const model = fakeModel(['Semaine fatigante, ta récupération baisse.\n1. Ajoute une sortie longue ce week-end.']);
+    const { review } = await run(model, sport);
+    expect(review.synthesis).toBe('Semaine fatigante, ta récupération baisse.');
+    expect(review.actions).toEqual(['Retire *une séance* cette semaine.', 'Couche-toi 30 minutes plus tôt les soirs de semaine.']);
+  });
+
+  it('action sport déjà sur le sommeil : l’autre porte sur les protéines', async () => {
+    const model = fakeModel(['', '', '']);
+    const { review } = await run(model, { ...sport, covers: 'sleep' });
+    expect(model.calls[0]).toContain('« tes protéines restent souvent sous ta cible »');
+    expect(review.source).toBe('app');
+    expect(review.actions[1]).toBe('Ajoute une portion de protéines à un repas chaque jour.');
+  });
+
+  it('rien à dire hors du sport : une seule action, et le modèle n’en écrit pas', async () => {
+    const none = { ...ctx, sections: ctx.sections.filter((s) => s.key !== 'sleep' && s.key !== 'nutrition') };
+    const model = fakeModel(['Semaine fatigante, ta récupération baisse.\n1. Marche davantage.']);
+    const { review } = await run(model, sport, none);
+    expect(model.calls[0]).toContain('N\'écris aucune action');
+    expect(review).toMatchObject({ synthesis: 'Semaine fatigante, ta récupération baisse.', actions: [sport.action] });
+  });
+
+  it('sans action sport : deux actions du modèle, comme avant', async () => {
+    const model = fakeModel(['Semaine fatigante, ta récupération baisse.\n1. Couche-toi plus tôt.\n2. Allège une séance.']);
+    const { review } = await run(model, { ...sport, action: null });
+    expect(model.calls[0]).toContain('exactement 2 actions');
+    expect(review.actions).toEqual(['Couche-toi plus tôt.', 'Allège une séance.']);
   });
 });
 

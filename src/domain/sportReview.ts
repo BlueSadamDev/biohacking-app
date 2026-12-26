@@ -216,6 +216,19 @@ function priorities(data: ReviewData, period: Range, progress: ProgressLine[], s
     .sort((a, b) => b.months - a.months);
 }
 
+type ResultOf = (t: TrackedAction) => ActionResult | null;
+const lastTry = (tracked: readonly TrackedAction[], key: string, resultOf: ResultOf) =>
+  tracked.filter((t) => ruleKey(t.rule) === key && resultOf(t) !== null).sort((x, y) => y.start.localeCompare(x.start))[0];
+
+/** Lignes manquées deux fois il y a peu : la suivante du tableau est proposée. */
+export function givenUp(tracked: readonly TrackedAction[], today: string, settings: Settings, resultOf: ResultOf = (t) => t.outcome?.result ?? null): (key: string) => boolean {
+  const { maxAttempts, skipDays } = settings.sportReview.actions;
+  return (key) => {
+    const last = lastTry(tracked, key, resultOf);
+    return !!last && resultOf(last) === 'not-yet' && last.attempt >= maxAttempts && last.end >= addDays(today, -skipDays);
+  };
+}
+
 export type BuiltReview = { content: ReviewContent; actions: TrackedAction[]; checked: { id: string; outcome: Outcome }[] };
 
 /** Rédige un bilan. `tracked` : toutes les actions déjà suivies ; `startDay` : premier jour des nouvelles actions. */
@@ -246,11 +259,7 @@ export function buildReview(
   }));
   const checked = followedUp.flatMap((f) => (f.outcome ? [{ id: f.action.id, outcome: f.outcome }] : []));
   const resultOf = (t: TrackedAction): ActionResult | null => (checked.find((c) => c.id === t.id)?.outcome ?? t.outcome)?.result ?? null;
-  const lastTry = (key: string) => others.filter((t) => ruleKey(t.rule) === key && resultOf(t) !== null).sort((x, y) => y.start.localeCompare(x.start))[0];
-  const skip = (key: string) => {
-    const last = lastTry(key);
-    return !!last && resultOf(last) === 'not-yet' && last.attempt >= a.maxAttempts && last.end >= addDays(today, -a.skipDays);
-  };
+  const skip = givenUp(others, today, settings, resultOf);
 
   // 2. À améliorer : deux actions au plus, celles encore en cours comprises.
   let improve: ImprovementText[] = [];
@@ -262,7 +271,7 @@ export function buildReview(
       .slice(0, Math.max(0, a.max - running.length));
     improve = chosen.map((f) => improvementText(f.rule, f.check));
     actions = chosen.map((f) => {
-      const last = lastTry(ruleKey(f.rule));
+      const last = lastTry(others, ruleKey(f.rule), resultOf);
       return {
         id: `${id}-${f.topic}`,
         reviewId: id,

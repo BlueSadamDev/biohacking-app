@@ -18,16 +18,16 @@ L'application transforme les données de mes capteurs en trois choses : un réca
 3. **Insights sport** : répondre à « est-ce que je progresse ? » et « qu'est-ce que je pourrais ajouter comme autre sport ? ».
 4. **Recommandations actionnables** : chaque constat débouche sur une action concrète, pas seulement sur un chiffre.
 
-**Hors périmètre pour l'instant** : multi-utilisateurs, publication sur le Play Store, synchronisation cloud, tout traitement par une IA hors du téléphone (API en ligne, cloud), plan d'entraînement de la semaine généré par le coach (reporté).
+**Hors périmètre pour l'instant** : multi-utilisateurs, publication sur le Play Store, synchronisation cloud, tout traitement par une IA hors du téléphone (API en ligne, cloud), plan d'entraînement généré par le coach (le Programme, F14, est calculé par des règles écrites).
 
 ## 2. Sources de données
 
-Le Helio Strap, lu via Health Connect, est la source principale et automatique. L'app Zepp écrit dans Health Connect depuis 2024 ([Notebookcheck](https://www.notebookcheck.net/Amazfit-smartwatches-get-new-Health-Connect-data-sync-feature.951489.0.html)). L'app Suivi macro écrit elle aussi dans Health Connect les calories et les macros des repas (vérifié). La Suunto, elle, n'écrit rien dans Health Connect (confirmé au lot 0) : elle est **abandonnée pour l'instant, hors périmètre**. L'import de fichiers FIT est abandonné lui aussi. Si un jour une appli passerelle (Health Sync ou FitnessSyncer) écrit les séances Suunto dans Health Connect, elles seront lues comme une source de plus, sans autre changement que la table de fusion (section 3).
+Le Helio Strap, lu via Health Connect, est la source principale et automatique. L'app Zepp écrit dans Health Connect depuis 2024 ([Notebookcheck](https://www.notebookcheck.net/Amazfit-smartwatches-get-new-Health-Connect-data-sync-feature.951489.0.html)). L'app Suivi macro écrit elle aussi dans Health Connect les calories et les macros des repas (vérifié). La Suunto, elle, n'écrit rien dans Health Connect (confirmé au lot 0) : elle était abandonnée jusqu'au 26 décembre 2026. **Depuis (F14), ses séances de course, de marche et de randonnée s'importent par fichier FIT**, choisi à la main. Si un jour une appli passerelle (Health Sync ou FitnessSyncer) écrit les séances Suunto dans Health Connect, elles seront lues comme une source de plus, sans autre changement que la table de fusion (section 3).
 
 | Source | Données | Voie d'accès | Point de vigilance |
 | --- | --- | --- | --- |
 | Amazfit Helio Strap (app Zepp), porté en permanence | FC continue, FC au repos, HRV, sommeil, séances, pas, poids (confirmés au lot 0) ; pas de VO2max | Health Connect, automatique | HRV et FC au repos arrivent en nombreuses mesures par jour (voir section 3) ; latence de 15 à 30 min |
-| Suunto 9 Peak Pro (app Suunto) | Séances détaillées : GPS, distance, dénivelé, allure, FC, cadence | Hors périmètre (abandonnée pour l'instant). Lisible plus tard si une appli passerelle (Health Sync ou FitnessSyncer) l'écrit dans Health Connect | Ni sommeil ni HRV. N'écrit pas dans Health Connect |
+| Suunto 9 Peak Pro (app Suunto) | Séances détaillées : GPS, distance, dénivelé, allure, FC, cadence | Import manuel du fichier FIT (F14, lot 7, étape 2) ; connexion directe à Health Connect à retester | Ni sommeil ni HRV. N'écrit pas dans Health Connect |
 | Poids | Poids, éventuellement % de masse grasse | Saisie manuelle dans l'app (prioritaire) ; Zepp via Health Connect en secours | Valeur Zepp retenue seulement les jours sans saisie manuelle. Pesée dans les mêmes conditions (le matin à jeun) |
 | Suivi macro (app développée par un ami) | Calories et macros des repas (protéines, glucides, lipides), totalisées par jour | Health Connect, automatique (app d'origine : Suivi macro) | Garder l'app d'origine de chaque repas pour ne compter que ceux de Suivi macro |
 | Ressenti (optionnel) | Fatigue, courbatures, humeur, note de séance (1 à 5) | Saisie dans l'app, 10 secondes le matin | Facultatif, mais très utile pour les corrélations |
@@ -45,7 +45,8 @@ La règle : pas de moyenne, une source prioritaire par métrique et une source d
 | Métrique | Source prioritaire | Secours | Règle |
 | --- | --- | --- | --- |
 | FC pendant les séances | Helio Strap | — | Le capteur optique au poignet décroche en musculation et en escalade (flexion du poignet, prise en main). Le strap est plus stable. Sert aussi aux zones cardiaques (section 5) |
-| GPS, distance, dénivelé, allure | Aucune source (Suunto hors périmètre) | — | Non suivis. La course est suivie par la FC du Helio Strap |
+| Distance, dénivelé, allure | Suunto, par fichier FIT (F14, lot 7) | Saisie de la montée à la main | Totaux seulement, jamais le tracé GPS. Sans fichier, la course est suivie par la FC du Helio Strap |
+| Type d'activité | Ma correction (F14, lot 7) | Suunto, puis Helio Strap | Le type d'origine est toujours conservé |
 | Séances | Helio Strap (immédiat) | — | Si une source passerelle s'ajoute un jour (séances Suunto), une séance qui chevauche une séance Helio à plus de 50 % la complète (type précis, GPS) au lieu de créer un doublon. Lot 5b : une **activité** est tout ce que le bracelet enregistre (zones et charge) ; une **séance** est une activité d'au moins 45 minutes, ou de la musculation quelle que soit sa durée (séances de la semaine, jours d'entraînement des liens, suggestions). Des activités qui se chevauchent sont fusionnées en une seule avant tout calcul (type de la plus longue ; musculation si l'une l'est) |
 | Sommeil | Helio Strap (porté en permanence) | — | Une seule source à vie, pour garder des tendances comparables. Lot 5b : les séances de sommeil d'une même nuit séparées de moins de 60 minutes forment une seule nuit (durée dormie = somme des parties ; HRV et FC au repos sur toutes les parties) |
 | HRV nocturne | Helio Strap (Zepp transmet la HRV : confirmé au lot 0) | — | Ne jamais mélanger : chaque constructeur calcule la HRV différemment. Une valeur par nuit : moyenne des mesures prises pendant le sommeil principal, calculée sur le logarithme de la rMSSD (atténue les pics isolés). Lot 5b : avant la moyenne, les valeurs impossibles (rMSSD < 5 ou > 300 ms) puis, à partir de 5 mesures, celles à plus de 3 écarts absolus médians de la médiane de la nuit sont écartées (écart mis à l'échelle d'un écart-type : × 1,4826, décision du 30 novembre 2026) |
@@ -95,7 +96,7 @@ Quatre onglets (Aujourd'hui, Tendances, Sport, Coach), les Réglages ouverts dep
 
 - Synchronisation Health Connect manuelle et automatique (toutes les heures), nutrition comprise (repas écrits par Suivi macro).
 - Saisie du poids et du ressenti, dans le journal du matin (F8) depuis le lot 5a.
-- Séances Suunto : hors périmètre (lisibles plus tard si une appli passerelle les écrit dans Health Connect).
+- Séances Suunto : import manuel d'un fichier FIT (F14, lot 7).
 - Export complet en CSV (sauvegarde) et effacement des données.
 - Restauration d'une sauvegarde (décembre 2026) : Réglages > Mes données, « Restaurer une sauvegarde ». L'utilisateur choisit les fichiers d'un export CSV dans le sélecteur de fichiers (le choix d'un dossier ne donne pas le nom des fichiers sur pCloud) ; s'ils viennent de plusieurs sauvegardes, la plus récente est prise et annoncée avant toute modification. Tous les fichiers sont contrôlés d'abord (noms, colonnes, dates, nombres) : un seul fichier invalide et rien n'est appliqué. Après confirmation, les données de l'app sont remplacées par celles de la sauvegarde en une seule transaction (tout ou rien), données Health Connect comprises (une réinstallation ne redonne souvent que 30 jours d'historique). Ne sont pas restaurés : le fichier du modèle du coach, les relevés techniques de synchro. Sauvegarde plus ancienne : une colonne absente prend sa valeur par défaut, une catégorie absente n'est pas touchée. Aucune nouvelle permission ni dépendance.
 - Données restaurées et synchro (22 décembre 2026) : sur un téléphone neuf, Health Connect n'a pas l'ancien historique. La date de la restauration est gardée ; une donnée qui commence avant n'est supprimée par la synchro que si la même application en fournit une nouvelle sur le même moment (pas de doublon). Les données postérieures se synchronisent comme d'habitude.
@@ -449,7 +450,7 @@ Aujourd'hui, les liens observés (onglet Tendances) comparent chaque comportemen
 
 - **Calcul** : pour chaque type de séance avec au moins 6 séances sur les 180 derniers jours, écart de la VFC à sa norme les nuits J+1, J+2 et J+3 après la séance ; nombre de jours pour revenir dans la norme. Exclus : jours de période (F7), nuits où une autre séance s'intercale. Avec plusieurs séances par semaine, les nuits J+2 et J+3 sans autre séance sont rares : il faut au moins 4 nuits utilisables pour chaque jour comparé, sinon le sport reste « En préparation ». Si la VFC n'est pas revenue à J+3, la carte dit « plus de 3 jours ».
 - **Affichage** : une carte dans « Ce que tes données montrent » (« Après une course, ta VFC revient dans ta norme en *2 jours* ; après la musculation, en *1 jour*. » → action « Laisse au moins 2 jours entre deux courses dures. »), certitude en mots ; types sans assez de séances dans la ligne « En préparation ».
-- Le lot 7 (plan de semaine) s'en servira pour placer les séances.
+- Le Programme (F14, lot 7) s'en servira pour placer les séances.
 
 **Coach** : le résumé fourni au modèle reçoit l'expérience proposée et sa raison, l'état des poids du score (d'origine ou ajustés, date) et la récupération par type de séance, sous forme de faits écrits par l'app ; le modèle ne calcule rien.
 
@@ -465,6 +466,116 @@ Aujourd'hui, les liens observés (onglet Tendances) comparent chaque comportemen
 5. Coach.
 
 *Condition de passage : une expérience lancée depuis une proposition ; récupération affichée pour au moins un type de séance ; Contrôle des données montre l'effet de chaque habitude avant et après la prise en compte des autres ; proposition de poids vérifiée sur les jours mis de côté (appliquée ou non).*
+
+### F14 – Programme (lot 7)
+
+Se fixer un objectif et une date, et recevoir un plan qui remonte le temps depuis cette date, suit ce que je fais vraiment et propose des ajustements. *Cadré le 26 décembre 2026 (étape 0). Il reprend le « plan de semaine » et la « semaine allégée » de l'ancien lot 7 ; le reste de l'ancien lot 7 devient le lot 8.*
+
+**Principes**
+
+- **Règles écrites, pas d'IA** : le plan, les verdicts et les ajustements viennent de `src/domain/`. Le coach peut seulement les expliquer.
+- **Un seul programme actif** à la fois ; les anciens restent consultables.
+- **Rien ne change sans mon accord** : le programme ne démarre qu'après le résumé, chaque ajustement se valide.
+- **La cible d'effort du jour (F11) garde le dernier mot** : le programme dit quoi viser dans la semaine, la cible dit si c'est raisonnable aujourd'hui.
+- **Des repères, pas une promesse** : Aube ne juge ni l'altitude, ni la technique, ni la météo, et n'écrit jamais « tu es prêt ».
+- **Confidentialité** : l'objectif, la date et les réponses restent sur le téléphone. Aucun exemple réel dans le dépôt.
+
+**1. Corriger la nature d'une activité** (utile sans programme)
+
+- Depuis le détail d'une séance et l'écran « Note ta séance » : choix du type, et selon le cas montée (m) et poids du sac (kg).
+- Priorité du type : **ma correction, puis Suunto, puis Zepp**. Le type d'origine est conservé ; « Revenir au type de Zepp ». Rien n'est écrit dans Health Connect.
+- Tous les calculs qui dépendent du type suivent (musculation, récupération par sport, suggestions, liens). La charge mesurée par la fréquence cardiaque ne change pas ; la règle « musculation = séance quelle que soit sa durée » s'applique au type corrigé.
+- « Toujours classer ainsi » : proposé après deux corrections identiques (même type d'origine, même type choisi), jamais automatique, annulable.
+
+**2. Séances Suunto (course, marche, randonnée)**
+
+- **Import d'un fichier FIT** exporté depuis l'app Suunto, choisi dans Aube (`expo-document-picker`, déjà présent). Aucun appel réseau, aucune permission. Plusieurs fichiers à la fois acceptés ; un fichier déjà importé est reconnu.
+- **Gardé** : type, début, fin, distance, montée, fréquence cardiaque moyenne. **Jamais gardé** : le tracé GPS, ni le fichier.
+- **Réunion** avec la séance du bracelet quand elles se chevauchent à plus de 50 % (section 3) : la montre donne le type, la distance, l'allure et la montée ; le bracelet garde la fréquence cardiaque et la charge. Sans mesure du bracelet, la fréquence cardiaque de la montre sert de secours. « Séparer les deux » est possible.
+- **Oubli d'import** : la séance compte grâce au bracelet, avec la mention « Montée manquante » ; import plus tard ou saisie à la main.
+- **Connexion directe Suunto → Health Connect** : à retester (l'échec du lot 0 date d'un autre téléphone). Si elle fonctionne, elle remplace l'import ; elle demanderait deux permissions de lecture (distance, dénivelé), à valider avant.
+
+**3. Questionnaire**
+
+Une question par écran, préremplie quand Aube connaît déjà la réponse, modifiable ensuite, avec « Je ne sais pas » (valeur prudente). Une question n'existe que si sa réponse change le plan.
+
+*Tronc commun* :
+
+| Question | Réponses | Effet sur le plan |
+| --- | --- | --- |
+| Objectif | Sommet, course, force | Questions suivantes |
+| Date | Jour précis, ou mois (Aube vise alors le 1er) | Rétroplanning |
+| Heures par semaine | 2 à 12, prérempli avec la moyenne des 4 dernières semaines | Volume maximal |
+| Jours disponibles, jour long | Lundi à dimanche | Placement des séances |
+| Activités gardées | Liste | Comptées dans le volume, pas ajoutées |
+| Semaines indisponibles | Dates | Contournées |
+| Douleur ou blessure actuelle | Non ; oui, zone | Séances exclues, départ plus doux |
+| Malaise ou douleur dans la poitrine à l'effort, problème cardiaque connu, ou effort déconseillé par un médecin | Non ; oui | Oui : pas de plan tant que je n'ai pas confirmé avoir l'accord d'un médecin. Seule la confirmation est enregistrée, pas la raison |
+
+*Sommet* : nom, altitude, nombre de jours et montée du plus gros jour ; guide (oui, non, pas décidé) ; plus longue marche des 12 derniers mois (durée, montée) ; nuits ou marches au-dessus de 3 000 m (jamais, une fois, plusieurs) ; crampons et piolet déjà utilisés ; où monter en semaine (escaliers, tapis incliné, collines, rien) ; week-ends en relief d'ici là (aucun, 1-2, 3-5, plus) ; poids du sac le jour J.
+
+*Course* : distance (10 km, semi, marathon, trail avec montée) ; but (finir, finir à l'aise, un temps, suivi seulement avec les fichiers Suunto) ; sorties par semaine (prérempli) ; plus longue course des 2 derniers mois (prérempli en durée) ; distance déjà courue.
+
+*Force* : exercice (squat, développé couché, soulevé de terre) ; charge visée (1RM estimé prérempli) ; ancienneté (moins d'1 an, 1 à 3 ans, plus) ; séances par semaine (prérempli) ; matériel (salle, haltères, poids du corps).
+
+**Résumé et avis** : « Réaliste », « Serré » ou « Peu réaliste », avec la raison (semaines, heures, week-ends en relief) et ce qui redonnerait de la marge : plus de temps, date plus tardive, objectif intermédiaire. L'avis n'interdit jamais de démarrer. Valeurs : L20.
+
+**4. Rétroplanning**
+
+- Quatre phases, calculées en semaines entières (du lundi au dimanche) en remontant depuis la date : **Fondation** (un tiers), **Développement** (un tiers), **Spécifique** (un quart), **Allègement** (le reste, 1 à 2 semaines). Moins de 6 semaines : pas de phases, seulement un entretien et un allègement, avec l'avis « Peu réaliste ».
+- Volume : départ à ma moyenne des 4 dernières semaines, hausse d'au plus 10 % par semaine, une semaine sur quatre plus légère, jamais au-dessus des heures disponibles (hors week-ends en relief).
+- Sortie longue : hausse limitée par rapport à la plus longue des 30 derniers jours (L20).
+- **Étapes de contrôle** : 1 à 2 par phase, chacune mesurable (« Marche de 4 h, 800 m de montée, avant le 18 avril »).
+- **À préparer** (sommet) : guide, refuge, crampons et piolet, jours d'acclimatation, avis médical. Cases cochées par moi ; Aube rappelle, sans vérifier.
+
+Exemple fictif : un sommet à 4 000 m le 13 septembre, plan de 24 semaines démarré le 29 mars : Fondation du 29 mars au 23 mai, Développement du 24 mai au 18 juillet, Spécifique du 19 juillet au 29 août, Allègement du 30 août au 12 septembre.
+
+**5. La semaine et ses séances**
+
+- 3 à 5 séances placées sur mes jours disponibles, en respectant la récupération par sport (F13) quand elle est connue. Chaque séance a **un but principal** : endurance douce, montée, sortie longue, force des jambes, force ou intensité.
+- Une séance faite est rattachée à la séance prévue la plus proche (même but, puis même jour, à 2 jours près). Je peux la rattacher ailleurs ou la détacher.
+- **Activité proche** : Aube compare ce que j'ai fait au but prévu, d'après le type corrigé, la durée et l'intensité (zones, note d'effort).
+
+| Verdict | Règle |
+| --- | --- |
+| **Équivalent** | Activité qui sert le même but, au moins 80 % de la durée (et de la montée si elle est prévue), intensité du but respectée |
+| **En partie** | Le but est servi à 40 % au moins, ou l'intensité ne correspond pas |
+| **Autre apport** | Le but n'est pas servi : la séance compte dans la fatigue, sans remplacer celle prévue |
+
+- Le verdict tient en une phrase, puis dit ce que l'activité apporte d'autre et quoi garder dans la semaine. Jamais de pourcentage affiché. Donnée manquante (fréquence cardiaque, montée) : « À compléter », pas de verdict inventé.
+- Table des équivalences dans `settings.ts`, issue de L21. **Non remplaçables** : les sorties longues en relief et les étapes de contrôle d'un sommet.
+
+**6. Cibles et suivi**
+
+- **À atteindre** (je peux agir dessus) : endurance par semaine, sortie la plus longue, montée en une sortie, force des jambes, semaines régulières (au moins 75 % des séances prévues servies).
+- **À surveiller, sans cible** : HRV, FC au repos, sommeil ; et, avec les fichiers Suunto, la vitesse de montée ou l'allure à fréquence cardiaque comparable.
+- **Un seul verdict** en tête d'onglet : « Dans les temps », « Un peu en retard », « À revoir », d'après les étapes de contrôle et les 4 dernières semaines (jours de période exclus).
+
+**7. Ajustements proposés**
+
+- **Séance manquée** : jamais doublée ni rattrapée ; seule la sortie longue peut être déplacée dans la semaine.
+- **Récupération sous ma norme plusieurs jours ou charge trop haute** (règles d'alerte existantes) : semaine suivante allégée, avant et après affichés.
+- **Période** (malade, voyage, blessure…, F7) : pause automatique, rien n'est compté en retard ; à la fin, reprise progressive proposée et suite recalculée.
+- **Retard important** : trois choix, décaler la date, viser une étape plus courte ou ajouter du temps.
+- Au plus une proposition par semaine ; « Garder le plan » la met de côté.
+
+**Écrans** (canevas « Aube – Lot 7, Programme » ; DESIGN.md, « Écrans du lot 7 ») : nouvel onglet Programme (5 onglets), questionnaire, résumé, rétroplanning, analyse d'une séance, correction d'une activité, import Suunto, ajustement. Sur l'accueil, une seule ligne : la séance prévue aujourd'hui.
+
+**Coach** : le résumé fourni au modèle reçoit l'objectif, la phase, le verdict et les séances de la semaine, écrits par l'app.
+
+**Données et permissions** : aucune nouvelle permission. Lecture du FIT : petit lecteur maison testé sur des fichiers fictifs, plutôt qu'une dépendance ; à confirmer à l'étape 2. Nouvelles tables (corrections, séances importées, programme, réponses, semaines, séances prévues, ajustements), incluses dans l'export, la restauration et l'effacement.
+
+**Découpage** (une PR par étape) :
+
+0. Documents : F14, fiches L20 et L21, DESIGN.md, maquettes.
+1. Correction des activités.
+2. Import Suunto et réunion des séances.
+3. Questionnaire « Sommet », avis et rétroplanning.
+4. Semaine, analyse des activités proches, cibles et verdict.
+5. Ajustements, pause et reprise ; coach.
+6. Questionnaires « Course » et « Force ».
+
+*Condition de passage : un programme suivi 4 semaines ; au moins une activité corrigée, une séance Suunto réunie et un ajustement proposé, tous jugés justes à l'usage.*
 
 ## 5. Indicateurs et règles de calcul
 
@@ -617,8 +728,12 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     récupération ajusté à mon ressenti (dès 90 jours de journal),
     plusieurs habitudes analysées ensemble, récupération par type de
     séance. Détaillé en F13 (section 4).
-16. **Lot 7 – Cycles et bilans** : plan de semaine (il s'appuiera sur la
-    récupération par type de séance), semaine allégée, rapport mensuel en
+16. **Lot 7 – Programme** : objectif et date, questionnaire, rétroplanning,
+    suivi de la semaine, analyse des activités proches, ajustements ;
+    correction des activités et import des séances Suunto. Détaillé en F14
+    (section 4).
+17. **Lot 8 – Cycles et bilans** (ancien lot 7 ; le plan de semaine et la
+    semaine allégée sont passés dans F14) : rapport mensuel en
     PDF, prévision de la VFC du lendemain (elle réutilisera les calculs du
     lot 6b), changements de fond (FC au repos, VFC et durée du sommeil :
     moyenne des 3 dernières semaines comparée aux 8 précédentes, signalée
@@ -643,12 +758,12 @@ Chaque lot est livré sous forme d'APK utilisable seul. On ne passe au suivant q
 
 ## 8. Risques, points ouverts et prochaines étapes
 
-Le risque HRV est levé : Zepp transmet la HRV. La Suunto, absente de Health Connect, est abandonnée pour l'instant. Le point d'attention reste la façon de résumer les nombreuses mesures quotidiennes de HRV et de FC au repos.
+Le risque HRV est levé : Zepp transmet la HRV. La Suunto, absente de Health Connect, passe par l'import de fichiers FIT (F14). Le point d'attention reste la façon de résumer les nombreuses mesures quotidiennes de HRV et de FC au repos.
 
 | Risque | Impact | Parade |
 | --- | --- | --- |
 | HRV et FC au repos en nombreuses mesures par jour | Valeurs du matin instables, normes faussées | Une valeur par nuit (règle validée, section 3) |
-| Suunto absente de Health Connect | Pas de GPS, de distance ni d'allure | Suunto hors périmètre ; course suivie par la FC du Helio Strap (zones cardiaques). Si une appli passerelle (Health Sync ou FitnessSyncer) écrit un jour les séances Suunto dans Health Connect, elles seront lues comme une source de plus |
+| Suunto absente de Health Connect | Pas de GPS, de distance ni d'allure | Import manuel du fichier FIT (F14) ; sinon course suivie par la FC du Helio Strap (zones cardiaques). Si une appli passerelle (Health Sync ou FitnessSyncer) écrit un jour les séances Suunto dans Health Connect, elles seront lues comme une source de plus |
 | Doublons ou trous de synchro | Charge et sommeil faux | Règles de fusion (section 3) et écran de diagnostic |
 | Pas de charges ni de répétitions dans les données de musculation | Progression en force invisible | Saisie rapide des exercices clés (F3) |
 | Seuils mal calibrés | Trop d'alertes, que je finis par ignorer | Calibration de 3 à 4 semaines, plafond de 2 alertes par jour, seuils réglables |
@@ -664,8 +779,9 @@ Le risque HRV est levé : Zepp transmet la HRV. La Suunto, absente de Health Con
 **Points ouverts**
 
 - [x] Quels types de données arrivent réellement dans Health Connect depuis Suunto et Zepp ? (lot 0 : tout depuis Zepp sauf VO2max, rien depuis la Suunto, voir [RAPPORT_LOT_0.md](RAPPORT_LOT_0.md))
-- [x] Plan B pour la Suunto : abandonnée pour l'instant, hors périmètre (l'import des FIT est abandonné, voir décisions)
-- [x] Voie d'accès aux séances Suunto : aucune pour l'instant, Suunto abandonnée (voir décisions)
+- [x] Plan B pour la Suunto : import manuel des fichiers FIT (F14, décision du 26 décembre 2026)
+- [x] Voie d'accès aux séances Suunto : fichier FIT exporté à la main (F14)
+- [ ] Connexion directe Suunto → Health Connect sur le téléphone actuel : à retester
 - [x] HRV et FC au repos : règle « une valeur par nuit » validée (voir section 3 et décisions)
 - [x] Poids : saisie manuelle prioritaire, Zepp en secours (voir section 3 et décisions)
 - [x] VO2max (aucune source) : retirée du cahier des charges, comme l'allure à FC donnée (voir décisions)
@@ -677,8 +793,8 @@ Le risque HRV est levé : Zepp transmet la HRV. La Suunto, absente de Health Con
 **Décisions prises**
 
 - Le Helio Strap est porté en permanence : il devient la source de référence pour le sommeil, la HRV, la FC au repos, les pas et la FC des séances, lu via Health Connect.
-- Suunto : pas de Health Connect, abandonnée pour l'instant, hors périmètre. L'import des fichiers FIT est abandonné. Si un jour une appli passerelle (Health Sync ou FitnessSyncer) écrit les séances Suunto dans Health Connect, elles seront lues comme une source de plus, sans autre changement que la table de fusion (section 3).
-- Course : suivie sans GPS, par la FC du Helio Strap (durée, zones cardiaques, temps en zone 2). L'allure à FC donnée et la VO2max sont retirées (aucune source).
+- Suunto (décision d'origine, **remplacée le 26 décembre 2026** par l'import manuel des fichiers FIT, F14) : pas de Health Connect, abandonnée, hors périmètre. Si un jour une appli passerelle (Health Sync ou FitnessSyncer) écrit les séances Suunto dans Health Connect, elles seront lues comme une source de plus, sans autre changement que la table de fusion (section 3).
+- Course : suivie sans GPS, par la FC du Helio Strap (durée, zones cardiaques, temps en zone 2). L'allure à FC donnée et la VO2max sont retirées (aucune source). Avec un fichier Suunto (F14), l'allure et la montée reviennent comme repères à surveiller ; la VO2max reste retirée.
 - Musculation : 3 exercices clés suivis (squat, développé couché, soulevé de terre). Après chaque séance de musculation, saisie de la meilleure série seulement (charge × répétitions). 1RM estimé par la formule d'Epley.
 - Suggestions d'autres sports : elles comblent mes manques (endurance douce, mobilité…) et sont faciles à pratiquer à Paris. Le manque d'endurance douce se juge sur la zone 2 des 7 derniers jours glissants (et non depuis le lundi), pour éviter une suggestion systématique en début de semaine.
 - Nutrition : lue dans Health Connect, app d'origine Suivi macro. L'import du fichier JSON est abandonné.

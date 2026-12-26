@@ -1073,6 +1073,48 @@ dans les écrans existants. Rien n'est lancé ni appliqué sans accord.
 - « Cible d'effort du jour atteinte », « Tu as bien bougé aujourd'hui. » ; la toucher ouvre « Ton effort ».
 - Réglages > Notifications : interrupteur « Cible d'effort atteinte » (activé par défaut).
 
+## Écrans du lot 7
+Maquettes : canevas « Aube – Lot 7, Programme » (valeurs fictives). Rien n'est appliqué sans accord.
+
+### Barre de navigation (étape 3)
+- 5 onglets : Aujourd'hui, Tendances, Sport, **Programme**, Coach. Icône de Programme : une montagne en trait fin.
+
+### Onglet Programme (étapes 3 et 4)
+- En tête : nom de l'objectif, pastille du verdict (« Dans les temps » `good`, « Un peu en retard » `mid`, « À revoir »
+  `low`), « J-104 » en 48/700, puis phase et semaine (13, `textMuted`). C'est l'information principale de l'écran.
+- « Cette semaine » : un constat, puis une ligne par séance (but et durée ; jour et activité faite ; pastille
+  « Équivalent » `good`, « En partie » `mid`, « Autre apport » ou « À faire » neutre). La ligne ouvre l'analyse.
+- « Mes cibles de la phase » : au plus 4 jauges `info`, « valeur sur cible » à droite.
+- Deux lignes : « Rétroplanning » (prochaine étape) et « À préparer ».
+- Sans programme : une phrase, le bouton « Créer un programme » et rien d'autre.
+
+### Questionnaire et résumé (étapes 3 et 6)
+- Une question par écran, barre d'avancement, une phrase qui dit à quoi sert la réponse, choix d'au moins 56 px,
+  « Suivant » (principal) et « Je ne sais pas » (secondaire).
+- Résumé : avis (carte `info`, pastille « Réaliste » `good`, « Serré » `mid`, « Peu réaliste » `low`) avec sa raison et ce
+  qui redonnerait de la marge ; réponses modifiables ; « Démarrer le programme » et « Garder pour plus tard ».
+
+### Rétroplanning (étape 3)
+- Frise verticale : phase passée (point plein gris), en cours (point `info` et pastille), à venir (point vide) ; dates,
+  but, étapes de contrôle avec leur état. Dessous, « À préparer » : cases à cocher.
+
+### Analyse d'une séance (étape 4)
+- Activité, verdict, une phrase ; « Pour ton programme » : prévu, ce qui est couvert, puis quoi garder dans la semaine.
+- Lignes : « Corriger l'activité », « Rattacher à une autre séance », « Ajouter le fichier Suunto », « Changer la note
+  d'effort ». Jamais de pourcentage.
+
+### Corriger l'activité (étape 1)
+- Type envoyé par Zepp toujours visible ; 6 types fréquents, puis « Voir tous les types » ; « Toujours classer ainsi »
+  (après deux corrections identiques) ; « Enregistrer » et « Revenir au type de Zepp ».
+
+### Séance Suunto (étape 2)
+- Totaux lus, puis « Réunie avec ton bracelet » : qui donne quoi. Poids du sac facultatif. « Enregistrer » et « Séparer
+  les deux ». Mention : « Aube garde ces totaux, jamais ton tracé GPS. »
+
+### Ajustement (étape 5)
+- Même carte que l'ajustement d'une alerte : raison, lignes « avant → après », effet sur la date, « Appliquer » et
+  « Garder le plan ». Pause pendant une période : « rien n'est compté en retard ».
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.
@@ -1125,6 +1167,9 @@ action. Français, tutoiement.
 | Durée de sommeil réglée dans Mes cibles (lot 6) | sommeil visé | besoin, objectif de sommeil |
 | Repas d'au moins 0,4 g de protéines par kg (lot 6) | repas protéiné | repas complet, bon repas |
 | % de masse grasse d'une balance (lot 6) | masse grasse (estimation) | taux de gras, body fat |
+| Plan daté vers un objectif (lot 7) | programme | plan d'entraînement, coaching |
+| Étape mesurable du programme (lot 7) | étape de contrôle | jalon, milestone |
+| Mètres montés (lot 7) | montée | dénivelé positif, D+ |
 
 ### Relief
 - Trois étages par carte : le constat en style « constat » (15–16 px),

@@ -1,6 +1,6 @@
 # Référentiel des preuves – Aube
 
-Version du 24 novembre 2026, complétée le 9 décembre 2026 (fiche L17) et le 11 décembre 2026 (lot 6 : fiches M4, L18, L19, compléments de M3 et L13). À relire une fois par an, ou quand un lien de mes données s'écarte fortement d'une fiche.
+Version du 24 novembre 2026, complétée le 9 décembre 2026 (fiche L17) et le 11 décembre 2026 (lot 6 : fiches M4, L18, L19, compléments de M3 et L13), puis le 26 décembre 2026 (lot 7 : fiches L20, L21). À relire une fois par an, ou quand un lien de mes données s'écarte fortement d'une fiche.
 
 ## 1. À quoi sert ce document
 
@@ -534,6 +534,79 @@ Aube n'a qu'une personne et peu de jours de données. Ce référentiel apporte c
 - Kitamura et al. 2016, Scientific Reports – besoin de sommeil et dette : https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5075948/
 - Depner et al. 2019, Current Biology – rattrapage du week-end : https://pubmed.ncbi.nlm.nih.gov/30827911/
 
+### L20 – Construire un programme : progression, allègement, prudence
+
+**Ce que dit la recherche**
+- **Sortie longue** : chez 5 205 coureurs suivis à la montre, une course plus longue de plus de 10 % que la plus longue des 30 derniers jours allait avec davantage de blessures de surcharge (risque × 1,64 entre 10 et 30 % de plus ; × 2,28 au-delà du double). Le ratio de charge hebdomadaire ne prédisait pas mieux (Frandsen et al. 2025, étude observationnelle, blessures déclarées).
+- **Allègement avant l'objectif** : le gain de performance le plus net vient de 2 semaines avec 41 à 60 % de volume en moins, à intensité et fréquence maintenues (Bosquet et al. 2007 ; confirmé pour l'endurance, jusqu'à 21 jours, par Wang et al. 2023).
+- **Répartition de l'intensité** : les sportifs d'endurance font en général 75 à 80 % de leur volume à faible intensité (Stöggl et Sperlich 2015). Aucune répartition n'est nettement supérieure au-delà de 12 semaines (Oliveira et al. 2024). Peu de données sur les amateurs.
+- **Porter un sac** : combiner musculation et endurance améliore la marche chargée, nettement plus quand on s'entraîne aussi avec un sac (Knapik et al. 2012, études militaires). Les revues proposent 2 à 4 marches chargées par mois.
+- **Semaines plus légères** : usage courant, preuve mince. Une semaine d'arrêt complet au milieu de 9 semaines de musculation n'a rien apporté et a un peu réduit les gains de force (Coleman et al. 2024). D'où une semaine *allégée*, jamais un arrêt.
+- **Entretien** : l'endurance se maintient jusqu'à 15 semaines avec 2 séances par semaine ou 33 à 66 % de volume en moins, si l'intensité est gardée ; la force avec 1 séance par semaine (Spiering et al. 2021, revue narrative). Une semaine manquée ne justifie donc aucun rattrapage.
+- **Altitude** : au-dessus de 3 000 m, ne pas monter la nuit suivante de plus de 300 à 500 m, avec une nuit de plus à la même altitude tous les trois jours (commission médicale de l'UIAA ; CDC : 500 m par jour au plus).
+- **Avant un effort intense** : une personne avec des symptômes ou une maladie cardiaque connue doit avoir un avis médical (recommandations de l'ACSM).
+
+**Niveau de preuve** : fort pour l'allègement final ; moyen pour la hausse de la sortie longue en course (non étudié en randonnée) ; faible pour la semaine allégée, la durée des phases et les seuils de l'avis.
+
+**Valeurs de départ pour Aube** (les choix pratiques ne sont pas des valeurs publiées)
+- Sortie longue : au plus +10 % par rapport à la plus longue des 30 derniers jours en course ; +20 % en randonnée (choix pratique : allure plus lente, moins d'impacts).
+- Volume : au plus +10 % par semaine (choix pratique, usage courant) ; une semaine sur quatre à −35 % (choix pratique).
+- Allègement : −40 % puis −60 %, intensité gardée.
+- Endurance : au moins 75 % du volume en endurance douce.
+- Sac : une marche chargée tous les 10 à 14 jours à partir du Développement, du quart au poids du jour J (choix pratique).
+- Avis « Réaliste » / « Serré » (en dessous : « Peu réaliste »), choix pratiques, le critère le plus faible l'emporte :
+
+| Objectif | Semaines | Heures par semaine | Autre |
+|---|---|---|---|
+| Sommet de haute altitude | 20 / 12 | 6 / 4 | week-ends en relief : 3 / 1 |
+| 10 km | 8 / 6 | 2,5 / 2 | — |
+| Semi-marathon | 12 / 8 | 3,5 / 2,5 | — |
+| Marathon, trail long | 18 / 14 | 5 / 3,5 | — |
+| Force | 12 / 8 | 2 / 1,5 | hausse visée : 10 % / 20 % du 1RM |
+
+**Conséquences pour Aube** : le programme est un repère ; aucun texte ne promet la réussite ni ne chiffre un risque de blessure. L'altitude est rappelée dans « À préparer », jamais évaluée. Ces valeurs se relisent après 4 semaines d'usage.
+
+**Références**
+- Frandsen et al. 2025, British Journal of Sports Medicine – sorties à risque chez 5 205 coureurs : https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110
+- Bosquet et al. 2007, Medicine & Science in Sports & Exercise – allègement, méta-analyse : https://pubmed.ncbi.nlm.nih.gov/17762369/
+- Wang et al. 2023, PLoS One – allègement en endurance, méta-analyse : https://pmc.ncbi.nlm.nih.gov/articles/PMC10171681/
+- Stöggl et Sperlich 2015, Frontiers in Physiology – répartition de l'intensité : https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4621419/
+- Oliveira et al. 2024, Sports Medicine – répartition polarisée, méta-analyse : https://pmc.ncbi.nlm.nih.gov/articles/PMC11329428
+- Knapik et al. 2012, Journal of Strength and Conditioning Research – entraînement au port de charge : https://www.pubmed.gov/22130400/
+- Coleman et al. 2024, PeerJ – semaine d'arrêt en musculation : https://pmc.ncbi.nlm.nih.gov/articles/PMC10809978/
+- Spiering et al. 2021, Journal of Strength and Conditioning Research – dose minimale d'entretien : https://pubmed.ncbi.nlm.nih.gov/33629972
+- UIAA, commission médicale – mal aigu des montagnes : https://theuiaa.org/documents/mountainmedicine/English_UIAA_MedCom_Rec_No_2_AMS_HAPE_HACE_2012_V3.3.pdf
+- CDC Yellow Book – altitude : https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/high-altitude-travel-and-altitude-illness.html
+- ACSM – dépistage avant l'exercice (résumé) : https://uwi.edu/sport/sites/sport/files/ACSM-ReccommendationsforPHEScreening.pdf
+
+### L21 – Activités équivalentes
+
+**Ce que dit la recherche**
+- Escaliers, elliptique et course donnent des progrès d'endurance proches à durée et intensité égales (12 semaines, groupes de 7 à 8 femmes, étude de 2004). Sur 9 semaines, la course a fait un peu mieux que les escaliers (VO2max +16 % contre +12 %, 23 femmes, étude de 1993).
+- L'entraînement reste en partie propre au geste : le cœur profite de presque tout, les jambes surtout de ce qui ressemble à l'objectif.
+- Aucune étude trouvée sur le remplacement d'une longue journée en montagne par un entraînement en ville.
+
+**Niveau de preuve** : faible (petits échantillons, surtout des femmes modérément actives).
+
+**Valeur de départ pour Aube** (table dans `settings.ts`, choix pratiques)
+
+| But prévu | Équivalent | En partie | Autre apport |
+|---|---|---|---|
+| Endurance douce | course lente, marche rapide, vélo, elliptique, rameur, natation, en zone 2 | les mêmes, trop intenses ; cross training | musculation, yoga, étirements |
+| Montée | escaliers, tapis incliné, randonnée avec montée | vélo, course, elliptique | musculation des jambes, natation |
+| Sortie longue | marche, randonnée ou course de durée proche | vélo long ; même activité plus courte | tout le reste |
+| Force des jambes | musculation avec squat ou soulevé de terre, haltérophilie | cross training, escaliers avec sac | endurance |
+| Intensité | fractionné, course ou vélo intenses, cross training intense | séance modérée | séance douce |
+
+- Équivalent : au moins 80 % de la durée prévue ; en partie : au moins 40 %.
+- Objectif course : le vélo ou la natation ne donnent qu'« En partie » pour une sortie de course.
+
+**Conséquences pour Aube** : trois verdicts en mots, jamais de pourcentage ; les sorties longues en relief et les étapes de contrôle d'un sommet ne se remplacent pas ; mon rattachement manuel l'emporte.
+
+**Références**
+- Étude de 1993 – escaliers ou course, 9 semaines : https://pubmed.ncbi.nlm.nih.gov/8289616/
+- Étude de 2004 – escaliers, elliptique et course, 12 semaines : https://pubmed.ncbi.nlm.nih.gov/15470311/
+
 ---
 
 ## 4. Valeurs pour settings.ts
@@ -597,6 +670,16 @@ Noms proposés ; Claude Code les adapte aux conventions du fichier. Les effets s
 | `daylight.defaultCity` | Paris (48,9 ; 2,4) | — | degrés | L13 |
 | `daylight.zenithDeg` | 90,833 | — | degrés | L13 |
 | `evidence.daylength.minDays` / `minRangeHours` | 120 / 3 | — | jours / heures | L13 |
+| `program.maxWeeklyVolumeRise` | 0,10 | — | part du volume | L20 |
+| `program.longSessionMaxRise` (course / randonnée) | 0,10 / 0,20 | — | part de la plus longue des 30 derniers jours | L20 |
+| `program.lightWeekEvery` / `lightWeekCut` | 4 / 0,35 | — | semaines / part du volume | L20 |
+| `program.taperCuts` | 0,40 puis 0,60 | — | part du volume | L20 |
+| `program.easyShareMin` | 0,75 | — | part du volume | L20 |
+| `program.phaseShares` (Fondation / Développement / Spécifique) | 1/3, 1/3, 1/4 | — | part des semaines, reste en Allègement (2 semaines au plus) | L20 |
+| `program.loadedWalkEveryDays` | 10 à 14 | — | jours | L20 |
+| `program.equivalentShare` / `partialShare` | 0,80 / 0,40 | — | part de la durée prévue | L21 |
+| `program.feasibility` | voir le tableau de L20 | — | semaines, heures, relief | L20 |
+| `program.regularWeekShare` | 0,75 | — | part des séances prévues | choix pratique |
 
 ## 5. Garde-fous de plausibilité
 

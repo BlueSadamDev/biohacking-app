@@ -177,7 +177,7 @@ export function figures(data: ReviewData, period: Range, settings: Settings): { 
 
 /** Records de la période, puis mois le plus et le moins actif. */
 function highlights(data: ReviewData, period: Range, settings: Settings): ReviewRow[] {
-  const inside = data.sessions.filter((s) => s.date >= period.from && s.date <= period.to);
+  const inside = data.sessions.filter((s) => !s.daily && s.date >= period.from && s.date <= period.to);
   const p = settings.sportReview.progress;
   const top = <T>(list: T[], value: (x: T) => number): T | null => (list.length ? list.reduce((a, b) => (value(b) > value(a) ? b : a)) : null);
   const run = top(inside.filter((s) => p.runTypes.includes(s.exerciseType)), (s) => s.minutes);

@@ -1305,3 +1305,10 @@ action. Français, tutoiement.
 | Bons points de la semaine : récupération 64 sur 100 en moyenne, zone 2 : 45 min pour 90 visées. | Ta récupération a tenu à *64 en moyenne*. En revanche, l'endurance douce manque : *45 min sur les 90 visées*. |
 | Installé · prêt | Le coach est *prêt*. |
 | L'enregistrement a échoué : <erreur technique> | Pas enregistré. *Réessaie dans un instant.* |
+
+## Marche du quotidien (27 décembre 2026)
+
+Courtes activités calmes (« Autre entraînement » ou « Marche », moins de 45 min). Détail de la semaine, liste des
+activités : une seule ligne « Marche du quotidien », « N fois · durée », après les autres ; un toucher la déplie. Une
+phrase `small` dit qu'elles comptent dans la charge, pas dans les bilans. Sur « Corriger l'activité », elles portent ce
+nom ; « Enregistrer » les fait compter de nouveau, même sans changer le type.

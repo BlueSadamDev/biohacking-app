@@ -2,6 +2,7 @@
 // résumé de l'onglet Sport.
 
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 
 import { AppText } from '@/components/AppText';
 import { formatDateTime, formatDuration, formatWeekRange } from '@/components/format';
@@ -11,9 +12,10 @@ import { SportDetail } from '@/components/SportDetail';
 import { SportWeekCard } from '@/components/SportWeekCard';
 import { useSportView } from '@/components/useSportView';
 import { missesElevation, type CorrectedSession } from '@/domain/activityCorrection';
+import { withoutDaily } from '@/domain/dailyWalk';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
 import { sessionMinutes } from '@/domain/sessionEffort';
-import { ACTIVITY } from '@/domain/texts/activities';
+import { ACTIVITY, DAILY_WALK } from '@/domain/texts/activities';
 import { SPORT_ROWS } from '@/domain/texts/sportRows';
 import { SUUNTO, totalsText } from '@/domain/texts/suunto';
 
@@ -28,6 +30,36 @@ function activityDetail(s: CorrectedSession): string {
     .join(' · ');
 }
 
+/** Les activités récentes ; les « marches du quotidien » tiennent sur une ligne, dépliée au toucher. */
+function Activities({ recent }: { recent: CorrectedSession[] }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const daily = recent.filter((s) => s.daily);
+  const row = (s: CorrectedSession) => (
+    <ListRow
+      key={s.id}
+      row={{ title: exerciseTypeLabel(s.exerciseType), detail: activityDetail(s) }}
+      onPress={() => router.push({ pathname: '/activite', params: { id: s.id } })}
+    />
+  );
+  return (
+    <Section title={ACTIVITY.listTitle}>
+      <RowGroup>
+        {withoutDaily(recent).map(row)}
+        {daily.length > 0 && (
+          <ListRow
+            row={{ title: DAILY_WALK.name, detail: DAILY_WALK.row(daily.length, formatDuration(daily.reduce((sum, s) => sum + sessionMinutes(s), 0))) }}
+            onPress={() => setOpen(!open)}
+          />
+        )}
+        {open && daily.map(row)}
+      </RowGroup>
+      {daily.length > 0 && <AppText variant="small">{DAILY_WALK.hint}</AppText>}
+      <AppText variant="small">{ACTIVITY.listHelp}</AppText>
+    </Section>
+  );
+}
+
 export default function WeekDetailScreen() {
   const router = useRouter();
   const data = useSportView();
@@ -37,20 +69,7 @@ export default function WeekDetailScreen() {
         <>
           <AppText variant="small">{formatWeekRange(view.week.weekStart, view.week.weekEnd)}</AppText>
           <SportWeekCard week={view.week} />
-          {view.recent.length > 0 && (
-            <Section title={ACTIVITY.listTitle}>
-              <RowGroup>
-                {view.recent.map((s) => (
-                  <ListRow
-                    key={s.id}
-                    row={{ title: exerciseTypeLabel(s.exerciseType), detail: activityDetail(s) }}
-                    onPress={() => router.push({ pathname: '/activite', params: { id: s.id } })}
-                  />
-                ))}
-              </RowGroup>
-              <AppText variant="small">{ACTIVITY.listHelp}</AppText>
-            </Section>
-          )}
+          {view.recent.length > 0 && <Activities recent={view.recent} />}
           <RowGroup>
             <ListRow row={{ title: SUUNTO.importTitle, detail: SUUNTO.addFileDetail }} onPress={() => router.push('/suunto')} />
           </RowGroup>

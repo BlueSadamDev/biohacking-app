@@ -87,7 +87,8 @@ export function weekActivity(
     const day = dayKey(s.start);
     return day >= weekStart && day <= weekEnd;
   });
-  const activeMinutes = inWeek.reduce((sum, s) => sum + Math.max(0, s.end - s.start) / 60000, 0);
+  // La « marche du quotidien » reste dans les zones, pas dans le temps d'activité.
+  const activeMinutes = inWeek.filter((s) => !(s as { daily?: boolean }).daily).reduce((sum, s) => sum + Math.max(0, s.end - s.start) / 60000, 0);
 
   let zones: ZoneMinutes | null = null;
   let sessionsWithoutHr = 0;

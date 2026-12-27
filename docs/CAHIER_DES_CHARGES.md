@@ -722,6 +722,12 @@ Décidé le 27 décembre 2026, **à coder après le test et la fusion du lot 8**
 - L'haltérophilie (bas ou complet) reste « Équivalente » à la force des jambes : elle la servait déjà.
 - L'activité choisie est rattachée à la séance remplacée, à 2 jours près, même si elle ne sert pas son but.
 - Séances en plus (décision du 27 décembre 2026) : affichées dans la semaine avec « En plus » ; des jambes travaillées en plus comptent dans la cible « Force des jambes » ; elles entrent dans l'alerte du quart et dans le signalement « jambes la veille de la sortie longue » ; la synthèse de la semaine et le coach les annoncent à part. Elles ne rattrapent pas une séance prévue d'un autre but, et le verdict du programme reste jugé sur les séances prévues.
+
+*Marche du quotidien (décision du 27 décembre 2026)*
+
+- Activité « Autre entraînement » ou « Marche » du bracelet, de moins de 45 minutes, avec plus de la moitié du temps en zone 1 (sans mesure du cœur : moins de 20 minutes), ni reclassée ni venue de la montre.
+- Elle reste dans les pas, la charge et les zones. Elle ne compte pas dans le programme, les progrès, les bilans, les réponses sur le sport ni le temps d'activité de la semaine. Rien n'est effacé.
+- Dans la liste des activités, une seule ligne les regroupe. « Enregistrer » sur l'une d'elles la fait compter de nouveau.
 - Après la séance, le verdict habituel s'applique (durée, montée, fréquence cardiaque). « Revenir à la séance prévue » annule le remplacement tant que la séance n'est pas faite.
 
 *Rééquilibrage*

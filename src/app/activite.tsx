@@ -34,7 +34,7 @@ import { parseNumber } from '@/domain/profile';
 import { sessionMinutes } from '@/domain/sessionEffort';
 import { SETTINGS } from '@/domain/settings';
 import { isStrengthSession } from '@/domain/strength';
-import { ACTIVITY } from '@/domain/texts/activities';
+import { ACTIVITY, DAILY_WALK } from '@/domain/texts/activities';
 import { ERRORS, frenchNumber } from '@/domain/texts/common';
 import { watchRow } from '@/domain/texts/suunto';
 
@@ -96,7 +96,7 @@ export default function CorrectActivityScreen() {
       // La musculation a son propre rappel : la notification « Note ta séance » n'a plus lieu d'être.
       if (isStrengthSession({ exerciseType: newType })) await cancelEffortReminder(session.id);
       const [corrections, rules] = await Promise.all([loadCorrections(), loadActivityRules()]);
-      setData({ session: { ...session, exerciseType: newType, originalType: from }, corrections, rules });
+      setData({ session: { ...session, exerciseType: newType, originalType: from, daily: false, confirmed: true }, corrections, rules });
       setType(newType);
       setElevation(details.elevationM);
       setPack(details.packKg);
@@ -131,7 +131,7 @@ export default function CorrectActivityScreen() {
         <>
           <Card style={styles.head}>
             <AppText variant="strong">
-              {exerciseTypeLabel(session.exerciseType)} · {formatDuration(sessionMinutes(session))}
+              {session.daily ? DAILY_WALK.name : exerciseTypeLabel(session.exerciseType)} · {formatDuration(sessionMinutes(session))}
             </AppText>
             <AppText variant="bodySmall" style={styles.soft}>
               {formatDateTime(session.start)}

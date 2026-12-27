@@ -2,6 +2,7 @@
 
 import type { CorrectedSession } from '@/domain/activityCorrection';
 import { addDays, dayKey, startOfWeek } from '@/domain/dates';
+import { withoutDaily } from '@/domain/dailyWalk';
 import { effectiveHrMax } from '@/domain/profile';
 import { bestOneRm, programBaseline, type Baseline, type Plan, type PlanRecovery } from '@/domain/program';
 import { proposeAdjustment, type Adjustment, type AdjustmentKind } from '@/domain/programAdjust';
@@ -46,7 +47,7 @@ export async function loadBaseline(now = new Date()): Promise<Baseline> {
     const best = bestOneRm(strength, e, since, today);
     return best > 0 ? [[e, best]] : [];
   }));
-  return { ...programBaseline(sessions, periods, today), recovery, oneRm };
+  return { ...programBaseline(withoutDaily(sessions), periods, today), recovery, oneRm };
 }
 
 /** Ma récupération par sport (F13), seulement quand elle est connue. */
@@ -63,7 +64,7 @@ async function loadPlanRecovery(now: Date): Promise<PlanRecovery> {
 }
 
 export async function loadPlanSessions(plan: Plan): Promise<CorrectedSession[]> {
-  return loadExercises(msOf(plan.start));
+  return withoutDaily(await loadExercises(msOf(plan.start)));
 }
 
 export const loadPlanStrength = (plan: Plan): Promise<StrengthEntry[]> => loadStrengthEntries(plan.start);

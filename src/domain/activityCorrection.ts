@@ -22,7 +22,13 @@ export type CorrectedSession = ExerciseSession & {
   /** Ma saisie, sinon la montre ; absent si inconnu. */
   elevationM?: number;
   packKg?: number;
+  /** J'ai enregistré mon choix pour cette activité, même sans changer son type. */
+  confirmed?: boolean;
+  /** Courte activité calme, regroupée en « Marche du quotidien » (dailyWalk.ts). */
+  daily?: boolean;
 };
+
+const settingsTypes = SETTINGS.dailyWalk.types;
 
 /** La règle vise le type envoyé par le bracelet : elle ne s'applique pas quand la montre a donné le type. */
 const typedByWatch = (s: ExerciseSession): boolean => s.watch != null && s.watch.type !== null;
@@ -50,6 +56,7 @@ export function correctSessions(
       ...(type !== s.exerciseType && { exerciseType: type, originalType: s.exerciseType }),
       ...(elevationM !== null && { elevationM }),
       ...(packKg !== null && { packKg }),
+      ...(mine && settingsTypes.includes(mine.fromType) && { confirmed: true }),
     };
   });
 }
@@ -84,7 +91,8 @@ export function correctionToSave(
   const elevationM = details.elevationM === (session.watch?.elevationM ?? null) ? null : details.elevationM;
   const packKg = details.packKg === (session.watch?.packKg ?? null) ? null : details.packKg;
   const rule = typedByWatch(session) ? undefined : ruleFor(fromType, session.start, rules);
-  const needed = type !== fromType || elevationM !== null || packKg !== null || !!rule;
+  // Une « marche du quotidien » enregistrée sans changement reste une ligne : c'est ainsi que je la fais compter.
+  const needed = type !== fromType || elevationM !== null || packKg !== null || !!rule || !!session.daily || !!session.confirmed;
   return needed ? { sessionId: session.id, fromType, type, elevationM, packKg } : null;
 }
 

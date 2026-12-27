@@ -386,6 +386,14 @@ export const SETTINGS = {
   },
 
   /** Correction du type d'une activité (lot 7, étape 1). Codes 1001 et 1002 : types propres à Aube. */
+  /** « Marche du quotidien » : types regroupés s'ils sont plus courts qu'une séance et calmes. */
+  dailyWalk: {
+    types: [0, 79] as readonly number[],
+    /** Part du temps en zone 1 au-delà de laquelle le cœur est resté calme. */
+    calmShare: 0.5,
+    maxMinutesWithoutHr: 20,
+  },
+
   activityCorrection: {
     /** Corrections identiques avant de proposer « Toujours classer ainsi ». */
     rulePromptCount: 2,

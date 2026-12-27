@@ -68,7 +68,7 @@ export function median(values: readonly number[]): number | null {
 
 /** Activités d'un intervalle, sans les jours de période. */
 export function activitiesIn(data: ReviewData, r: Range): ReviewSession[] {
-  return data.sessions.filter((s) => s.date >= r.from && s.date <= r.to && !isTaggedDay(s.date, data.periods));
+  return data.sessions.filter((s) => !s.daily && s.date >= r.from && s.date <= r.to && !isTaggedDay(s.date, data.periods));
 }
 
 export const sessionsIn = (data: ReviewData, r: Range): ReviewSession[] => activitiesIn(data, r).filter((s) => isSession(s));

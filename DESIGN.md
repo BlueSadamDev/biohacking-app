@@ -1169,7 +1169,7 @@ Bilans sportifs (F15). Valeurs des maquettes fictives ; textes et règles dans d
 
 ### Onglet Programme : « Ta semaine »
 - Carte entre le verdict et « Cette semaine » : une phrase, l'action, chevron vers le bilan. Une proposition d'ajustement
-  passe avant.
+  passe avant. Détail : progrès, ce qui marche, à améliorer, prochaine étape, chiffres repliés.
 
 ### Coach
 - Bilan long non lu : carte `info` teintée en haut, « Ton mois de mai », pastille « Nouveau », une phrase, « Lire le bilan ».

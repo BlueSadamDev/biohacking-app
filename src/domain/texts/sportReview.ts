@@ -78,6 +78,15 @@ export const REVIEW = {
   weekUnchanged: 'Ton niveau et ta pratique n’ont pas changé de tendance cette semaine.',
   weekKeep: 'Garde *ton rythme d’entraînement* actuel.',
   weekKeepProgram: 'Suis *les séances prévues* de ton programme.',
+  /** Onglet Programme : la semaine finie (étape 3). */
+  synthesisCard: 'Ta semaine passée',
+  synthesisOpen: 'Progrès, points forts et détail',
+  synthesisTitle: (week: number, of: number) => `Semaine ${week} sur ${of}`,
+  synthesisTodo: (action: string) => `À faire : ${action}`,
+  synthesisNext: 'Prochaine étape',
+  synthesisStep: (text: string, by: string) => `${text}, avant le ${shortDate(by)}.`,
+  synthesisMissing: 'Il n’y a pas de semaine terminée à montrer.',
+  workedDays: (days: readonly number[]) => `Tes séances ${joinList(days.map((d) => `du *${DAY[d]}*`))} sont toutes faites.`,
   progress: 'Tes progrès par activité',
   worked: 'Ce qui marche',
   improve: 'À améliorer',
@@ -178,6 +187,17 @@ export function weekTotalsText(now: Totals, usual: number | null): string {
   const change = now.minutes / usual - 1;
   const limit = SETTINGS.sportReview.progress.practiceChange;
   return `${base}, ${change >= limit ? 'plus que' : change <= -limit ? 'moins que' : 'proche de'} tes 4 semaines d’avant (${rhythm}).`;
+}
+
+/** En bref, dans l'onglet Programme : séances faites, ce qui progresse, et la sortie longue si elle a sauté. */
+export function synthesisHeadline(done: number, planned: number, up: readonly ProgressLine[], longMissed: boolean): string {
+  const count = `*${countOf(done, 'séance')} sur ${planned}*.`;
+  const first = up[0];
+  const progress = first && (first.measure === 'oneRm' ? `${cap(LIFT[first.key as Exercise].yours)} progresse` : first.measure === 'pace' ? 'Ta course progresse' : 'Ta montée progresse');
+  if (progress && longMissed) return `${count} ${progress}, mais ta sortie longue a sauté.`;
+  if (progress) return `${count} ${progress}.`;
+  if (longMissed) return `${count} Ta sortie longue a sauté.`;
+  return planned > 0 && done === planned ? `${count} Ta semaine est complète.` : count;
 }
 
 export function partialText(

@@ -150,6 +150,15 @@ Et aussi :
 >
 > **Prochaine étape** : marche de 2 h 15, avant le 11 juillet.
 
+Règles de la synthèse du programme (étape 3) :
+
+- Semaine finie, du lundi au dimanche, à partir de la fin de la première semaine ; absente pendant une période et après la date de l'objectif.
+- Recalculée à chaque ouverture, jamais enregistrée : une séance importée la met à jour.
+- En bref : séances faites sur séances prévues, un progrès s'il y en a un, et la sortie longue si elle a sauté.
+- Deux points à améliorer au plus. Le premier est le même que l'action sport du coach ; le second disparaît quand une action du bilan du mois est en cours.
+- « Tes actions précédentes » : celles du bilan du mois, en cours ou vérifiées depuis moins de 5 semaines.
+- Semaine avec 3 jours de période ou plus : les comptes seuls.
+
 ### Partie « Sport » de la semaine
 > *4 séances, 4 h 10*, proche de tes 4 dernières semaines (4 h par semaine). Charge dans ton rythme habituel.
 > Développé couché : *stable* depuis 6 semaines. Course : *pas assez de données*, il manque 2 sorties importées.

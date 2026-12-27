@@ -1,7 +1,7 @@
 // Lecture des données d'un bilan sportif et rédaction des bilans dus (lot 8, étape 1). Rien en arrière-plan : les bilans
 // sont écrits à l'ouverture de l'onglet Coach, par l'app seule, sans charger le modèle.
 
-import { addDays, dayKey, daysBetween } from '@/domain/dates';
+import { addDays, dayKey, daysBetween, startOfWeek } from '@/domain/dates';
 import { sessionLoads } from '@/domain/load';
 import type { Sample } from '@/domain/nightly';
 import { mean } from '@/domain/norms';
@@ -11,6 +11,8 @@ import { averageWeight, proteinTargetGrams } from '@/domain/profile';
 import { groupMealsByDay } from '@/domain/proteinMeals';
 import { weightByDay } from '@/domain/daily';
 import type { PlannedFact, ReviewData } from '@/domain/reviewData';
+import { milestoneState, type Milestone } from '@/domain/program';
+import { buildProgramSynthesis, type ProgramSynthesis } from '@/domain/programSynthesis';
 import { isServed } from '@/domain/programWeek';
 import { SETTINGS } from '@/domain/settings';
 import { buildReview, lastPeriods, periodAt, sportReviewId, type ReviewKind, type SportReview } from '@/domain/sportReview';
@@ -177,6 +179,48 @@ export async function loadSportWeek(week: { weekStart: string; weekEnd: string }
   const wanted = addDays(week.weekEnd, -7 * (2 * SETTINGS.sportReview.weeks + 1) - MARGIN_DAYS);
   const data = await loadReviewData(first > wanted ? first : wanted, now);
   return buildSportWeek(data, { from: week.weekStart, to: week.weekEnd }, await loadTrackedActions());
+}
+
+export type LoadedSynthesis = { synthesis: ProgramSynthesis; week: number; of: number; next: { step: Milestone; by: string } | null };
+
+/**
+ * Synthèse de la semaine finie du programme ; null avant la fin de la première semaine, après la fin, pendant une
+ * période, ou sans programme.
+ */
+export async function loadProgramSynthesis(now: Date = new Date()): Promise<LoadedSynthesis | null> {
+  const today = dayKey(now);
+  const { active } = await loadPrograms(today);
+  if (!active) return null;
+  const { plan } = active;
+  const from = addDays(startOfWeek(today), -7);
+  const index = plan.weeks.findIndex((w) => w.monday === from);
+  if (index < 0) return null;
+  const loaded = await loadProgramWeek(active, today, now);
+  if (!loaded || loaded.view.paused) return null;
+  const state = loaded.view.past.find((w) => w.week.monday === from);
+  if (!state) return null;
+  await writeDueSportReviews(now, () => undefined).catch(() => undefined);
+  const first = await firstDay();
+  if (first === null) return null;
+  const week = { from, to: addDays(from, 6) };
+  const wanted = addDays(week.to, -7 * (2 * SETTINGS.sportReview.weeks + 1) - MARGIN_DAYS);
+  const data = await loadReviewData(first > wanted ? first : wanted, now);
+  const facts = {
+    planned: state.sessions.length,
+    done: state.sessions.filter(isServed).length,
+    longMissed: state.sessions.some((s) => s.kind === 'long' && !isServed(s)),
+  };
+  const { activities, strength } = loaded.inputs;
+  const step = plan.milestones.find((m) => {
+    const phase = plan.phases.find((p) => p.key === m.phase);
+    return m.by >= today && phase && milestoneState(m, phase.start, activities, today, strength) !== 'done';
+  });
+  return {
+    synthesis: buildProgramSynthesis(data, week, facts, await loadTrackedActions()),
+    week: index + 1,
+    of: plan.weeks.length,
+    next: step ? { step, by: step.by } : null,
+  };
 }
 
 /** Seul le dernier bilan de chaque type peut être réécrit : les actions des suivants en dépendent. */

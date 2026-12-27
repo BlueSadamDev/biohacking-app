@@ -1,12 +1,12 @@
 // Onglet Programme (lot 7 ; DESIGN.md, « Écrans du lot 7 ») : verdict et jours restants, séances de la semaine, cibles de
 // la phase, puis deux lignes vers le rétroplanning et « À préparer ». Sans programme : une phrase et un bouton.
 
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
-import { PrimaryButton, SecondaryButton } from '@/components/Buttons';
+import { ChevronRow, PrimaryButton, SecondaryButton } from '@/components/Buttons';
 import { Card, Pill } from '@/components/Card';
 import { formatDateTime } from '@/components/format';
 import { ListRow, RowGroup, Section } from '@/components/ListRows';
@@ -17,12 +17,14 @@ import { colors, radius, tint } from '@/components/theme';
 import { usePrograms, type ProgramsView } from '@/components/usePrograms';
 import { deleteDraft, saveDraft, type StoredProgram } from '@/db/program';
 import { loadBaseline } from '@/db/programData';
+import { loadProgramSynthesis, type LoadedSynthesis } from '@/db/sportReviewData';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
 import { goalOf, milestoneState, prepItems, programNow, suggestedHours } from '@/domain/program';
 import { sessionMinutes } from '@/domain/sessionEffort';
 import { ERRORS } from '@/domain/texts/common';
 import { fullDate, milestoneText, PROGRAM } from '@/domain/texts/program';
 import { ADJUST, adjustReason, ORGANIZE } from '@/domain/texts/programAdjust';
+import { REVIEW } from '@/domain/texts/sportReview';
 import { minutesText, PROGRAM_WEEK, VERDICT_TEXT, weekCount, weekText } from '@/domain/texts/programWeek';
 
 export default function ProgramScreen() {
@@ -113,6 +115,15 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
   const done = items.filter((i) => program.prep.includes(i)).length;
   const open = () => router.push({ pathname: '/programme-plan', params: { id: program.id } });
   const { week } = view;
+  // Synthèse de la semaine finie (lot 8) : recalculée à chaque ouverture, absente en cas d'échec.
+  const [last, setLast] = useState<LoadedSynthesis | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      loadProgramSynthesis()
+        .then(setLast)
+        .catch(() => setLast(null));
+    }, []),
+  );
 
   return (
     <>
@@ -143,6 +154,16 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
           <RichText variant="bodySmall" text={adjustReason(view.adjustment, answers.hours)} />
           <SecondaryButton title={ADJUST.see} onPress={() => router.push('/programme-ajustement')} />
         </View>
+      )}
+      {last && (
+        <Card style={styles.card}>
+          <AppText variant="label" accessibilityRole="header">
+            {REVIEW.synthesisCard}
+          </AppText>
+          <RichText variant="bodySmall" text={last.synthesis.headline} />
+          {last.synthesis.todo && <RichText variant="bodySmall" text={REVIEW.synthesisTodo(last.synthesis.todo)} />}
+          <ChevronRow label={REVIEW.synthesisOpen} onPress={() => router.push('/programme-bilan')} />
+        </Card>
       )}
       {week && now.state !== 'goal-day' && (
         <Card style={styles.card}>

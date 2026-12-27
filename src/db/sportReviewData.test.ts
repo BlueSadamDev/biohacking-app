@@ -2,9 +2,11 @@
 // rédaction, enregistrement, relecture, mise à jour et vérification des actions le mois suivant.
 
 import { loadSportReview, loadSportReviews, loadTrackedActions, loadUnreadSportReviews, markSportReviewRead } from './sportReview';
-import { loadSportWeek, updateSportReview, writeDueSportReviews } from './sportReviewData';
+import { loadProgramSynthesis, loadSportWeek, updateSportReview, writeDueSportReviews } from './sportReviewData';
 import { loadLatestWeekReview, saveWeeklyReview } from './coachWeekly';
 import { getDb } from './database';
+import { startProgram } from './program';
+import { buildPlan } from '@/domain/program';
 
 jest.mock('expo-sqlite', () => {
   let sqlite: any = null;
@@ -103,5 +105,25 @@ maybe('bilans sportifs, de la base à l’écran', () => {
     // Bilan d'avant le lot 8 : sans partie « Sport ».
     await saveWeeklyReview(review);
     expect((await loadLatestWeekReview())?.sport).toBeNull();
+  });
+
+  it('onglet Programme : rien sans programme en cours', async () => {
+    expect(await loadProgramSynthesis(setNow(new Date(at(7, 1, 9))))).toBeNull();
+  });
+
+  it('onglet Programme : la semaine finie d’un programme fictif, rien avant la première semaine finie', async () => {
+    const answers = {
+      name: 'Sommet fictif', date: '2027-10-01', altitudeM: 4000, days: 2, climbM: 1000, hours: 5, weekdays: [1, 4, 6], longDay: 6,
+      kept: [], unavailable: [], pain: 'none' as const, medicalOk: true, guide: 'yes' as const, longestMinutes: 240, altitudeExperience: 'several' as const,
+      gear: true, climbPlaces: ['stairs' as const], relief: 'some' as const, packKg: 8,
+    };
+    const plan = buildPlan(answers, { weeklyMinutes: 200, longestWalk: 120, types: [] }, '2027-06-14')!;
+    await startProgram(answers, plan, at(6, 14, 8));
+    // Mercredi de la première semaine : rien à résumer.
+    expect(await loadProgramSynthesis(setNow(new Date(at(6, 16, 9))))).toBeNull();
+    const loaded = (await loadProgramSynthesis(setNow(new Date(at(6, 23, 9)))))!;
+    expect(loaded).toMatchObject({ week: 1, of: plan.weeks.length });
+    expect(loaded.synthesis.headline).toMatch(/^\*\d séances? sur \d\*\./);
+    expect(loaded.synthesis.figures.length).toBeGreaterThan(0);
   });
 });

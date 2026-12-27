@@ -150,7 +150,7 @@ function nutritionDays(data: ReviewData, r: Range): { proteinG: number; target: 
   });
 }
 
-function figures(data: ReviewData, period: Range, settings: Settings): { label: string; value: string }[] {
+export function figures(data: ReviewData, period: Range, settings: Settings): { label: string; value: string }[] {
   const activities = activitiesIn(data, period);
   const nights = nightsBetween(withoutTaggedNights(data.nights, data.periods), period.from, period.to);
   const avg = (values: (number | null)[]) => mean(values.filter((v): v is number => v !== null));

@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ReviewContent, SportReview } from '@/domain/sportReview';
 import type { SportWeek } from '@/domain/sportWeek';
-import { periodTitle, REVIEW, type ReviewLink, type ReviewRow, type Tone } from '@/domain/texts/sportReview';
+import { periodTitle, REVIEW, type ImprovementText, type ReviewLink, type ReviewRow, type Tone } from '@/domain/texts/sportReview';
 
 import { AppText } from './AppText';
 import { PrimaryButton, SecondaryButton } from './Buttons';
@@ -82,10 +82,45 @@ const Rows = ({ rows }: { rows: ReviewRow[] }) => (
   </RowGroup>
 );
 
+/** Un point à améliorer : constat, action, « Réussi si », puis le bouton vers le bon écran. */
+export function ImprovementCard({ item }: { item: Omit<ImprovementText, 'finding'> & { finding: string | null } }) {
+  const router = useRouter();
+  return (
+    <Card style={styles.improve}>
+      {item.finding && <RichText variant="constat" text={item.finding} />}
+      <View style={styles.action}>
+        <AppText variant="small">{REVIEW.todo}</AppText>
+        <RichText text={item.action} />
+      </View>
+      <AppText variant="small">{REVIEW.successIf(item.success)}</AppText>
+      {item.link && <SecondaryButton title={LINKS[item.link].label} onPress={() => router.push(LINKS[item.link!].to)} />}
+    </Card>
+  );
+}
+
+export { Rows as ReviewRows };
+
+/** Chiffres repliés. */
+export function Figures({ rows }: { rows: { label: string; value: string }[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen((v) => !v)} style={styles.toggle}>
+        <AppText style={styles.toggleText}>{open ? REVIEW.figuresHide : REVIEW.figuresShow}</AppText>
+      </Pressable>
+      {open && (
+        <RowGroup>
+          {rows.map((f) => (
+            <ListRow key={f.label} row={{ title: f.label, value: f.value }} />
+          ))}
+        </RowGroup>
+      )}
+    </>
+  );
+}
+
 /** Contenu d'un bilan, toujours dans le même ordre. */
 export function ReviewView({ review }: { review: SportReview }) {
-  const router = useRouter();
-  const [figures, setFigures] = useState(false);
   const c: ReviewContent = review.content;
   const month = review.kind === 'month';
   return (
@@ -141,15 +176,7 @@ export function ReviewView({ review }: { review: SportReview }) {
             </Card>
           )}
           {c.improve.map((i) => (
-            <Card key={i.title} style={styles.improve}>
-              <RichText variant="constat" text={i.finding} />
-              <View style={styles.action}>
-                <AppText variant="small">{REVIEW.todo}</AppText>
-                <RichText text={i.action} />
-              </View>
-              <AppText variant="small">{REVIEW.successIf(i.success)}</AppText>
-              {i.link && <SecondaryButton title={LINKS[i.link].label} onPress={() => router.push(LINKS[i.link!].to)} />}
-            </Card>
+            <ImprovementCard key={i.title} item={i} />
           ))}
         </Section>
       )}
@@ -160,16 +187,7 @@ export function ReviewView({ review }: { review: SportReview }) {
           </Card>
         </Section>
       )}
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: figures }} onPress={() => setFigures((v) => !v)} style={styles.toggle}>
-        <AppText style={styles.toggleText}>{figures ? REVIEW.figuresHide : REVIEW.figuresShow}</AppText>
-      </Pressable>
-      {figures && (
-        <RowGroup>
-          {c.figures.map((f) => (
-            <ListRow key={f.label} row={{ title: f.label, value: f.value }} />
-          ))}
-        </RowGroup>
-      )}
+      <Figures rows={c.figures} />
     </>
   );
 }

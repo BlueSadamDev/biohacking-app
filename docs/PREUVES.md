@@ -666,6 +666,16 @@ Aube n'a qu'une personne et peu de jours de données. Ce référentiel apporte c
 
 ---
 
+### L24 – Changements de fond (FC au repos, HRV, sommeil)
+
+**Niveau de preuve** : aucune étude cherchée pour ces seuils. Ce sont des **choix pratiques**, à revoir à l'usage.
+
+**Valeurs de départ pour Aube**
+- 3 dernières semaines contre les 8 d'avant ; au moins 14 nuits d'un côté et 35 de l'autre.
+- Écart net : 3 bpm (FC au repos), 8 % (HRV, moyenne sur le logarithme), 30 minutes (sommeil).
+- Écart régulier : chacune des 3 semaines s'écarte du même côté d'au moins la moitié de l'écart net.
+- Un constat, sans cause ni conseil. Les nuits de période sont exclues.
+
 ## 4. Valeurs pour settings.ts
 
 Noms proposés ; Claude Code les adapte aux conventions du fichier. Les effets sont exprimés « jour avec » moins « jour sans », sur ma propre échelle.

@@ -2,6 +2,8 @@
 // Écrits par l'app, jamais par le modèle, à la première ouverture de l'onglet Coach à partir du 1er, puis gardés.
 // Les actions suivies sont celles du bilan du mois ; le trimestre et l'année reprennent ce qui revient le plus souvent.
 
+import { backgroundChanges } from './backgroundChanges';
+import { backgroundLines } from './texts/background';
 import { activityProgress, averageSleep, bestLift, generalFitness, type ProgressLine } from './activityProgress';
 import { addDays, startOfWeek } from './dates';
 import { mean, nightsBetween } from './norms';
@@ -93,6 +95,8 @@ export type ReviewContent = {
   improve: ImprovementText[];
   actionsSummary: string | null;
   figures: { label: string; value: string }[];
+  /** Changements de fond (mois seulement) ; absent des bilans écrits avant cet ajout. */
+  background?: string[];
 };
 
 export type SportReview = { id: string; kind: ReviewKind; period: Range; content: ReviewContent; createdMs: number; readMs: number | null };
@@ -229,6 +233,11 @@ export function givenUp(tracked: readonly TrackedAction[], today: string, settin
   };
 }
 
+function monthBackground(data: ReviewData, to: string, settings: Settings): string[] {
+  const background = backgroundChanges(data.nights, to, data.periods, settings);
+  return background.ready ? backgroundLines(background) : [];
+}
+
 export type BuiltReview = { content: ReviewContent; actions: TrackedAction[]; checked: { id: string; outcome: Outcome }[] };
 
 /** Rédige un bilan. `tracked` : toutes les actions déjà suivies ; `startDay` : premier jour des nouvelles actions. */
@@ -331,6 +340,8 @@ export function buildReview(
       improve,
       actionsSummary: long && finished.length ? REVIEW.actionsSummary(finished.filter((t) => t.outcome!.result === 'done').length, finished.length) : null,
       figures: figures(data, period, settings),
+      // Changements de fond : au dernier jour du mois, seulement quand la comparaison est possible.
+      background: kind === 'month' ? monthBackground(data, period.to, settings) : [],
     },
   };
 }

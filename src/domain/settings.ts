@@ -1748,6 +1748,21 @@ export const SETTINGS = {
   /**
    * Bilans sportifs (lot 8, F15 ; docs/BILANS_SPORT.md, fiche L23). Choix pratiques, sauf mention contraire.
    */
+  /** Changements de fond (lot 8 ; fiche L24) : choix pratiques, à revoir à l'usage. */
+  background: {
+    recentWeeks: 3,
+    previousWeeks: 8,
+    /** Nuits mesurées nécessaires : dans les 3 semaines, dans les 8 d'avant, et dans chacune des 3 semaines. */
+    minRecentNights: 14,
+    minPreviousNights: 35,
+    minNightsPerWeek: 4,
+    /** Écart « net » : battements par minute, part de la HRV d'avant, minutes de sommeil. */
+    restingHrBpm: 3,
+    hrvShare: 0.08,
+    sleepMinutes: 30,
+    /** Écart « régulier » : chacune des 3 semaines s'écarte du même côté d'au moins cette part de l'écart net. */
+    weekShare: 0.5,
+  },
   sportReview: {
     /** Jours suivis (hors période) sous lesquels un bilan est partiel, ou la comparaison impossible. */
     minDays: { month: 14, quarter: 42, year: 180 },

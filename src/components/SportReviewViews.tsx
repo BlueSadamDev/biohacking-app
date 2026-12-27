@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ReviewContent, SportReview } from '@/domain/sportReview';
 import type { SportWeek } from '@/domain/sportWeek';
+import { BACKGROUND } from '@/domain/texts/background';
 import { periodTitle, REVIEW, type ImprovementText, type ReviewLink, type ReviewRow, type Tone } from '@/domain/texts/sportReview';
 
 import { AppText } from './AppText';
@@ -156,6 +157,16 @@ export function ReviewView({ review }: { review: SportReview }) {
         <Section title={REVIEW.balanceTitle}>
           <Card>
             <AppText variant="bodySmall">{c.balance}</AppText>
+          </Card>
+        </Section>
+      )}
+      {c.background && c.background.length > 0 && (
+        <Section title={BACKGROUND.title}>
+          <Card style={styles.block}>
+            {c.background.map((line) => (
+              <RichText key={line} text={line} />
+            ))}
+            <AppText variant="small">{BACKGROUND.note}</AppText>
           </Card>
         </Section>
       )}

@@ -1178,6 +1178,13 @@ Bilans sportifs (F15). Valeurs des maquettes fictives ; textes et règles dans d
   actions, celle du sport d'abord. Bilan ouvert : la même partie, suivie du constat qui justifie l'action sport.
 - **Bilans précédents** : filtre Semaines, Mois, Trimestres, Années.
 
+### Changements de fond
+
+- Tendances : section « Changements de fond » sous les mesures. Une phrase par changement, puis la mention « 3 dernières
+  semaines, comparées aux 8 semaines d'avant ». Sinon une ligne en gris : aucun changement, ou pas assez de nuits.
+- Bilan du mois : la même section, après les progrès ; absente si la comparaison est impossible.
+
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.

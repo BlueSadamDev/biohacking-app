@@ -6,7 +6,10 @@ import { isEasyKind, type SessionKind } from './program';
 import { SETTINGS, type Settings } from './settings';
 import { hasWorkZone, type WorkZone } from './workZone';
 
-export type Replacement = { type: number; intense: boolean; zone?: WorkZone };
+/** Rééquilibrage choisi : le but manqué ajouté à un jour libre, ou mis à la place d'une endurance douce. */
+export type Rebalance = { day: string } | { target: string };
+
+export type Replacement = { type: number; intense: boolean; zone?: WorkZone; rebalance?: Rebalance };
 
 /** Mes remplacements : identifiant de la séance prévue, activité choisie. */
 export type ProgramReplacements = ReadonlyMap<string, Replacement>;
@@ -47,3 +50,34 @@ export function replaceVerdict(s: Replaced, r: Replacement, settings: Settings =
   if (isEasyKind(s.kind) && r.intense) return { verdict: 'partial', reason: 'hard-instead' };
   return byType === 'partial' ? { verdict: 'partial', reason: 'near-type' } : { verdict: 'equivalent', reason: 'served' };
 }
+
+/** Le but est manqué : une endurance faite en intense le sert, seule l'alerte du quart s'affiche. */
+export const missesGoal = (result: { verdict: ReplaceVerdict; reason: ReplaceReason }): boolean =>
+  result.verdict !== 'equivalent' && result.reason !== 'hard-instead';
+
+/**
+ * Au plus un quart du temps d'endurance en intense : vrai si ce remplacement intense le fait dépasser. Compte les
+ * minutes d'endurance et d'intensité de la semaine, faites ou prévues.
+ */
+export function tooMuchIntense(
+  sessions: readonly (Replaced & { id: string; minutes: number; replacement?: Replacement })[],
+  id: string,
+  replacement: Replacement,
+  settings: Settings = SETTINGS,
+): boolean {
+  const changed = sessions.find((s) => s.id === id);
+  if (!changed || !replacement.intense || changed.kind === 'intensity') return false;
+  const { full, partial } = settings.programWeek.goals.endurance;
+  let total = 0;
+  let hard = 0;
+  for (const s of sessions) {
+    const chosen = s.id === id ? replacement : s.replacement;
+    const counted = chosen ? full.includes(chosen.type) || partial.includes(chosen.type) : ENDURANCE_KINDS.includes(s.kind);
+    if (!counted) continue;
+    total += s.minutes;
+    if (chosen ? chosen.intense : s.kind === 'intensity') hard += s.minutes;
+  }
+  return total > 0 && hard / total > settings.programReplace.maxHardShare;
+}
+
+const ENDURANCE_KINDS: readonly SessionKind[] = ['endurance', 'run', 'long', 'intensity'];

@@ -27,7 +27,7 @@ import {
 } from './program';
 import { sessionMinutes } from './sessionEffort';
 import { SETTINGS, type Settings } from './settings';
-import type { ProgramReplacements, Replacement } from './programReplace';
+import type { ProgramReplacements, Rebalance, Replacement } from './programReplace';
 import { hasWorkZone, type WorkZone } from './workZone';
 import type { Exercise, StrengthEntry } from './strength';
 import type { ZoneMinutes } from './zones';
@@ -49,6 +49,10 @@ export type PlannedSession = {
   /** Exercice visé et séries à faire ; charge null : à choisir soi-même. */
   exercise?: Exercise;
   sets?: { sets: number; reps: number; kg: number | null };
+  /** Lot 9 : son but a été reporté ailleurs dans la semaine. */
+  movedAway?: boolean;
+  /** Lot 9 : séance qui reçoit un but reporté. */
+  received?: boolean;
 };
 
 const round5 = (n: number) => Math.round(n / 5) * 5;
@@ -302,7 +306,7 @@ export function moveDays(state: WeekState, id: string, today: string): { day: st
 
 /** Les deux jours d'affilée d'une étape de contrôle ne se séparent pas. */
 const isPaired = (s: PlannedSession, all: readonly PlannedSession[]): boolean =>
-  s.kind === 'long' && all.filter((x) => x.kind === 'long').length > 1;
+  s.kind === 'long' && !s.movedAway && all.filter((x) => x.kind === 'long' && !x.movedAway).length > 1;
 
 /** Déplacer une séance ; si le jour est pris, les deux s'échangent. */
 export function moveSession(state: WeekState, id: string, day: string): [string, string][] {
@@ -314,13 +318,13 @@ export function moveSession(state: WeekState, id: string, day: string): [string,
 
 /** Deux séances exigeantes deux jours de suite dans la semaine (hors étape sur deux jours). */
 export function hardInARow(sessions: readonly PlannedSession[]): boolean {
-  const hard = sessions.filter((s) => !isEasyKind(s.kind) && !isPaired(s, sessions));
+  const hard = sessions.filter((s) => !s.movedAway && !isEasyKind(s.kind) && !isPaired(s, sessions));
   return hard.some((a) => hard.some((b) => daysBetween(a.day, b.day) === 1));
 }
 
 /** Force des jambes placée la veille d'une sortie longue (lot 9, F16). */
 export const legsBeforeLong = (sessions: readonly PlannedSession[]): boolean =>
-  sessions.some((a) => a.kind === 'legs' && sessions.some((b) => b.kind === 'long' && daysBetween(a.day, b.day) === 1));
+  sessions.some((a) => a.kind === 'legs' && !a.movedAway && sessions.some((b) => b.kind === 'long' && !b.movedAway && daysBetween(a.day, b.day) === 1));
 
 /** Rattachement fait par moi : une séance prévue, ou null pour « aucune ». */
 export type ProgramLinks = ReadonlyMap<string, string | null>;
@@ -357,9 +361,11 @@ export function weekState(
   replacements: ProgramReplacements = new Map(),
 ): WeekState {
   const p = settings.programWeek;
-  const planned = plannedSessions(plan, answers, week, settings)
-    .map((x) => ({ ...x, day: moves.get(x.id) ?? x.day }))
-    .sort((a, b) => a.day.localeCompare(b.day));
+  const planned = rebalance(
+    plannedSessions(plan, answers, week, settings).map((x) => ({ ...x, day: moves.get(x.id) ?? x.day })),
+    replacements,
+    moves,
+  ).sort((a, b) => a.day.localeCompare(b.day));
   const inWeek = activities
     .filter((s) => startOfWeek(dayKey(s.start)) === week.monday && sessionMinutes(s) >= p.minActivityMinutes)
     .sort((a, b) => a.start - b.start);
@@ -388,7 +394,7 @@ export function weekState(
   const pairs = inWeek
     .filter((s) => !links.has(s.id))
     .flatMap((activity) =>
-      planned.map((target) => ({
+      planned.filter((x) => !x.movedAway).map((target) => ({
         activity,
         target,
         match: judge(activity, target, factsOf(activity), settings),
@@ -414,6 +420,50 @@ export function weekState(
   };
 }
 
+/** Buts reportés : ajoutés à un jour libre, ou mis à la place d'une endurance douce. La semaine seulement. */
+function rebalance(sessions: PlannedSession[], replacements: ProgramReplacements, moves: ProgramMoves): PlannedSession[] {
+  const list = [...sessions];
+  for (const source of sessions) {
+    const choice = replacements.get(source.id)?.rebalance;
+    if (!choice) continue;
+    const at = list.findIndex((x) => x.id === source.id);
+    if ('day' in choice) {
+      const id = `${source.id}-again`;
+      list.push({ ...source, id, day: moves.get(id) ?? choice.day, fixed: null, received: true });
+    } else {
+      const target = list.findIndex((x) => x.id === choice.target);
+      // Le plan a pu changer : sans la séance visée, rien n'est appliqué.
+      if (target < 0) continue;
+      list[target] = { ...source, id: choice.target, day: list[target].day, fixed: null, received: true };
+    }
+    list[at] = { ...list[at], movedAway: true };
+  }
+  return list;
+}
+
+/** Jours disponibles pour reporter un but, et endurances à remplacer ; au plus un choix de chaque. */
+export function rebalanceChoices(plan: Plan, state: WeekState, id: string, today: string, settings: Settings = SETTINGS): Rebalance[] {
+  const source = state.sessions.find((s) => s.id === id);
+  if (!source || source.received || source.activity) return [];
+  const long = state.sessions.filter((s) => s.kind === 'long' && !s.movedAway);
+  // Jamais la force des jambes la veille d'une sortie longue.
+  const allowed = (day: string) => source.kind !== 'legs' || !long.some((l) => daysBetween(day, l.day) === 1);
+  const free = layoutOf(plan, state.week.monday)
+    .weekdays.map((d) => addDays(state.week.monday, (d + 6) % 7))
+    .filter((day) => day >= today && allowed(day) && !state.sessions.some((s) => s.day === day))
+    .sort()[0];
+  const easy =
+    source.kind === 'endurance'
+      ? undefined
+      : state.sessions.find(
+          (s) => s.id !== id && s.kind === 'endurance' && !s.activity && !s.replacement && !s.received && !s.movedAway && !s.passed && s.day >= today && allowed(s.day),
+        );
+  return [...(free ? [{ day: free }] : []), ...(easy ? [{ target: easy.id }] : [])];
+}
+
+/** Sans les buts reportés ailleurs et jamais servis : ils comptent une seule fois. */
+export const stillPlanned = <T extends PlannedState>(sessions: readonly T[]): T[] => sessions.filter((s) => !s.movedAway || isServed(s));
+
 export type WeekFocus =
   | { state: 'unavailable' | 'done' }
   | { state: 'long' | 'next'; session: PlannedState };
@@ -421,7 +471,7 @@ export type WeekFocus =
 /** Ce qui compte pour la suite de la semaine : la sortie longue d'abord, puis la prochaine séance. */
 export function weekFocus(state: WeekState): WeekFocus {
   if (state.sessions.length === 0) return { state: 'unavailable' };
-  const left = state.sessions.filter((s) => !isServed(s) && !s.passed);
+  const left = stillPlanned(state.sessions).filter((s) => !isServed(s) && !s.passed);
   const long = left.find((s) => s.kind === 'long');
   if (long) return { state: 'long', session: long };
   return left.length ? { state: 'next', session: left[0] } : { state: 'done' };
@@ -429,7 +479,7 @@ export function weekFocus(state: WeekState): WeekFocus {
 
 /** Séances d'une semaine finie, sans les jours de période. */
 function served(state: WeekState, periods: readonly Period[]): { done: number; planned: number } {
-  const counted = state.sessions.filter((s) => !isTaggedDay(s.day, periods));
+  const counted = stillPlanned(state.sessions).filter((s) => !isTaggedDay(s.day, periods));
   return { done: counted.filter(isServed).length, planned: counted.length };
 }
 
@@ -461,7 +511,7 @@ export function phaseTargets(
   const walks = inPhase.filter((s) => longTypesOf(plan.kind, settings).includes(s.exerciseType));
   const weeks = plan.weeks.filter((x) => x.phase === current.week.phase);
   const { endurance } = settings.programWeek.goals;
-  const goalOf = (kind: SessionKind) => current.sessions.filter((s) => (kind === 'endurance' ? s.kind !== 'legs' && s.kind !== 'strength' : s.kind === kind));
+  const goalOf = (kind: SessionKind) => stillPlanned(current.sessions).filter((s) => (kind === 'endurance' ? s.kind !== 'legs' && s.kind !== 'strength' : s.kind === kind));
   const target = (value: number, goal: number) => (goal > 0 ? { value: Math.round(value), target: goal } : null);
   const climbGoal = Math.max(0, ...plan.milestones.filter((m) => m.phase === current.week.phase).map((m) => m.climbM ?? 0));
   const complete = states.map((s) => served(s, periods)).filter((s) => s.planned > 0);

@@ -536,6 +536,8 @@ export const SETTINGS = {
   programReplace: {
     frequentTypes: { climb: [68, 1002, 37, 8, 56, 70], other: [8, 56, 79, 74, 70, 1001] } as Record<'climb' | 'other', readonly number[]>,
     intensity: { effortMinutes: 2, totalMinutes: 15 },
+    /** Part du temps d'endurance en intense au-delà de laquelle la semaine est signalée. */
+    maxHardShare: 0.25,
   },
 
   /** Semaine du programme (lot 7, étape 4) : équivalences de docs/PREUVES.md, fiche L21, et choix pratiques. */

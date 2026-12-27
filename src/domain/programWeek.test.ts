@@ -13,12 +13,15 @@ import {
   plannedSessions,
   programVerdict,
   programWeekView,
+  rebalanceChoices,
+  stillPlanned,
   weekFocus,
   weekState,
   type PlannedSession,
   type ProgramWeekInputs,
   type SessionFacts,
 } from './programWeek';
+import type { Replacement } from './programReplace';
 import type { StrengthEntry } from './strength';
 
 const ANSWERS: SummitAnswers = {
@@ -292,6 +295,38 @@ describe('séance remplacée (lot 9)', () => {
 
   it('sans elle, la séance reste à faire', () => {
     expect(found([])).toMatchObject({ activity: null, replacement: { type: 71 } });
+  });
+});
+
+describe('rééquilibrer la semaine (lot 9)', () => {
+  const list = plannedSessions(PLAN, ANSWERS, FIRST);
+  const legs = list.find((s) => s.kind === 'legs')!;
+  const endurance = list.find((s) => s.kind === 'endurance')!;
+  const bike = { type: 8, intense: false };
+  const state = (replacement: Replacement, done: CorrectedSession[] = []) =>
+    weekState(PLAN, ANSWERS, FIRST, done, () => ({ ...NONE, rpe: 3, legs: true }), new Map(), FIRST.monday, new Map(), undefined, new Map([[legs.id, replacement]]));
+
+  it('propose un jour libre, puis l’endurance douce pas encore faite', () => {
+    const choices = rebalanceChoices(PLAN, state(bike), legs.id, FIRST.monday);
+    expect(choices).toEqual([{ target: endurance.id }]);
+    // Lundi fait partie des jours : il devient le jour libre.
+    const open = { ...PLAN, layouts: [{ ...PLAN.layouts[0], weekdays: [1, 2, 3, 4, 6] }] };
+    expect(rebalanceChoices(open, state(bike), legs.id, FIRST.monday)[0]).toEqual({ day: FIRST.monday });
+  });
+
+  it('jour ajouté : le but n’est compté qu’une fois et l’activité va à la nouvelle séance', () => {
+    const squat = activity(FIRST.monday, 45, 70);
+    const after = state({ ...bike, rebalance: { day: FIRST.monday } }, [squat]);
+    expect(after.sessions.find((s) => s.id === `${legs.id}-again`)).toMatchObject({ kind: 'legs', day: FIRST.monday, activity: squat });
+    expect(after.sessions.find((s) => s.id === legs.id)).toMatchObject({ movedAway: true, activity: null });
+    expect(stillPlanned(after.sessions)).toHaveLength(list.length);
+  });
+
+  it('endurance remplacée : elle devient la force des jambes, et rien d’autre n’est proposé', () => {
+    const after = state({ ...bike, rebalance: { target: endurance.id } });
+    expect(after.sessions.find((s) => s.id === endurance.id)).toMatchObject({ kind: 'legs', day: endurance.day, received: true });
+    expect(rebalanceChoices(PLAN, after, endurance.id, FIRST.monday)).toEqual([]);
+    expect(stillPlanned(after.sessions)).toHaveLength(list.length - 1);
   });
 });
 

@@ -727,7 +727,10 @@ Décidé le 27 décembre 2026, **à coder après le test et la fusion du lot 8**
 
 - Proposé quand le but est manqué (« Pas équivalent », ou « En partie » par le type ou la zone). Une endurance faite en intense sert le but : seule l'alerte du quart s'affiche.
 - Choix, seulement ceux qui sont possibles : déplacer le but à un jour disponible et libre d'ici dimanche ; remplacer une séance d'endurance douce pas encore faite ; le laisser passer.
-- L'alerte du quart compte les minutes d'endurance et d'intensité de la semaine, faites ou prévues.
+- L'alerte du quart compte les minutes d'endurance, de course, de sortie longue et d'intensité de la semaine, faites ou
+  prévues. La montée et la force n'y comptent pas.
+- Le jour ajouté est le premier jour disponible et libre ; une seule endurance douce est proposée. Un but reporté et
+  jamais servi à sa place d'origine n'est compté qu'une fois. Une séance déjà reportée ne se reporte pas de nouveau.
 
 **Découpage** (une PR par étape)
 

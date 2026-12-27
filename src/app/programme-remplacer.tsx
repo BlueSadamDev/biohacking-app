@@ -13,12 +13,12 @@ import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
 import { colors } from '@/components/theme';
 import { WorkZoneCard } from '@/components/WorkZoneCard';
-import { loadPrograms } from '@/db/program';
+import { loadPrograms, type StoredProgram } from '@/db/program';
 import { loadProgramWeek, saveReplacement } from '@/db/programData';
 import { dayKey } from '@/domain/dates';
 import { EXERCISE_TYPE_LABEL, exerciseTypeLabel } from '@/domain/exerciseTypes';
-import { canReplace, needsZone, replaceVerdict, type Replacement } from '@/domain/programReplace';
-import type { PlannedState } from '@/domain/programWeek';
+import { canReplace, missesGoal, needsZone, replaceVerdict, tooMuchIntense, type Replacement } from '@/domain/programReplace';
+import { rebalanceChoices, type PlannedState, type WeekState } from '@/domain/programWeek';
 import { SETTINGS } from '@/domain/settings';
 import { ERRORS } from '@/domain/texts/common';
 import { REPLACE, REPLACE_COLOR_KEY, replaceAim, replaceIntro, replaceText } from '@/domain/texts/programReplace';
@@ -31,7 +31,7 @@ const ALL_TYPES = Object.keys(EXERCISE_TYPE_LABEL)
 export default function ReplaceSessionScreen() {
   const router = useRouter();
   const { planned: plannedId } = useLocalSearchParams<{ planned: string }>();
-  const [data, setData] = useState<{ programId: string; session: PlannedState } | null | undefined>(undefined);
+  const [data, setData] = useState<{ program: StoredProgram; week: WeekState; session: PlannedState } | null | undefined>(undefined);
   const [type, setType] = useState<number | null>(null);
   const [intense, setIntense] = useState(false);
   const [zone, setZone] = useState<WorkZone | null>(null);
@@ -44,8 +44,8 @@ export default function ReplaceSessionScreen() {
         const { active } = await loadPrograms(dayKey(new Date()));
         const loaded = active && (await loadProgramWeek(active, plannedId.slice(0, 10)));
         const session = loaded?.view.current.sessions.find((s) => s.id === plannedId);
-        if (!active || !session || session.activity || !canReplace(session)) return setData(null);
-        setData({ programId: active.id, session });
+        if (!active || !loaded || !session || session.activity || !canReplace(session)) return setData(null);
+        setData({ program: active, week: loaded.view.current, session });
         setType((current) => current ?? session.replacement?.type ?? null);
         setIntense(session.replacement?.intense ?? false);
         setZone(session.replacement?.zone ?? null);
@@ -64,8 +64,10 @@ export default function ReplaceSessionScreen() {
   function replace() {
     if (!data || !choice) return;
     setError(null);
-    saveReplacement(data.programId, data.session.id, choice)
-      .then(() => router.back())
+    const { program, week, session: target } = data;
+    const rebalance = missesGoal(replaceVerdict(target, choice)) && rebalanceChoices(program.plan, week, target.id, dayKey(new Date())).length > 0;
+    saveReplacement(program.id, target.id, choice)
+      .then(() => (rebalance ? router.replace({ pathname: '/programme-reequilibrer', params: { planned: target.id } }) : router.back()))
       .catch(() => setError(ERRORS.save));
   }
 
@@ -109,6 +111,9 @@ export default function ReplaceSessionScreen() {
               </View>
               <RichText variant="constat" text={replaceText(session, choice, result)} />
               <RichText variant="bodySmall" text={replaceAim(session, choice)} />
+              {data && tooMuchIntense(data.week.sessions, session.id, choice) && (
+                <RichText variant="bodySmall" text={REPLACE.tooIntense} style={{ color: colors.mid }} />
+              )}
             </Card>
           )}
           {error && <RichText variant="bodySmall" text={error} style={{ color: colors.low }} />}

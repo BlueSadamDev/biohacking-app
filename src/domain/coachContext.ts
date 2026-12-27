@@ -30,7 +30,7 @@ import { EXERCISE_LABEL, type ExerciseProgress, type StrengthTrend } from './str
 import { countOf, hoursMinutes } from './texts/common';
 import { clock, PROPOSAL } from './texts/experiments';
 import { programNow, type Plan, type ProgramAnswers } from './program';
-import { isServed, type ProgramWeekView } from './programWeek';
+import { isServed, stillPlanned, type ProgramWeekView } from './programWeek';
 import { fullDate, PHASES } from './texts/program';
 import { plannedDetail, plannedTitle, VERDICT_TEXT } from './texts/programWeek';
 import { DISCOVERIES, insightRange, insightSentence } from './texts/insights';
@@ -714,15 +714,16 @@ function programSection(i: CoachInputs): CoachSection[] {
   const { current, paused, verdict } = x.view;
   const running = now.state === 'running';
   // Sortie longue pas faite au jour prévu : elle reste la prochaine, on peut encore changer son jour.
-  const left = current.sessions.filter((s) => !isServed(s) && !s.passed);
+  const sessions = stillPlanned(current.sessions);
+  const left = sessions.filter((s) => !isServed(s) && !s.passed);
   const next = running && !paused ? (left.find((s) => s.day >= i.today) ?? left.find((s) => s.kind === 'long') ?? null) : null;
-  const done = current.sessions.filter(isServed).length;
+  const done = sessions.filter(isServed).length;
   const parts = [`objectif « ${x.answers.name} » le ${fullDate(x.answers.date)}`];
   if (running) parts.push(`phase ${PHASES[now.week.phase].name}, semaine ${now.index + 1} sur ${x.plan.weeks.length}${now.week.light ? ' (semaine légère)' : ''}`);
   else parts.push(`départ le ${fullDate(x.plan.start)}`);
   if (paused) parts.push('en pause pendant ta période, rien n’est compté en retard');
   else if (verdict) parts.push(`avancement : ${VERDICT_TEXT[verdict].toLowerCase()}`);
-  if (running && current.sessions.length) parts.push(`séances faites cette semaine : ${done} sur ${current.sessions.length}`);
+  if (running && sessions.length) parts.push(`séances faites cette semaine : ${done} sur ${sessions.length}`);
   if (next) parts.push(`prochaine séance : ${plannedTitle(next).toLowerCase()} (${plannedDetail(next).toLowerCase()})`);
   return [
     section('program', 'Programme', parts.join(', '), {
@@ -735,7 +736,7 @@ function programSection(i: CoachInputs): CoachSection[] {
       week: running ? now.index + 1 : null,
       weeks: x.plan.weeks.length,
       done,
-      planned: current.sessions.length,
+      planned: sessions.length,
       next: next ? plannedTitle(next) : null,
       nextDetail: next ? plannedDetail(next) : null,
     }),

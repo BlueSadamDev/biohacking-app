@@ -1,4 +1,4 @@
-import { canReplace, needsZone, replaceVerdict, type Replacement } from './programReplace';
+import { canReplace, missesGoal, needsZone, replaceVerdict, tooMuchIntense, type Replacement } from './programReplace';
 import type { SessionKind } from './program';
 
 // Données fictives. Codes : 8 vélo, 56 course, 68 escaliers, 70 musculation, 74 natation, 81 haltérophilie.
@@ -31,5 +31,25 @@ describe('remplacer une séance', () => {
     expect(needsZone(session('endurance'), 70)).toBe(false);
     expect([verdict('legs', 70, false, 'lower'), verdict('legs', 70, false, 'upper'), verdict('legs', 81, false, 'full')]).toEqual(['partial', 'other', 'equivalent']);
     expect([verdict('climb', 68), verdict('climb', 74), verdict('climb', 70, false, 'lower'), verdict('climb', 70, false, 'upper')]).toEqual(['equivalent', 'partial', 'partial', 'other']);
+  });
+});
+
+describe('alerte du quart et but manqué', () => {
+  const week = [
+    { id: 'e', kind: 'endurance' as const, minutes: 60, fixed: null },
+    { id: 'l', kind: 'long' as const, minutes: 200, fixed: null },
+    { id: 's', kind: 'legs' as const, minutes: 45, fixed: null },
+  ];
+  const intense = { type: 8, intense: true };
+
+  it('signale seulement quand le remplacement intense dépasse un quart du temps d’endurance', () => {
+    expect(tooMuchIntense(week, 'e', intense)).toBe(false);
+    expect(tooMuchIntense([week[0], { ...week[1], minutes: 90 }], 'e', intense)).toBe(true);
+    expect(tooMuchIntense(week, 'e', { type: 8, intense: false })).toBe(false);
+  });
+
+  it('une endurance faite en intense sert le but : pas de rééquilibrage', () => {
+    expect(missesGoal(replaceVerdict(week[0], intense))).toBe(false);
+    expect(missesGoal(replaceVerdict(week[2], intense))).toBe(true);
   });
 });

@@ -572,6 +572,11 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (program_id, planned_id)
   );
   `,
+  // Lot 9 (étape 3) : rééquilibrage choisi après un remplacement (jour ajouté, ou séance d'endurance remplacée).
+  `
+  ALTER TABLE program_replacement ADD COLUMN rebalance_day TEXT;
+  ALTER TABLE program_replacement ADD COLUMN rebalance_target TEXT;
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

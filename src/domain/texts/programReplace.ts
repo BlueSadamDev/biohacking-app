@@ -1,10 +1,10 @@
 // Textes du remplacement d'une séance (lot 9, étape 2 ; DESIGN.md, « Écrans du lot 9 »).
 
 import { exerciseTypeLabel } from '../exerciseTypes';
-import type { Replacement, ReplaceReason, ReplaceVerdict } from '../programReplace';
+import type { Rebalance, Replacement, ReplaceReason, ReplaceVerdict } from '../programReplace';
 import type { PlannedSession } from '../programWeek';
 import { SETTINGS } from '../settings';
-import { minutesText, plannedTitle } from './programWeek';
+import { KIND_TEXT, minutesText, plannedTitle } from './programWeek';
 import { WEEKDAYS } from './program';
 
 export const REPLACE = {
@@ -26,7 +26,34 @@ export const REPLACE = {
   replacedBy: 'À la place',
   notFound: 'Cette séance ne se remplace pas, ou elle est déjà faite.',
   loadError: 'Impossible de lire cette séance.',
+  tooIntense: 'Cette semaine, *plus d’un quart* de ton temps d’endurance serait en intense.',
+  rebalance: 'Rééquilibrer la semaine',
 } as const;
+
+export const REBALANCE = {
+  title: 'Ta semaine',
+  question: 'Que veux-tu faire ?',
+  skip: 'La laisser passer',
+  skipDetail: 'Le reste de la semaine ne change pas',
+  confirm: 'Valider',
+  note: 'Seule cette semaine change. Ton plan reste le même.',
+  none: 'Il n’y a plus rien à rééquilibrer cette semaine.',
+} as const;
+
+export const rebalanceText = (s: Pick<PlannedSession, 'kind'>, r: Replacement): string =>
+  `Avec ${exerciseTypeLabel(r.type).toLowerCase()}, il manque *${AS_GOAL[s.kind]}* cette semaine.`;
+
+export function rebalanceLabel(choice: Rebalance, source: Pick<PlannedSession, 'kind' | 'minutes'>, sessions: readonly PlannedSession[]): { title: string; detail: string } {
+  if ('day' in choice) {
+    const day = weekdayOf(choice.day);
+    return { title: `La déplacer à ${day}`, detail: `${day.charAt(0).toUpperCase()}${day.slice(1)} est libre · ${minutesText(source.minutes)}` };
+  }
+  const target = sessions.find((s) => s.id === choice.target);
+  return {
+    title: `Remplacer l’endurance de ${target ? weekdayOf(target.day) : 'la semaine'}`,
+    detail: `${KIND_TEXT[source.kind]} à la place`,
+  };
+}
 
 /** Couleur de la pastille ; absente : neutre. */
 export const REPLACE_COLOR_KEY: Record<ReplaceVerdict, 'good' | 'mid' | undefined> = { equivalent: 'good', partial: 'mid', other: undefined };

@@ -9,7 +9,7 @@ import { programWeekView, type ProgramWeekInputs, type ProgramWeekView } from '@
 import { SETTINGS } from '@/domain/settings';
 import { EXERCISES, type StrengthEntry } from '@/domain/strength';
 import type { SportGroup } from '@/domain/sportRecovery';
-import type { Replacement } from '@/domain/programReplace';
+import type { Rebalance, Replacement } from '@/domain/programReplace';
 import { zoneMap, type WorkZone } from '@/domain/workZone';
 import { sessionZones, type ZoneMinutes } from '@/domain/zones';
 
@@ -97,11 +97,20 @@ export async function saveMoves(programId: string, moves: readonly (readonly [st
 /** Mes séances remplacées pour ce programme. */
 async function loadReplacements(programId: string): Promise<Map<string, Replacement>> {
   const db = await getDb();
-  const rows = await db.getAllAsync<{ planned_id: string; exercise_type: number; intense: number; zone: WorkZone | null }>(
-    'SELECT planned_id, exercise_type, intense, zone FROM program_replacement WHERE program_id = ?',
-    programId,
+  const rows = await db.getAllAsync<{
+    planned_id: string;
+    exercise_type: number;
+    intense: number;
+    zone: WorkZone | null;
+    rebalance_day: string | null;
+    rebalance_target: string | null;
+  }>('SELECT planned_id, exercise_type, intense, zone, rebalance_day, rebalance_target FROM program_replacement WHERE program_id = ?', programId);
+  return new Map(
+    rows.map((r) => {
+      const rebalance = r.rebalance_day ? { day: r.rebalance_day } : r.rebalance_target ? { target: r.rebalance_target } : undefined;
+      return [r.planned_id, { type: r.exercise_type, intense: r.intense === 1, ...(r.zone && { zone: r.zone }), ...(rebalance && { rebalance }) }];
+    }),
   );
-  return new Map(rows.map((r) => [r.planned_id, { type: r.exercise_type, intense: r.intense === 1, ...(r.zone && { zone: r.zone }) }]));
 }
 
 /** null : revenir à la séance prévue. */
@@ -111,6 +120,7 @@ export async function saveReplacement(programId: string, plannedId: string, repl
     return;
   }
   await writeSql(
+    // Un nouveau choix efface le rééquilibrage précédent.
     'INSERT OR REPLACE INTO program_replacement (program_id, planned_id, exercise_type, intense, zone, saved_ms) VALUES (?, ?, ?, ?, ?, ?)',
     programId,
     plannedId,
@@ -118,6 +128,16 @@ export async function saveReplacement(programId: string, plannedId: string, repl
     replacement.intense ? 1 : 0,
     replacement.zone ?? null,
     now,
+  );
+}
+
+export async function saveRebalance(programId: string, plannedId: string, rebalance: Rebalance): Promise<void> {
+  await writeSql(
+    'UPDATE program_replacement SET rebalance_day = ?, rebalance_target = ? WHERE program_id = ? AND planned_id = ?',
+    'day' in rebalance ? rebalance.day : null,
+    'target' in rebalance ? rebalance.target : null,
+    programId,
+    plannedId,
   );
 }
 

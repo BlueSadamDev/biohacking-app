@@ -825,9 +825,9 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     semaine allégée sont passés dans F14). Première partie : bilans
     sportifs de la semaine, du mois, du trimestre et de l'année, progrès
     par activité et suivi de leurs actions, détaillés en F15 (section 4).
-    Ensuite, à valider : rapport mensuel en
-    PDF, prévision de la VFC du lendemain (elle réutilisera les calculs du
-    lot 6b), changements de fond (FC au repos, VFC et durée du sommeil :
+    Reportés le 27 décembre 2026, hors du lot 8 : rapport mensuel en PDF (il demande un composant de plus, et le
+    bilan du mois se lit à l'écran) et prévision de la VFC du lendemain (elle réutilisera les calculs du
+    lot 6b, pas avant mars 2027). Ensuite, dans le lot 8 : changements de fond (FC au repos, VFC et durée du sommeil :
     moyenne des 3 dernières semaines comparée aux 8 précédentes, signalée
     seulement si l'écart est net et régulier ; dans le rapport mensuel et
     dans Tendances ; le poids reste au lot 6), suivi des actions du bilan

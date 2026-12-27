@@ -11,13 +11,15 @@ import { colors, fonts, radius } from './theme';
 
 type Props = {
   value: WorkZone | null;
-  /** D'où vient la réponse affichée ; null : choisie par moi, déjà gardée, ou aucune. */
-  from: ZoneProposal['from'] | null;
-  day: Date;
+  /** D'où vient la réponse affichée ; absente : choisie par moi, déjà gardée, ou aucune. */
+  from?: ZoneProposal['from'] | null;
+  day?: Date;
+  /** Remplace la phrase d'aide. */
+  help?: string;
   onChange: (zone: WorkZone | null) => void;
 };
 
-export function WorkZoneCard({ value, from, day, onChange }: Props) {
+export function WorkZoneCard({ value, from = null, day = new Date(), help, onChange }: Props) {
   return (
     <Card style={styles.card}>
       <AppText variant="strong">{ZONE_CARD.title}</AppText>
@@ -36,7 +38,7 @@ export function WorkZoneCard({ value, from, day, onChange }: Props) {
           );
         })}
       </View>
-      <AppText variant="small">{ZONE_CARD.help(from, day)}</AppText>
+      <AppText variant="small">{help ?? ZONE_CARD.help(from, day)}</AppText>
     </Card>
   );
 }

@@ -278,6 +278,23 @@ describe('mon organisation', () => {
   });
 });
 
+describe('séance remplacée (lot 9)', () => {
+  const endurance = plannedSessions(PLAN, ANSWERS, FIRST).find((s) => s.kind === 'endurance') as PlannedSession;
+  const replacements = new Map([[endurance.id, { type: 71, intense: false }]]);
+  const state = (list: CorrectedSession[]) =>
+    weekState(PLAN, ANSWERS, FIRST, list, () => ({ ...NONE, rpe: 3 }), new Map(), '2027-04-02', new Map(), undefined, replacements);
+  const found = (list: CorrectedSession[]) => state(list).sessions.find((s) => s.id === endurance.id)!;
+
+  it('prend l’activité choisie à la place, même si elle ne sert pas le but, et le dit', () => {
+    const stretching = activity(endurance.day, 50, 71);
+    expect(found([stretching])).toMatchObject({ activity: stretching, match: { verdict: 'other' }, replacement: { type: 71 } });
+  });
+
+  it('sans elle, la séance reste à faire', () => {
+    expect(found([])).toMatchObject({ activity: null, replacement: { type: 71 } });
+  });
+});
+
 describe('déplacer une séance', () => {
   const state = (list: CorrectedSession[] = [], moves = new Map<string, string>(), week = FIRST, today = '2027-03-31') =>
     weekState(PLAN, ANSWERS, week, list, () => ({ ...NONE, rpe: 3, legs: true }), new Map(), today, moves);

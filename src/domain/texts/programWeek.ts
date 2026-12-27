@@ -97,6 +97,7 @@ export function plannedDetail(s: PlannedState): string {
     const [y, m, d] = [new Date(s.activity.start)].flatMap((x) => [x.getFullYear(), x.getMonth(), x.getDate()]);
     return `${WEEKDAYS[new Date(y, m, d).getDay()]}, ${typeName(s.activity)}`;
   }
+  if (s.replacement) return `${weekday(s.day)}, à la place : ${exerciseTypeLabel(s.replacement.type).toLowerCase()}`;
   return [
     weekday(s.day),
     s.fixed === 'relief' ? 'en relief' : '',
@@ -257,6 +258,10 @@ export function todayRow(view: ProgramWeekView, today: string, target: EffortTar
     title: KIND_TEXT[session.kind],
     value: minutesText(session.minutes),
     done,
-    detail: careful ? PROGRAM_WEEK.effortFirst : 'Prévue par ton programme',
+    detail: careful
+      ? PROGRAM_WEEK.effortFirst
+      : session.replacement && !done
+        ? `À la place : ${exerciseTypeLabel(session.replacement.type).toLowerCase()}`
+        : 'Prévue par ton programme',
   };
 }

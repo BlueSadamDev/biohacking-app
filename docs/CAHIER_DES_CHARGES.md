@@ -719,6 +719,8 @@ Décidé le 27 décembre 2026, **à coder après le test et la fusion du lot 8**
 - Force des jambes remplacée par une musculation ou un cross training : Bas ou Complet, « En partie » (« Équivalent » après la séance si un squat ou un soulevé de terre est noté) ; Haut, « Pas équivalent ».
 - Montée (absente du tableau ci-dessus) : escaliers, tapis incliné ou randonnée avec montée, « Équivalent » ; vélo, course, elliptique, natation ou musculation du bas, « En partie ».
 - Durée à viser : celle de la séance prévue. Aucune conversion d'un sport à l'autre.
+- L'haltérophilie (bas ou complet) reste « Équivalente » à la force des jambes : elle la servait déjà.
+- L'activité choisie est rattachée à la séance remplacée, à 2 jours près, même si elle ne sert pas son but.
 - Après la séance, le verdict habituel s'applique (durée, montée, fréquence cardiaque). « Revenir à la séance prévue » annule le remplacement tant que la séance n'est pas faite.
 
 *Rééquilibrage*

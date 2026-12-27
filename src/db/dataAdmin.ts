@@ -56,6 +56,7 @@ export const EXPORT_TABLES: { table: string; file: string }[] = [
   { table: 'program', file: 'programmes' },
   { table: 'program_link', file: 'programme-rattachements' },
   { table: 'program_move', file: 'programme-deplacements' },
+  { table: 'program_replacement', file: 'programme-remplacements' },
   { table: 'program_adjustment', file: 'programme-ajustements' },
   // Lot 8 : bilans sportifs et actions suivies.
   { table: 'sport_review', file: 'bilans-sport' },
@@ -109,6 +110,7 @@ export const ERASE_TABLES = [
   'program',
   'program_link',
   'program_move',
+  'program_replacement',
   'program_adjustment',
   'sport_review',
   'sport_action',

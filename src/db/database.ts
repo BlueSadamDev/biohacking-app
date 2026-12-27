@@ -560,6 +560,18 @@ const MIGRATIONS: string[] = [
     saved_ms INTEGER NOT NULL
   );
   `,
+  // Lot 9 (étape 2) : séance prévue remplacée par une autre activité. Ajout seulement.
+  `
+  CREATE TABLE program_replacement (
+    program_id TEXT NOT NULL,
+    planned_id TEXT NOT NULL,
+    exercise_type INTEGER NOT NULL,
+    intense INTEGER NOT NULL,
+    zone TEXT,
+    saved_ms INTEGER NOT NULL,
+    PRIMARY KEY (program_id, planned_id)
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

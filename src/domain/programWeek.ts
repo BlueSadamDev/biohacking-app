@@ -27,6 +27,7 @@ import {
 } from './program';
 import { sessionMinutes } from './sessionEffort';
 import { SETTINGS, type Settings } from './settings';
+import type { ProgramReplacements, Replacement } from './programReplace';
 import { hasWorkZone, type WorkZone } from './workZone';
 import type { Exercise, StrengthEntry } from './strength';
 import type { ZoneMinutes } from './zones';
@@ -270,13 +271,15 @@ function goalFit(s: CorrectedSession, planned: Judged, facts: SessionFacts, sett
   }
   if (planned.kind === 'legs' && hasWorkZone(type, settings)) {
     // Lot 9 : squat ou soulevé de terre noté, tout à fait ; sinon la zone répondue tranche.
-    if (facts.legs && type === 70) return 'full';
+    if (facts.legs) return 'full';
     if (facts.zone === 'upper' && !facts.legs) return other;
     if (type === 70) {
       if (facts.zone) return 'partial';
       return facts.legs === null ? { verdict: 'incomplete', reason: 'no-sets' } : other;
     }
   }
+  // Lot 9 : musculation du bas, montée en partie.
+  if (planned.kind === 'climb' && hasWorkZone(type, settings) && (facts.zone === 'lower' || facts.zone === 'full')) return 'partial';
   if (planned.kind === 'strength' && planned.exercise && full.includes(type)) {
     if (!facts.exercises) return { verdict: 'incomplete', reason: 'no-sets' };
     return facts.exercises.includes(planned.exercise) ? 'full' : 'partial';
@@ -321,7 +324,13 @@ export const legsBeforeLong = (sessions: readonly PlannedSession[]): boolean =>
 
 /** Rattachement fait par moi : une séance prévue, ou null pour « aucune ». */
 export type ProgramLinks = ReadonlyMap<string, string | null>;
-export type PlannedState = PlannedSession & { activity: CorrectedSession | null; match: Match | null; passed: boolean };
+export type PlannedState = PlannedSession & {
+  activity: CorrectedSession | null;
+  match: Match | null;
+  passed: boolean;
+  /** Activité choisie à la place (lot 9) ; absente : la séance prévue. */
+  replacement?: Replacement;
+};
 export type WeekState = {
   week: PlanWeek;
   sessions: PlannedState[];
@@ -345,6 +354,7 @@ export function weekState(
   today: string,
   moves: ProgramMoves = new Map(),
   settings: Settings = SETTINGS,
+  replacements: ProgramReplacements = new Map(),
 ): WeekState {
   const p = settings.programWeek;
   const planned = plannedSessions(plan, answers, week, settings)
@@ -365,7 +375,16 @@ export function weekState(
     const target = planned.find((x) => x.id === links.get(activity.id));
     if (target && !found.has(target.id)) attach(activity, target, judge(activity, target, factsOf(activity), settings));
   }
-  // 2. Les autres, du meilleur accord au moins bon.
+  // 2. Les séances remplacées prennent l'activité choisie à la place, quel que soit son verdict.
+  for (const target of planned) {
+    const chosen = replacements.get(target.id);
+    if (!chosen || found.has(target.id)) continue;
+    const activity = inWeek
+      .filter((s) => !links.has(s.id) && !used.has(s.id) && s.exerciseType === chosen.type && Math.abs(daysBetween(dayKey(s.start), target.day)) <= p.matchDays)
+      .sort((a, b) => Math.abs(daysBetween(dayKey(a.start), target.day)) - Math.abs(daysBetween(dayKey(b.start), target.day)))[0];
+    if (activity) attach(activity, target, judge(activity, target, factsOf(activity), settings));
+  }
+  // 3. Les autres, du meilleur accord au moins bon.
   const pairs = inWeek
     .filter((s) => !links.has(s.id))
     .flatMap((activity) =>
@@ -389,6 +408,7 @@ export function weekState(
       match: found.get(x.id)?.match ?? null,
       // La sortie longue peut encore être déplacée jusqu'à dimanche.
       passed: today > (x.kind === 'long' ? addDays(week.monday, 6) : addDays(x.day, p.matchDays)),
+      replacement: replacements.get(x.id),
     })),
     others: inWeek.filter((s) => !used.has(s.id)),
   };
@@ -515,6 +535,8 @@ export type ProgramWeekInputs = {
   efforts: ReadonlyMap<string, number>;
   /** Zone travaillée des séances (lot 9). */
   workZones?: ReadonlyMap<string, WorkZone>;
+  /** Séances remplacées (lot 9). */
+  replacements?: ProgramReplacements;
 };
 
 /** Exercices clés notés pour cette séance ; null : rien n'a été saisi. */
@@ -554,7 +576,7 @@ export function programWeekView(plan: Plan, answers: ProgramAnswers, inputs: Pro
     rpe: inputs.efforts.get(s.id) ?? null,
     ...setsOf(s),
   });
-  const stateOf = (x: PlanWeek, facts: FactsOf) => weekState(plan, answers, x, activities, facts, links, today, inputs.moves, settings);
+  const stateOf = (x: PlanWeek, facts: FactsOf) => weekState(plan, answers, x, activities, facts, links, today, inputs.moves, settings, inputs.replacements);
   const past = plan.weeks.filter((x) => addDays(x.monday, 6) < today).map((x) => stateOf(x, (s) => ({ ...NO_FACTS, ...setsOf(s) })));
   const current = stateOf(week, factsOf);
   return {

@@ -532,6 +532,12 @@ export const SETTINGS = {
     },
   },
 
+  /** Remplacer une séance (lot 9, étape 2 ; F16) : activités proposées d'abord, et efforts d'une séance intense. */
+  programReplace: {
+    frequentTypes: { climb: [68, 1002, 37, 8, 56, 70], other: [8, 56, 79, 74, 70, 1001] } as Record<'climb' | 'other', readonly number[]>,
+    intensity: { effortMinutes: 2, totalMinutes: 15 },
+  },
+
   /** Semaine du programme (lot 7, étape 4) : équivalences de docs/PREUVES.md, fiche L21, et choix pratiques. */
   programWeek: {
     /** Séances prévues : durée minimale (sinon, une séance de moins) et maximum de la force des jambes. */
@@ -552,7 +558,7 @@ export const SETTINGS = {
     /** Types d'activité qui servent chaque but, tout à fait ou en partie (codes de exerciseTypes.ts). */
     goals: {
       endurance: { full: [56, 57, 37, 79, 1002, 8, 9, 25, 54, 73, 74], partial: [1001, 68, 10, 16, 26, 36, 51] },
-      climb: { full: [68, 1002, 37], partial: [8, 9, 56, 57, 25, 79] },
+      climb: { full: [68, 1002, 37], partial: [8, 9, 56, 57, 25, 79, 73, 74] },
       legs: { full: [70, 81], partial: [1001, 10, 13, 68] },
       long: { full: [79, 37, 56, 57, 1002], partial: [8, 9] },
       // Objectif course : seule la course remplace tout à fait une course.

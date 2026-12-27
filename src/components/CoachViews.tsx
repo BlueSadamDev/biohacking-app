@@ -223,7 +223,15 @@ function WhyContent({ request, onClose }: { request: WhyRequest; onClose: () => 
 export function WeekSummaryCard({ review, onOpen }: { review: WeeklyReview; onOpen: () => void }) {
   return (
     <View style={styles.summary}>
-      <AppText style={styles.summarySynthesis}>{review.synthesis}</AppText>
+      {review.headline ? (
+        // Lot 8 : bilan écrit par l'app. Le titre en grand, puis les phrases en texte courant.
+        <>
+          <AppText style={styles.summarySynthesis}>{review.headline}</AppText>
+          <RichText style={styles.story} text={review.synthesis} />
+        </>
+      ) : (
+        <AppText style={styles.summarySynthesis}>{review.synthesis}</AppText>
+      )}
       {review.sport && <SportWeekBlock sport={review.sport} />}
       {review.actions.length > 0 && <AppText style={styles.todo}>{COACH.todo}</AppText>}
       {review.actions.map((a, i) => (
@@ -266,7 +274,8 @@ export function WeeklyReviewCard({ review, factsOpen = false }: { review: Weekly
         {COACH.writtenAt(day, time)}
         {review.kind === 'on-demand' ? ` · ${COACH.provisional}` : ''}
       </AppText>
-      <AppText style={styles.synthesis}>{review.synthesis}</AppText>
+      {review.headline && <AppText style={styles.synthesis}>{review.headline}</AppText>}
+      {review.headline ? <RichText style={styles.story} text={review.synthesis} /> : <AppText style={styles.synthesis}>{review.synthesis}</AppText>}
       {/* Points déjà dits par la synthèse : pas répétés en dessous. */}
       {worked.length > 0 && <Line label="Ce qui a marché" color={colors.good} text={`${joinList(worked)}.`} />}
       {stuck.length > 0 && <Line label="Ce qui coince" color={colors.mid} text={`${joinList(stuck)}.`} />}
@@ -386,6 +395,7 @@ const styles = StyleSheet.create({
     letterSpacing: 12 * 0.08,
   },
   synthesis: { fontFamily: fonts.body600, fontSize: 15, color: colors.text },
+  story: { fontFamily: fonts.body400, fontSize: 15, lineHeight: 22, color: colors.text, marginTop: 8 },
   line: { fontFamily: fonts.body400, fontSize: 13, color: colors.textSoft },
   lineLabel: { fontFamily: fonts.body600, fontSize: 13 },
   separator: { height: 1, backgroundColor: colors.surfaceAlt, marginVertical: 4 },

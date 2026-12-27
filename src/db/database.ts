@@ -546,6 +546,10 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE coach_review ADD COLUMN sport_json TEXT;
   `,
+  // Lot 8 : bilan du dimanche écrit par l'app (titre, et remarque dite).
+  `
+  ALTER TABLE coach_review ADD COLUMN story_json TEXT;
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

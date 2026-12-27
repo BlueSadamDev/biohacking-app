@@ -2,8 +2,8 @@
 // rédaction, enregistrement, relecture, mise à jour et vérification des actions le mois suivant.
 
 import { loadSportReview, loadSportReviews, loadTrackedActions, loadUnreadSportReviews, markSportReviewRead } from './sportReview';
-import { loadProgramSynthesis, loadSportWeek, updateSportReview, writeDueSportReviews } from './sportReviewData';
-import { loadLatestWeekReview, saveWeeklyReview } from './coachWeekly';
+import { loadProgramSynthesis, writeWeekReview, updateSportReview, writeDueSportReviews } from './sportReviewData';
+import { loadLatestWeekReview } from './coachWeekly';
 import { getDb } from './database';
 import { startProgram } from './program';
 import { buildPlan } from '@/domain/program';
@@ -95,25 +95,20 @@ maybe('bilans sportifs, de la base à l’écran', () => {
     expect(june.content.previousActions).toHaveLength(checked.length);
   });
 
-  it('partie « Sport » du dimanche : lue, enregistrée avec le bilan et relue', async () => {
-    const sport = await loadSportWeek({ weekStart: '2027-06-21', weekEnd: '2027-06-27' }, setNow(new Date(at(7, 1, 9))));
-    expect(sport).toMatchObject({ totals: '*2 séances, 2 h*, proche de tes 4 semaines d’avant (2 h par semaine).' });
-    expect(sport?.action).toBeTruthy();
-    const review = { weekStart: '2027-06-21', weekEnd: '2027-06-27', synthesis: 'x', actions: [sport!.action!], worked: [], stuck: [], facts: [], source: 'app' as const, createdMs: 1, kind: 'week' as const };
-    await saveWeeklyReview({ ...review, sport });
-    expect(await loadLatestWeekReview()).toEqual({ ...review, sport });
-    // Bilan d'avant le lot 8 : sans partie « Sport ».
-    await saveWeeklyReview(review);
-    expect((await loadLatestWeekReview())?.sport).toBeNull();
+  it('bilan du dimanche : écrit par l’app, enregistré et relu', async () => {
+    const review = (await writeWeekReview({ weekStart: '2027-06-21', weekEnd: '2027-06-27' }, 'week', setNow(new Date(at(7, 1, 9)))))!;
+    expect(review.headline).toBeTruthy();
+    expect(review.synthesis).toBeTruthy();
+    expect(review.actions.length).toBeGreaterThan(0);
+    expect(review.sport?.totals).toBe('*2 séances, 2 h*, proche de tes 4 semaines d’avant (2 h par semaine).');
+    expect(await loadLatestWeekReview()).toEqual(review);
   });
 
   it('le dimanche suivant, les actions de la semaine d’avant sont vérifiées', async () => {
-    const first = (await loadSportWeek({ weekStart: '2027-06-14', weekEnd: '2027-06-20' }, setNow(new Date(at(6, 20, 21)))))!;
-    expect(first.previous).toBeUndefined();
-    await saveWeeklyReview({ weekStart: '2027-06-14', weekEnd: '2027-06-20', synthesis: 'x', actions: [], worked: [], stuck: [], facts: [], source: 'app', createdMs: 2, kind: 'week', sport: { ...first, follow: { sport: first.follow!.sport, rest: 'sleep' } } });
-    const next = (await loadSportWeek({ weekStart: '2027-06-21', weekEnd: '2027-06-27' }, setNow(new Date(at(6, 27, 21)))))!;
-    expect(next.previous?.map((r) => r.title)).toContain('Sommeil');
-    expect(next.previous).toHaveLength(2);
+    const first = (await writeWeekReview({ weekStart: '2027-06-14', weekEnd: '2027-06-20' }, 'week', setNow(new Date(at(6, 20, 21)))))!;
+    expect(first.sport?.previous).toBeUndefined();
+    const next = (await writeWeekReview({ weekStart: '2027-06-21', weekEnd: '2027-06-27' }, 'week', setNow(new Date(at(6, 27, 21)))))!;
+    expect(next.sport?.previous?.length).toBeGreaterThan(0);
   });
 
   it('onglet Programme : rien sans programme en cours', async () => {

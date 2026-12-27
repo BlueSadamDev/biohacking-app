@@ -1180,7 +1180,7 @@ export const SETTINGS = {
       { pattern: 'soleil|lumi[èe]re|dur[ée]e du jour|jours? (court|long)|hiver|[ée]t[ée]\\b', sections: ['sleepPrep', 'sleep'] },
       { pattern: 'sommeil|dormi|dormir|\\bdor[st]\\b|nuit|coucher|sieste|réveil|reveil', sections: ['sleep', 'recovery'] },
       { pattern: 'hrv|variabilit', sections: ['hrv', 'recovery'] },
-      { pattern: 'fc au repos|fréquence cardiaque|pouls|bpm', sections: ['restingHr', 'recovery'] },
+      { pattern: 'fc au repos|fréquence cardiaque|pouls|bpm|\\bfc\\b', sections: ['restingHr', 'recovery'] },
       { pattern: 'charge|entra[iî]nement|séance|seance|surcharge', sections: ['load', 'zone2'] },
       { pattern: 'zone 2|endurance|cardio|course|courir', sections: ['zone2', 'load'] },
       { pattern: 'force|exercice|stagn|record|squat|développé|developpe|soulevé|souleve|1rm|muscu', sections: ['strength', 'nutrition'] },
@@ -1239,8 +1239,6 @@ export const SETTINGS = {
       maxLength: 200,
       /** Échanges lus pour l'onglet Coach (les plus récents) ; au plus ceux du jour y sont affichés. */
       historyShown: 20,
-      /** Lot 5b : sans échange aujourd'hui, les N derniers sont affichés (les autres : « Conversations précédentes »). */
-      fallbackShown: 5,
       maxSuggestions: 3,
       /**
        * Décembre 2026 : question ouverte (« Comment… ? ») si elle commence par l'un de ces mots ; la réponse
@@ -1762,6 +1760,32 @@ export const SETTINGS = {
     sleepMinutes: 30,
     /** Écart « régulier » : chacune des 3 semaines s'écarte du même côté d'au moins cette part de l'écart net. */
     weekShare: 0.5,
+  },
+  /** Bilan du dimanche écrit par l'app (lot 8 ; docs/BILAN_SEMAINE_TEXTES.md) : choix pratiques, à régler à l'usage. */
+  weekStory: {
+    /** Jours suivis sous lesquels la semaine n'est pas jugée. */
+    minDays: 4,
+    /** Entraînement « tenu » : au moins cette part des séances habituelles (ou la cible atteinte). */
+    heldShare: 0.8,
+    /** Sommeil « court » : moyenne sous le sommeil visé de plus de N minutes. */
+    sleepShortMinutes: 15,
+    /** Nuit courte : sous le sommeil visé de plus de N minutes. */
+    shortNightMinutes: 60,
+    /** Points de récupération d'écart qui méritent d'être dits. */
+    recoveryGap: 10,
+    /** Mêmes soirs courts : au moins N semaines sur les 4 dernières. */
+    sameEveningWeeks: 3,
+    weekendShiftMinutes: 60,
+    /** Protéines : écart entre jours de sport et autres jours. */
+    proteinGapG: 20,
+    /** Sommeil qui monte ou baisse : écart par semaine, puis écart total. */
+    trendStepMinutes: 10,
+    trendTotalMinutes: 20,
+    /** Meilleure semaine d'endurance : semaines regardées, et minimum comparable. */
+    bestOfWeeks: 8,
+    bestMinWeeks: 5,
+    /** Une remarque déjà dite la semaine d'avant revient seulement si sa valeur a bougé d'au moins N. */
+    changedBy: 10,
   },
   sportReview: {
     /** Jours suivis (hors période) sous lesquels un bilan est partiel, ou la comparaison impossible. */

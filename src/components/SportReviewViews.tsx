@@ -53,10 +53,11 @@ export function SportWeekBlock({ sport }: { sport: SportWeek }) {
     <View style={styles.week}>
       <AppText variant="label">{REVIEW.weekSport}</AppText>
       <RichText text={sport.totals} />
-      {sport.progress.length > 0 && <AppText variant="small">{REVIEW.weekCompared}</AppText>}
+      {(sport.progress.length > 0 || sport.practice) && <AppText variant="small">{REVIEW.weekCompared}</AppText>}
       {sport.progress.map((r) => (
         <StateRow key={r.title} row={r} />
       ))}
+      {sport.practice && <RichText variant="bodySmall" text={sport.practice} />}
       {sport.unchanged && <AppText variant="small">{sport.unchanged}</AppText>}
       {sport.previous && sport.previous.length > 0 && (
         <>

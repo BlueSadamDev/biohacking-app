@@ -293,7 +293,7 @@ function enduranceTopic({ data, to, weeks, settings, progress, skip }: Ctx): Fin
 }
 
 /** Repas le plus souvent le plus pauvre en protéines ; null si aucun ne ressort. */
-function poorestMeal(data: ReviewData, r: Range): MealPosition | null {
+export function poorestMeal(data: ReviewData, r: Range): MealPosition | null {
   const count: Record<MealPosition, number> = { first: 0, middle: 0, last: 0 };
   let days = 0;
   for (const [day, meals] of data.meals) {

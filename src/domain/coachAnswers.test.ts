@@ -69,6 +69,8 @@ describe('réponses écrites du coach', () => {
 
   it('reconnaît les questions tapées de même sens', () => {
     const typed: [string, string][] = [
+      ['Est ce un problème d’avoir une FC basse ?', 'resting-hr-low'],
+      ['Est-ce grave une fréquence cardiaque au repos basse ?', 'resting-hr-low'],
       ['Ma HRV est basse, pourquoi ?', 'hrv-low'],
       ['pourquoi ma variabilité baisse', 'hrv-low'],
       ["Qu'est-ce qui fait baisser ma HRV", 'hrv-causes'],

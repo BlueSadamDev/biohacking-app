@@ -16,12 +16,14 @@ import { buildProgramSynthesis, type ProgramSynthesis } from '@/domain/programSy
 import { isServed } from '@/domain/programWeek';
 import { SETTINGS } from '@/domain/settings';
 import { buildReview, lastPeriods, periodAt, sportReviewId, type ReviewKind, type SportReview } from '@/domain/sportReview';
-import { buildSportWeek, type SportWeek } from '@/domain/sportWeek';
+import { buildSportWeek } from '@/domain/sportWeek';
 import { followUpRows } from '@/domain/weekFollow';
+import type { WeeklyReview } from '@/domain/weeklyReview';
+import { buildWeekStory } from '@/domain/weekStory';
 import { sessionZones } from '@/domain/zones';
 
 import { getUserSettings } from './appSettings';
-import { loadWeeklyReviews } from './coachWeekly';
+import { loadWeeklyReviews, saveWeeklyReview } from './coachWeekly';
 import { getDb } from './database';
 import { loadRunningExperiment } from './experiments';
 import { loadMeals, loadNights, loadWeights } from './healthData';
@@ -172,20 +174,45 @@ export function writeDueSportReviews(now: Date, onStart: () => void): Promise<vo
   return running;
 }
 
-/** Partie « Sport » du bilan de la semaine ; null sans données. Après les bilans dus : elle reprend l'action du mois. */
-export async function loadSportWeek(week: { weekStart: string; weekEnd: string }, now: Date): Promise<SportWeek | null> {
+/**
+ * Bilan de la semaine, écrit par l'app (sans le modèle), puis enregistré ; null sans données. Après les bilans dus : la
+ * partie « Sport » reprend l'action du mois.
+ */
+export async function writeWeekReview(period: { weekStart: string; weekEnd: string }, kind: 'week' | 'on-demand', now: Date): Promise<WeeklyReview | null> {
   await writeDueSportReviews(now, () => undefined).catch(() => undefined);
   const first = await firstDay();
-  if (first === null || first > week.weekEnd) return null;
-  // Deux fois 4 semaines, et une de plus pour savoir ce qui a changé.
-  const wanted = addDays(week.weekEnd, -7 * (2 * SETTINGS.sportReview.weeks + 1) - MARGIN_DAYS);
+  if (first === null || first > period.weekEnd) return null;
+  // Huit semaines d'endurance, ou deux fois 4 semaines et une de plus ; puis la marge des normes.
+  const weeks = Math.max(SETTINGS.weekStory.bestOfWeeks, 2 * SETTINGS.sportReview.weeks + 1);
+  const wanted = addDays(period.weekEnd, -7 * weeks - MARGIN_DAYS);
   const data = await loadReviewData(first > wanted ? first : wanted, now);
-  const sport = buildSportWeek(data, { from: week.weekStart, to: week.weekEnd }, await loadTrackedActions());
+  const week = { from: period.weekStart, to: period.weekEnd };
+  let sport = buildSportWeek(data, week, await loadTrackedActions());
+  const reviews = await loadWeeklyReviews();
+  const earlier = reviews.filter((r) => r.kind === 'week' && r.weekEnd < period.weekStart).sort((a, b) => b.weekEnd.localeCompare(a.weekEnd));
   // Actions du dernier bilan du dimanche, vérifiées sur les 7 jours qui ont suivi, une fois ceux-ci passés.
-  const last = (await loadWeeklyReviews()).filter((r) => r.kind === 'week' && r.weekEnd < week.weekStart).sort((a, b) => b.weekEnd.localeCompare(a.weekEnd))[0];
-  if (!last?.sport?.follow || last.weekEnd < addDays(week.weekStart, -8)) return sport;
-  const previous = followUpRows(data, last.sport.follow, { from: addDays(last.weekEnd, 1), to: addDays(last.weekEnd, 7) });
-  return { ...sport, previous };
+  const last = earlier[0];
+  if (last?.sport?.follow && last.weekEnd >= addDays(period.weekStart, -8)) {
+    sport = { ...sport, previous: followUpRows(data, last.sport.follow, { from: addDays(last.weekEnd, 1), to: addDays(last.weekEnd, 7) }) };
+  }
+  const story = buildWeekStory(data, week, sport, earlier);
+  if (sport.follow) sport = { ...sport, follow: { ...sport.follow, rest: story.rest } };
+  const review: WeeklyReview = {
+    ...period,
+    headline: story.headline,
+    synthesis: story.sentences.join(' '),
+    remark: story.remark,
+    actions: [sport.action, story.action].filter((a): a is string => !!a),
+    worked: [],
+    stuck: [],
+    facts: story.facts,
+    source: 'app',
+    createdMs: now.getTime(),
+    kind,
+    sport,
+  };
+  await saveWeeklyReview(review);
+  return review;
 }
 
 export type LoadedSynthesis = { synthesis: ProgramSynthesis; week: number; of: number; next: { step: Milestone; by: string } | null };

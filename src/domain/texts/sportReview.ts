@@ -181,6 +181,14 @@ export function totalsText(kind: ReviewKind, now: Totals, before: (Totals & { fr
 }
 
 /** Bilan du dimanche : volume de la semaine, face aux 4 semaines d'avant (`usual` : minutes par semaine). */
+/** « Ce mois-ci, tu fais plus de cross training et moins de fractionné intense. » ; null sans changement de pratique. */
+export function practiceText(lines: readonly ProgressLine[]): string | null {
+  const names = (verdict: 'more' | 'less') => lines.filter((l) => l.measure === 'practice' && l.verdict === verdict).map((l) => `de ${progressRow(l).title.toLowerCase()}`);
+  const [more, less] = [names('more'), names('less')];
+  const parts = [...(more.length ? [`plus ${joinList(more)}`] : []), ...(less.length ? [`moins ${joinList(less)}`] : [])];
+  return parts.length ? `Ce mois-ci, tu fais ${joinList(parts)}.` : null;
+}
+
 export function weekTotalsText(now: Totals, usual: number | null): string {
   const base = now.sessions === 0 ? '*Aucune séance* cette semaine' : `*${countOf(now.sessions, 'séance')}, ${duration(now.minutes)}*`;
   if (usual === null || usual < 1) return `${base}.`;

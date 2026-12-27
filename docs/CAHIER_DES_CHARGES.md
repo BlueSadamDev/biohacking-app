@@ -115,6 +115,7 @@ Un coach qui explique mes chiffres en langage naturel, en français, sans que ri
   - **Questions libres encadrées**, avec des questions suggérées.
   - Le plan d'entraînement de la semaine est reporté à plus tard.
 - **Règle de sécurité** : le coach ne calcule rien. Il reformule et explique uniquement les chiffres déjà calculés par l'app (sections 3 et 5), ne pose jamais de diagnostic médical, et dit « je ne sais pas » quand l'information manque. Partage des rôles : **l'app écrit le constat chiffré** (« Chiffres utilisés », repris du résumé calculé par l'app, donc toujours juste) et **le modèle n'écrit que l'explication et l'action, sans aucun chiffre**. Chaque conseil est contrôlé (chiffre, verdict contredit, vocabulaire médical, vouvoiement) : s'il est refusé, il est refait une fois, puis remplacé par un conseil de repli, le constat restant affiché.
+*(Depuis le 27 décembre 2026, le bilan de la semaine est écrit par l'app : voir F15. Les règles ci-dessous décrivent l'ancienne rédaction par le modèle.)*
 - **Bilan de la semaine** : l'app décide elle-même ce qui a marché et ce qui coince, d'après ses verdicts ; le modèle écrit la phrase de synthèse et 2 actions ciblées sur ce qui coince (si seules ses actions sont refusées, sa synthèse est gardée avec les actions de l'app). Généré à la première ouverture de l'onglet Coach à partir du dimanche (le modèle n'est jamais chargé ailleurs), enregistré, historique consultable.
 - **Lot 5b** : la carte du bilan indique quand il a été rédigé et signale les nouvelles données arrivées depuis (une nuit ou une séance terminée après la rédaction). « Relancer le bilan » rédige un bilan à la demande sur les 7 derniers jours, marqué « provisoire » ; un seul est gardé par semaine, le bilan du dimanche reste la référence. « Bilans précédents » les range par semaine. La conversation affiche les échanges du jour (ou les 5 derniers) ; les autres sont dans « Conversations précédentes », en lecture seule.
 
@@ -638,7 +639,7 @@ Savoir si je progresse, dans quelle activité, et quoi changer. *Cadré le 26 d�
 
 **Principes**
 
-- **Écrit par l'app**, avec des règles testées : le modèle du coach ne rédige que la synthèse du bilan du dimanche. Les bilans du mois, du trimestre et de l'année s'affichent donc même sans modèle installé.
+- **Écrit par l'app**, avec des règles testées, **bilan du dimanche compris** (décidé le 27 décembre 2026, textes relus dans [BILAN_SEMAINE_TEXTES.md](BILAN_SEMAINE_TEXTES.md)) : le modèle du coach ne rédige plus aucun bilan. Tous les bilans s'affichent même sans modèle installé. Cela remplace la partie « Bilan de la semaine » de F6 : un titre, deux phrases au plus (un fait précis, puis ce qui ne se voit pas d'un coup d'œil) et deux actions.
 - **Faire plus n'est pas progresser** : la pratique et le niveau sont toujours séparés ; un niveau n'est donné que s'il est mesuré.
 - **Deux actions au plus**, précises et vérifiables, dont l'app contrôle elle-même le résultat au bilan suivant.
 - **« Va avec », jamais « à cause de »**. Pas de diagnostic, pas de promesse.

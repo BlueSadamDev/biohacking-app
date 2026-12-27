@@ -94,11 +94,8 @@ describe('questions libres du coach', () => {
     expect(visibleExchanges(all, '2026-12-02').map((e) => e.id)).toEqual(['aujourdhui-1', 'aujourdhui-2']);
   });
 
-  it('sans échange aujourd’hui, les 5 derniers', () => {
-    const all = Array.from({ length: 8 }, (_, i) => ex(`q${i}`, at(1, i + 8)));
-    const shown = visibleExchanges(all, '2026-12-02');
-    expect(shown).toHaveLength(SETTINGS.coach.questions.fallbackShown);
-    expect(shown.map((e) => e.id)).toEqual(['q3', 'q4', 'q5', 'q6', 'q7']);
+  it('sans échange aujourd’hui, aucun : ils sont dans « Conversations précédentes » (lot 8)', () => {
+    expect(visibleExchanges([ex('hier', at(1, 9))], '2026-12-02')).toEqual([]);
   });
 
   it('conversations précédentes : groupées par jour, le plus récent d’abord', () => {

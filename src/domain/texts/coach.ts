@@ -7,6 +7,8 @@ export const COACH = {
   todo: 'À faire cette semaine',
   seeFigures: 'Voir les chiffres',
   askCoach: 'Demande-lui',
+  yourQuestions: 'Tes questions',
+  today: 'Aujourd’hui',
   historyButton: 'Bilans et conversations précédents',
   historyTitle: 'Historique',
   firstReview: 'Ton premier bilan arrivera dimanche.',

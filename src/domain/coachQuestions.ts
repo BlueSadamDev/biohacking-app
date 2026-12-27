@@ -77,14 +77,11 @@ export function normalizeQuestion(text: string, settings: Settings = SETTINGS): 
 }
 
 /**
- * Échanges affichés dans l'onglet Coach (lot 5b), dans l'ordre chronologique : ceux du jour `today`, ou,
- * s'il n'y en a pas aujourd'hui, les `fallbackShown` derniers. Les autres sont dans « Conversations
- * précédentes ».
+ * Échanges affichés dans l'onglet Coach (lot 8), dans l'ordre chronologique : ceux du jour `today` seulement. Les autres
+ * sont dans « Conversations précédentes ».
  */
-export function visibleExchanges(all: CoachExchange[], today: string, settings: Settings = SETTINGS): CoachExchange[] {
-  const sorted = [...all].sort((a, b) => a.createdMs - b.createdMs);
-  const ofToday = sorted.filter((e) => dayKey(e.createdMs) === today);
-  return ofToday.length ? ofToday : sorted.slice(-settings.coach.questions.fallbackShown);
+export function visibleExchanges(all: CoachExchange[], today: string): CoachExchange[] {
+  return [...all].sort((a, b) => a.createdMs - b.createdMs).filter((e) => dayKey(e.createdMs) === today);
 }
 
 /** « Conversations précédentes » : échanges groupés par jour, du jour le plus récent au plus ancien. */

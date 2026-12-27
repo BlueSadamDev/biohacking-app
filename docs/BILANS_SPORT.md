@@ -2,6 +2,9 @@
 
 Ce document se relit et se corrige **avant** le code. Tous les exemples sont **fictifs**. Les seuils marqués « choix pratique » ne viennent pas d'une étude : ils s'ajustent à l'usage. Sources : fiche L23 de [PREUVES.md](PREUVES.md).
 
+> Depuis le 27 décembre 2026, tout le bilan du dimanche est écrit par l'app : titre, phrases et deuxième action sont
+> décrits dans [BILAN_SEMAINE_TEXTES.md](BILAN_SEMAINE_TEXTES.md). Ce qui suit reste vrai pour la partie « Sport ».
+
 ## 1. Ce que contient chaque bilan
 
 | Bilan | Où | Quand | Comparé à |

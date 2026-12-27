@@ -23,6 +23,10 @@ export type WeeklyReview = {
   weekStart: string;
   weekEnd: string;
   synthesis: string;
+  /** Lot 8 : titre du bilan écrit par l'app ; absent des anciens bilans, rédigés par le modèle. */
+  headline?: string;
+  /** Remarque dite, pour ne pas la répéter le dimanche suivant. */
+  remark?: { key: string; value: number } | null;
   actions: string[];
   worked: string[];
   stuck: string[];

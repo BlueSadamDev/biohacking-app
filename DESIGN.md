@@ -1178,6 +1178,17 @@ Bilans sportifs (F15). Valeurs des maquettes fictives ; textes et règles dans d
   actions, celle du sport d'abord. Bilan ouvert : la même partie, suivie du constat qui justifie l'action sport.
 - **Bilans précédents** : filtre Semaines, Mois, Trimestres, Années.
 
+### Bilan du dimanche écrit par l'app, et « Tes questions »
+
+- Carte « Ta semaine » : le titre en grand (21/600), deux phrases au plus en texte courant (15, interligne 22, relief
+  possible), puis la partie « Sport » et les actions. Les anciens bilans gardent leur présentation.
+- La pratique des activités tient en une phrase (« Ce mois-ci, tu fais plus de cross training. ») ; les lignes avec
+  pastille restent pour les niveaux mesurés.
+- Trait de séparation, puis section « Tes questions » (« Aujourd’hui ») : seuls les échanges du jour, et la ligne
+  « Conversations précédentes ». Ensuite « Demande-lui ».
+- Le bilan ne demande plus de modèle : sans modèle, il s'affiche, et la carte d'installation est dans « Tes questions ».
+- Textes et choix des phrases : docs/BILAN_SEMAINE_TEXTES.md.
+
 ### Actions de la semaine dernière
 
 - Partie « Sport » du bilan du dimanche, après les activités : « Tes actions de la semaine dernière. Vérifié avec tes

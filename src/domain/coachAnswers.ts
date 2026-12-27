@@ -38,6 +38,7 @@ const INTENTS: readonly Intent[] = [
   { id: 'hrv-causes', sections: ['hrv'], also: ['recovery'], match: [/(qu est ce qui|qu est ce que|quoi|causes?).*bais+.*(hrv|variabilite)/] },
   { id: 'hrv-low', sections: ['hrv'], also: ['recovery'], match: [/pourquoi.*(hrv|variabilite).*(bass|bais|faible|chut|diminu)/, /(hrv|variabilite).*(basse|baisse|faible|chute|diminue).*pourquoi/, /(hrv|variabilite).*(trop )?(basse|faible)$/] },
   { id: 'hrv-raise', sections: ['hrv'], also: ['recovery'], match: [/(comment|faire).*(remonter|augmenter|ameliorer|monter).*(hrv|variabilite)/] },
+  { id: 'resting-hr-low', sections: ['restingHr'], also: ['recovery'], match: [/(probleme|grave|normal|danger|inquiet|mauvais).*(fc|frequence cardiaque|pouls)\b.*(bass|faible)/, /(fc|frequence cardiaque|pouls)\b.*(bass|faible).*(probleme|grave|normal|danger|inquiet|mauvais)/], not: /\bmax|zone|seance|effort|hrv/ },
   { id: 'resting-hr', sections: ['restingHr'], also: ['recovery'], match: [/(que veut dire|signifie|normal|eleve|haut|pourquoi|quel|bass).*(fc|frequence cardiaque|pouls)\b/, /(fc|frequence cardiaque) au repos.*(normal|eleve|haut|bass|bonne|pourquoi)/], not: /\bmax|zone|seance|effort|hrv/ },
   { id: 'recovery-why', sections: ['recovery'], match: [/pourquoi.*recup.*(bais|bass|mauvais|faible|chut|diminu)/, /recup.*(baisse|basse|faible).*pourquoi/] },
   { id: 'recovery-better', sections: ['recovery'], also: ['load', 'sleep', 'zone2'], match: [/comment.*(mieux|ameliorer|plus vite).*recup/, /comment recuperer/, /ameliorer.*recup/] },

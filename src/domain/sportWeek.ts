@@ -10,12 +10,14 @@ import { SETTINGS, type Settings } from './settings';
 import { findImprovements, ruleKey, type ActionRule } from './sportActions';
 import { givenUp, type TrackedAction } from './sportReview';
 import type { WeekFollow } from './weekFollow';
-import { improvementText, progressRow, REVIEW, weekTotalsText, type ReviewRow } from './texts/sportReview';
+import { improvementText, practiceText, progressRow, REVIEW, weekTotalsText, type ReviewRow } from './texts/sportReview';
 
 export type SportWeek = {
   totals: string;
   /** Activités dont l'état a changé depuis la semaine d'avant. */
   progress: ReviewRow[];
+  /** Plus ou moins de pratique d'une activité, en une phrase. */
+  practice?: string | null;
   /** Rien n'a changé : dit en une phrase ; null si des lignes sont affichées ou si rien ne peut être comparé. */
   unchanged: string | null;
   finding: string | null;
@@ -70,7 +72,8 @@ export function buildSportWeek(data: ReviewData, week: Range, tracked: readonly 
   const enough = lastWeeks(data, week.to, settings).length >= s.minWeeks;
   return {
     ...base,
-    progress: changed.map(progressRow),
+    progress: changed.filter((l) => l.measure !== 'practice').map(progressRow),
+    practice: practiceText(changed),
     unchanged: lines.length && !changed.length ? REVIEW.weekUnchanged : null,
     finding: finding && text ? text.finding : null,
     action: text ? text.action : enough ? (data.planned ? REVIEW.weekKeepProgram : REVIEW.weekKeep) : null,

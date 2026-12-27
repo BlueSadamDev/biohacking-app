@@ -12,6 +12,7 @@ import {
   packFor,
   plannedSessions,
   programVerdict,
+  extraWarning,
   programWeekView,
   rebalanceChoices,
   stillPlanned,
@@ -22,6 +23,7 @@ import {
   type SessionFacts,
 } from './programWeek';
 import type { Replacement } from './programReplace';
+import { weekCount } from './texts/programWeek';
 import type { StrengthEntry } from './strength';
 
 const ANSWERS: SummitAnswers = {
@@ -327,6 +329,35 @@ describe('rééquilibrer la semaine (lot 9)', () => {
     expect(after.sessions.find((s) => s.id === endurance.id)).toMatchObject({ kind: 'legs', day: endurance.day, received: true });
     expect(rebalanceChoices(PLAN, after, endurance.id, FIRST.monday)).toEqual([]);
     expect(stillPlanned(after.sessions)).toHaveLength(list.length - 1);
+  });
+});
+
+describe('séance en plus', () => {
+  const list = plannedSessions(PLAN, ANSWERS, FIRST);
+  const long = list.find((s) => s.kind === 'long')!;
+  const state = (done: CorrectedSession[], facts: Partial<SessionFacts> = {}) =>
+    weekState(PLAN, ANSWERS, FIRST, done, () => ({ ...NONE, rpe: 3, ...facts }), new Map(), FIRST.monday);
+
+  it('une activité qui ne sert aucune séance est comptée en plus', () => {
+    const stretching = activity(FIRST.monday, 40, 71);
+    const after = state([stretching]);
+    expect(after.others).toEqual([stretching]);
+    expect(weekCount(after)).toBe('1 en plus');
+    expect(extraWarning(after)).toBeNull();
+  });
+
+  it('des jambes en plus la veille de la sortie longue sont signalées', () => {
+    // Deux musculations le même jour : la seconde est en plus de la force des jambes.
+    const day = addDays(long.day, -1);
+    const after = state([activity(day, 45, 70), { ...activity(day, 30, 70), id: 'bis' }], { legs: true });
+    expect(after.extras).toMatchObject([{ day, legs: true }]);
+    expect(extraWarning(after)).toBe('legs-before-long');
+  });
+
+  it('une séance intense en plus qui dépasse le quart est signalée', () => {
+    const run = activity(FIRST.monday, 240, 56);
+    const after = weekState(PLAN, ANSWERS, FIRST, [run], () => ({ ...NONE, rpe: 8 }), new Map([[run.id, null]]), FIRST.monday);
+    expect(extraWarning(after)).toBe('too-intense');
   });
 });
 

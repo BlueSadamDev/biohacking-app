@@ -721,6 +721,7 @@ Décidé le 27 décembre 2026, **à coder après le test et la fusion du lot 8**
 - Durée à viser : celle de la séance prévue. Aucune conversion d'un sport à l'autre.
 - L'haltérophilie (bas ou complet) reste « Équivalente » à la force des jambes : elle la servait déjà.
 - L'activité choisie est rattachée à la séance remplacée, à 2 jours près, même si elle ne sert pas son but.
+- Séances en plus (décision du 27 décembre 2026) : affichées dans la semaine avec « En plus » ; des jambes travaillées en plus comptent dans la cible « Force des jambes » ; elles entrent dans l'alerte du quart et dans le signalement « jambes la veille de la sortie longue » ; la synthèse de la semaine et le coach les annoncent à part. Elles ne rattrapent pas une séance prévue d'un autre but, et le verdict du programme reste jugé sur les séances prévues.
 - Après la séance, le verdict habituel s'applique (durée, montée, fréquence cardiaque). « Revenir à la séance prévue » annule le remplacement tant que la séance n'est pas faite.
 
 *Rééquilibrage*

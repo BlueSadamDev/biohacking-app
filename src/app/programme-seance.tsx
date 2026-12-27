@@ -172,7 +172,7 @@ function Todo({
           </View>
           <RichText variant="constat" text={replaceText(planned, chosen, result)} />
           <RichText variant="bodySmall" text={replaceAim(planned, chosen)} />
-          {tooMuchIntense(state.sessions, planned.id, chosen) && <RichText variant="bodySmall" text={REPLACE.tooIntense} style={{ color: colors.mid }} />}
+          {tooMuchIntense(state.sessions, planned.id, chosen, state.extras) && <RichText variant="bodySmall" text={REPLACE.tooIntense} style={{ color: colors.mid }} />}
         </Card>
       )}
       {canRebalance && (

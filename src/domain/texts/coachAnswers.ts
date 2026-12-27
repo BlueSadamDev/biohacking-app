@@ -662,7 +662,8 @@ export function writtenAnswer(id: AnswerId, context: CoachContext, settings: Set
       const verdict = str('program', 'verdict');
       const done = num('program', 'done') ?? 0;
       const planned = num('program', 'planned') ?? 0;
-      const week = planned === 0 ? ' Rien n’est prévu cette semaine.' : ` Cette semaine, tu as fait ${countOf(done, 'séance')} sur ${planned}.`;
+      const extra = num('program', 'extra') ?? 0;
+      const week = planned === 0 ? ' Rien n’est prévu cette semaine.' : ` Cette semaine, tu as fait ${countOf(done, 'séance')} sur ${planned}${extra ? `, plus ${extra} en plus` : ''}.`;
       const next = str('program', 'next');
       return say(
         `${place} ${verdict ? `Avancement : ${verdict.toLowerCase()}.` : 'Il me faut une semaine complète pour juger ton avancement.'}${week}`,

@@ -247,6 +247,7 @@ export async function loadProgramSynthesis(now: Date = new Date()): Promise<Load
   const facts = {
     planned: state.sessions.length,
     done: state.sessions.filter(isServed).length,
+    extra: state.extras.filter((x) => !isTaggedDay(x.day, loaded.inputs.periods)).length,
     longMissed: state.sessions.some((s) => s.kind === 'long' && !isServed(s)),
   };
   const { activities, strength } = loaded.inputs;

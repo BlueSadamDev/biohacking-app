@@ -55,29 +55,45 @@ export function replaceVerdict(s: Replaced, r: Replacement, settings: Settings =
 export const missesGoal = (result: { verdict: ReplaceVerdict; reason: ReplaceReason }): boolean =>
   result.verdict !== 'equivalent' && result.reason !== 'hard-instead';
 
-/**
- * Au plus un quart du temps d'endurance en intense : vrai si ce remplacement intense le fait dépasser. Compte les
- * minutes d'endurance et d'intensité de la semaine, faites ou prévues.
- */
+/** Séance faite en plus du programme : ce qu'elle apporte à la semaine. */
+export type ExtraWork = { day: string; minutes: number; legs: boolean; endurance: boolean; hard: boolean };
+
+type WeekSession = Replaced & { id: string; minutes: number; replacement?: Replacement };
+
+/** Part du temps d'endurance de la semaine en intense : séances prévues ou faites, et séances en plus. */
+function hardShare(sessions: readonly WeekSession[], extras: readonly ExtraWork[], settings: Settings): number {
+  const { full, partial } = settings.programWeek.goals.endurance;
+  let total = 0;
+  let hard = 0;
+  const count = (minutes: number, intense: boolean) => {
+    total += minutes;
+    if (intense) hard += minutes;
+  };
+  for (const s of sessions) {
+    const chosen = s.replacement;
+    const counted = chosen ? full.includes(chosen.type) || partial.includes(chosen.type) : ENDURANCE_KINDS.includes(s.kind);
+    if (counted) count(s.minutes, chosen ? chosen.intense : s.kind === 'intensity');
+  }
+  for (const x of extras) if (x.endurance) count(x.minutes, x.hard);
+  return total > 0 ? hard / total : 0;
+}
+
+/** Au plus un quart du temps d'endurance en intense : vrai si ce remplacement intense le fait dépasser. */
 export function tooMuchIntense(
-  sessions: readonly (Replaced & { id: string; minutes: number; replacement?: Replacement })[],
+  sessions: readonly WeekSession[],
   id: string,
   replacement: Replacement,
+  extras: readonly ExtraWork[] = [],
   settings: Settings = SETTINGS,
 ): boolean {
   const changed = sessions.find((s) => s.id === id);
   if (!changed || !replacement.intense || changed.kind === 'intensity') return false;
-  const { full, partial } = settings.programWeek.goals.endurance;
-  let total = 0;
-  let hard = 0;
-  for (const s of sessions) {
-    const chosen = s.id === id ? replacement : s.replacement;
-    const counted = chosen ? full.includes(chosen.type) || partial.includes(chosen.type) : ENDURANCE_KINDS.includes(s.kind);
-    if (!counted) continue;
-    total += s.minutes;
-    if (chosen ? chosen.intense : s.kind === 'intensity') hard += s.minutes;
-  }
-  return total > 0 && hard / total > settings.programReplace.maxHardShare;
+  const after = sessions.map((s) => (s.id === id ? { ...s, replacement } : s));
+  return hardShare(after, extras, settings) > settings.programReplace.maxHardShare;
 }
+
+/** Une séance intense faite en plus fait dépasser le quart. */
+export const extrasTooIntense = (sessions: readonly WeekSession[], extras: readonly ExtraWork[], settings: Settings = SETTINGS): boolean =>
+  extras.some((x) => x.endurance && x.hard) && hardShare(sessions, extras, settings) > settings.programReplace.maxHardShare;
 
 const ENDURANCE_KINDS: readonly SessionKind[] = ['endurance', 'run', 'long', 'intensity'];

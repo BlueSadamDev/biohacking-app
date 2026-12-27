@@ -202,8 +202,8 @@ export function weekTotalsText(now: Totals, usual: number | null): string {
 }
 
 /** En bref, dans l'onglet Programme : séances faites, ce qui progresse, et la sortie longue si elle a sauté. */
-export function synthesisHeadline(done: number, planned: number, up: readonly ProgressLine[], longMissed: boolean): string {
-  const count = `*${countOf(done, 'séance')} sur ${planned}*.`;
+export function synthesisHeadline(done: number, planned: number, up: readonly ProgressLine[], longMissed: boolean, extra = 0): string {
+  const count = `*${countOf(done, 'séance')} sur ${planned}*${extra ? `, plus ${extra} en plus` : ''}.`;
   const first = up[0];
   const progress = first && (first.measure === 'oneRm' ? `${cap(LIFT[first.key as Exercise].yours)} progresse` : first.measure === 'pace' ? 'Ta course progresse' : 'Ta montée progresse');
   if (progress && longMissed) return `${count} ${progress}, mais ta sortie longue a sauté.`;

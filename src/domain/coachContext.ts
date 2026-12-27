@@ -723,7 +723,7 @@ function programSection(i: CoachInputs): CoachSection[] {
   else parts.push(`départ le ${fullDate(x.plan.start)}`);
   if (paused) parts.push('en pause pendant ta période, rien n’est compté en retard');
   else if (verdict) parts.push(`avancement : ${VERDICT_TEXT[verdict].toLowerCase()}`);
-  if (running && sessions.length) parts.push(`séances faites cette semaine : ${done} sur ${sessions.length}`);
+  if (running && sessions.length) parts.push(`séances faites cette semaine : ${done} sur ${sessions.length}${current.others.length ? `, plus ${current.others.length} en plus` : ''}`);
   if (next) parts.push(`prochaine séance : ${plannedTitle(next).toLowerCase()} (${plannedDetail(next).toLowerCase()})`);
   return [
     section('program', 'Programme', parts.join(', '), {
@@ -737,6 +737,7 @@ function programSection(i: CoachInputs): CoachSection[] {
       weeks: x.plan.weeks.length,
       done,
       planned: sessions.length,
+      extra: current.others.length,
       next: next ? plannedTitle(next) : null,
       nextDetail: next ? plannedDetail(next) : null,
     }),

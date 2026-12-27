@@ -1091,7 +1091,10 @@ Maquettes : canevas « Aube – Lot 7, Programme » (valeurs fictives). Rien n'e
 - « À compléter » (`infoText`) : montée, note d'effort ou séries manquantes. « Passée » (neutre) : plus de 2 jours après
   le jour prévu ; la sortie longue reste « À faire » jusqu'à dimanche.
 - Verdict et cibles seulement une fois le programme commencé ; pas de verdict avant une semaine complète, ni pendant une
-  période (« Programme en pause »). « Autres activités de la semaine » : celles qui ne servent aucune séance prévue.
+  période (« Programme en pause »).
+- Séance faite en plus (elle ne sert aucune séance prévue) : dans la même liste, à sa date, pastille « En plus » ; le
+  compte dit « N en plus ». Sous la liste, une phrase `mid` si elle met des jambes la veille de la sortie longue, ou si
+  elle fait passer plus d'un quart de l'endurance en intense.
 - Accueil : une ligne dans « Ton plan du jour » (montagne, but, durée, coche si faite), seulement s'il y a une séance ce
   jour-là. Si la récupération est basse ou la cible d'effort dépassée, elle rappelle que la cible passe d'abord.
 

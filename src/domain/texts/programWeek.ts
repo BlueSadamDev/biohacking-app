@@ -48,7 +48,9 @@ export const PROGRAM_WEEK = {
   pack: 'Sac',
   how: 'Comment faire',
   counts: 'Compte aussi',
-  others: 'Autres activités de la semaine',
+  extra: 'En plus',
+  extraLegs: 'Tu as travaillé les jambes en plus, la veille de ta sortie longue : *change son jour* si tu peux.',
+  extraIntense: 'Avec ta séance en plus, *plus d’un quart* de ton temps d’endurance est en intense : garde la suite douce.',
   attach: 'Rattacher à une autre séance',
   attachNone: 'Aucune séance prévue',
   attachAuto: 'Laisser Aube choisir',
@@ -117,8 +119,12 @@ export function weekCount(state: WeekState): string {
   const count = (v: MatchVerdict) => state.sessions.filter((s) => s.match?.verdict === v).length;
   const done = count('equivalent') + count('incomplete');
   const partial = count('partial');
-  return [done ? countOf(done, 'faite', 'faites') : '', partial ? `${partial} en partie` : ''].filter(Boolean).join(', ');
+  const extra = state.others.length;
+  return [done ? countOf(done, 'faite', 'faites') : '', partial ? `${partial} en partie` : '', extra ? `${extra} en plus` : ''].filter(Boolean).join(', ');
 }
+
+export const extraWarningText = (warning: 'legs-before-long' | 'too-intense' | null): string | null =>
+  warning === 'legs-before-long' ? PROGRAM_WEEK.extraLegs : warning === 'too-intense' ? PROGRAM_WEEK.extraIntense : null;
 
 /** Constat de la semaine : une seule chose à garder en tête. */
 export function weekText(view: Pick<ProgramWeekView, 'current' | 'paused'>, today?: string): string {

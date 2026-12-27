@@ -27,7 +27,7 @@ import {
 } from './program';
 import { sessionMinutes } from './sessionEffort';
 import { SETTINGS, type Settings } from './settings';
-import type { ProgramReplacements, Rebalance, Replacement } from './programReplace';
+import { extrasTooIntense, type ExtraWork, type ProgramReplacements, type Rebalance, type Replacement } from './programReplace';
 import { hasWorkZone, type WorkZone } from './workZone';
 import type { Exercise, StrengthEntry } from './strength';
 import type { ZoneMinutes } from './zones';
@@ -340,6 +340,8 @@ export type WeekState = {
   sessions: PlannedState[];
   /** Activités de la semaine sans séance prévue. */
   others: CorrectedSession[];
+  /** Ce qu'elles apportent à la semaine, dans le même ordre. */
+  extras: ExtraWork[];
 };
 export type FactsOf = (s: CorrectedSession) => SessionFacts;
 
@@ -417,7 +419,38 @@ export function weekState(
       replacement: replacements.get(x.id),
     })),
     others: inWeek.filter((s) => !used.has(s.id)),
+    extras: inWeek.filter((s) => !used.has(s.id)).map((s) => extraWork(s, factsOf(s), settings)),
   };
+}
+
+/** « Cette semaine » : séances prévues et séances en plus, dans l'ordre des jours. */
+export function weekRows(state: WeekState): ({ day: string; session: PlannedState } | { day: string; extra: CorrectedSession })[] {
+  return [
+    ...state.sessions.map((session) => ({ day: session.day, session })),
+    ...state.others.map((extra) => ({ day: dayKey(extra.start), extra })),
+  ].sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** Jambes, endurance et intensité d'une séance en plus, avec les mêmes règles que le jugement d'une séance prévue. */
+function extraWork(s: CorrectedSession, facts: SessionFacts, settings: Settings): ExtraWork {
+  const p = settings.programWeek;
+  const { full, partial } = p.goals.endurance;
+  const hard = zoneShare(facts.zones, [2, 3, 4]);
+  return {
+    day: dayKey(s.start),
+    minutes: sessionMinutes(s),
+    legs: facts.legs === true || (hasWorkZone(s.exerciseType, settings) && (facts.zone === 'lower' || facts.zone === 'full')),
+    endurance: full.includes(s.exerciseType) || partial.includes(s.exerciseType),
+    // Sans mesure ni note, on ne dit pas qu'elle était intense.
+    hard: hard !== null ? hard > p.maxHardShare : (facts.rpe ?? 0) > p.easyMaxRpe,
+  };
+}
+
+/** À signaler à cause d'une séance en plus : des jambes la veille de la sortie longue, ou trop d'intense. */
+export function extraWarning(state: WeekState, settings: Settings = SETTINGS): 'legs-before-long' | 'too-intense' | null {
+  const long = state.sessions.filter((s) => s.kind === 'long' && !s.movedAway && !s.activity && !s.passed);
+  if (state.extras.some((x) => x.legs && long.some((l) => daysBetween(x.day, l.day) === 1))) return 'legs-before-long';
+  return extrasTooIntense(state.sessions, state.extras, settings) ? 'too-intense' : null;
 }
 
 /** Buts reportés : ajoutés à un jour libre, ou mis à la place d'une endurance douce. La semaine seulement. */
@@ -529,7 +562,7 @@ export function phaseTargets(
     ),
     longest: target(Math.max(0, ...walks.map(sessionMinutes)), Math.max(0, ...weeks.map((x) => x.longMinutes))),
     climb: target(Math.max(0, ...walks.map((s) => s.elevationM ?? 0)), climbGoal),
-    legs: climbGoal > 0 ? null : target(legs.filter(isServed).length, legs.length),
+    legs: climbGoal > 0 ? null : target(legs.filter(isServed).length + current.extras.filter((x) => x.legs).length, legs.length),
     regular: target(complete.filter((s) => s.done / s.planned >= settings.programWeek.regularShare).length, complete.length),
     strength: target(lifts.filter(isServed).length, lifts.length),
     lift: step?.exercise && lifted > 0 ? target(lifted, step.kg ?? 0) : null,

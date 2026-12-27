@@ -127,7 +127,7 @@ maybe('bilans sportifs, de la base à l’écran', () => {
     expect(await loadProgramSynthesis(setNow(new Date(at(6, 16, 9))))).toBeNull();
     const loaded = (await loadProgramSynthesis(setNow(new Date(at(6, 23, 9)))))!;
     expect(loaded).toMatchObject({ week: 1, of: plan.weeks.length });
-    expect(loaded.synthesis.headline).toMatch(/^\*\d séances? sur \d\*\./);
+    expect(loaded.synthesis.headline).toMatch(/^\*\d séances? sur \d\*(, plus \d en plus)?\./);
     expect(loaded.synthesis.figures.length).toBeGreaterThan(0);
   });
 });

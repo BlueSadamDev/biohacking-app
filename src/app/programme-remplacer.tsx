@@ -111,7 +111,7 @@ export default function ReplaceSessionScreen() {
               </View>
               <RichText variant="constat" text={replaceText(session, choice, result)} />
               <RichText variant="bodySmall" text={replaceAim(session, choice)} />
-              {data && tooMuchIntense(data.week.sessions, session.id, choice) && (
+              {data && tooMuchIntense(data.week.sessions, session.id, choice, data.week.extras) && (
                 <RichText variant="bodySmall" text={REPLACE.tooIntense} style={{ color: colors.mid }} />
               )}
             </Card>

@@ -17,7 +17,7 @@ function facts(json: string): string[] {
   }
 }
 
-const KINDS: CoachExchange['kind'][] = ['answer', 'fallback', 'stopped'];
+const KINDS: CoachExchange['kind'][] = ['answer', 'fallback', 'stopped', 'unknown'];
 
 const fromRow = (r: Row): CoachExchange => ({
   id: r.id,
@@ -41,6 +41,15 @@ export async function saveExchange(e: CoachExchange): Promise<void> {
 }
 
 /** Les échanges les plus récents (au plus `historyShown`), du plus ancien au plus récent. */
+/** Questions restées sans réponse, les plus récentes d'abord. */
+export async function loadUnknownQuestions(limit: number): Promise<{ createdMs: number; question: string }[]> {
+  const db = await getDb();
+  return db.getAllAsync<{ createdMs: number; question: string }>(
+    "SELECT created_ms AS createdMs, question FROM coach_message WHERE kind = 'unknown' ORDER BY created_ms DESC LIMIT ?",
+    limit,
+  );
+}
+
 export async function loadExchanges(): Promise<CoachExchange[]> {
   const db = await getDb();
   const rows = await db.getAllAsync<Row>(

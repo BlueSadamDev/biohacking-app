@@ -1187,6 +1187,8 @@ Bilans sportifs (F15). Valeurs des maquettes fictives ; textes et règles dans d
 - Trait de séparation, puis section « Tes questions » (« Aujourd’hui ») : seuls les échanges du jour, et la ligne
   « Conversations précédentes ». Ensuite « Demande-lui ».
 - Le bilan ne demande plus de modèle : sans modèle, il s'affiche, et la carte d'installation est dans « Tes questions ».
+- Questions tapées : la réponse arrive en général tout de suite ; plus d’essais successifs affichés. Contrôle des
+  données : carte « Questions sans réponse ».
 - Textes et choix des phrases : docs/BILAN_SEMAINE_TEXTES.md.
 
 ### Actions de la semaine dernière

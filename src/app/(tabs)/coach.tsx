@@ -65,7 +65,7 @@ export default function CoachScreen() {
   const [exchanges, setExchanges] = useState<CoachExchange[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [draft, setDraft] = useState('');
-  const [pending, setPending] = useState<{ question: string; attempt: number } | null>(null);
+  const [pending, setPending] = useState<{ question: string } | null>(null);
   /** Version de développement seulement : pourquoi la dernière réponse a été refusée. */
   const [devReasons, setDevReasons] = useState<{ id: string; text: string } | null>(null);
   const session = useRef<ChatSession | null>(null);
@@ -163,12 +163,10 @@ export default function CoachScreen() {
       setDraft('');
       setError(null);
       follow.current = true;
-      setPending({ question, attempt: 0 });
+      setPending({ question });
       if (!session.current) session.current = new ChatSession();
       try {
-        const exchange = await session.current.ask(question, (t) => {
-          if (t === '') setPending((p) => (p ? { ...p, attempt: p.attempt + 1 } : p));
-        });
+        const exchange = await session.current.ask(question);
         if (exchange) {
           const all = visibleExchanges([...exchanges, exchange], dayKey(new Date()));
           setExchanges(all);
@@ -288,11 +286,6 @@ export default function CoachScreen() {
                         <ActivityIndicator color={colors.text} />
                         <AppText variant="small">{COACH.preparingAnswer}</AppText>
                       </View>
-                      {COACH.attempt(pending.attempt) ? (
-                        <AppText variant="small" style={styles.soft}>
-                          {COACH.attempt(pending.attempt)}
-                        </AppText>
-                      ) : null}
                     </View>
                   )}
                   {exchanges.length > 0 && <AppText style={styles.notice}>{COACH.separateAnswers}</AppText>}

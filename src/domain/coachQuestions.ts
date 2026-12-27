@@ -15,7 +15,8 @@ export type CoachExchange = {
   answer: string;
   facts: string[];
   /** 'answer' : conseil du modèle ; 'fallback' : conseil de repli ; 'stopped' : arrêté. */
-  kind: 'answer' | 'fallback' | 'stopped';
+  /** `unknown` : question à laquelle l'app n'a pas su répondre (listée dans « Contrôle des données »). */
+  kind: 'answer' | 'fallback' | 'stopped' | 'unknown';
 };
 
 const key = (q: string) => q.toLowerCase().replace(/[^a-zà-ÿ0-9]+/g, ' ').trim();

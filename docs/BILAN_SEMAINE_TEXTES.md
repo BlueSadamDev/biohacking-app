@@ -1,6 +1,6 @@
 # Bilan du dimanche et réponses libres : textes à relire
 
-**Rien n’est encore codé.** Tous les chiffres sont inventés : l’app mettra les tiens. Barre, corrige ou ajoute ce que tu veux ; une phrase que tu ne dirais pas doit partir.
+**Textes validés et codés le 27 décembre 2026** (voir « Écarts » à la fin). Tous les chiffres sont inventés : l’app mettra les tiens. Barre, corrige ou ajoute ce que tu veux ; une phrase que tu ne dirais pas doit partir.
 
 ## 1. Le style
 
@@ -241,3 +241,9 @@ Le modèle ne rédige plus : il choisit dans une liste fermée le **sujet**, le 
 4. Quelles questions poses-tu, ou poserais-tu, au coach ? Trois ou quatre exemples m’aideraient.
 
 Les seuils (10 points, 1 heure, 20 g…) sont des choix pratiques, sans étude derrière. Ils iront dans `settings.ts` et se régleront à l’usage.
+
+## Écarts entre ce document et l’app
+
+- **Question floue** : pas de boutons « sommeil ou récupération ? ». L’app dit qu’elle n’a pas compris et cite deux questions.
+- **« J’ai dormi combien ? » et « la semaine dernière »** : un jour des 7 derniers ; une comparaison avec un mois ou avec les 7 jours d’avant, sur les 130 derniers jours.
+- **Sans modèle installé** : le champ de question reste masqué, comme avant.

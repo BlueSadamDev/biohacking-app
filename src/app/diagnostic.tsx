@@ -56,6 +56,8 @@ import {
   WRITE_ERRORS,
 } from '@/domain/texts/reglages';
 import { loadLastWriteError } from '@/db/writeErrors';
+import { loadUnknownQuestions } from '@/db/coachMessages';
+import { UNKNOWN_QUESTIONS } from '@/domain/texts/freeQuestions';
 import { loadCoachRuns } from '@/db/coachRuns';
 import { summarizeCoachRuns, type CoachRunSummary } from '@/domain/coachRuns';
 import type { WriteError } from '@/domain/writeErrors';
@@ -277,6 +279,7 @@ export default function InventoryScreen() {
           <SyncRunsSection runs={runs} />
           <WriteErrorSection />
           <CoachRunsSection />
+          <UnknownQuestionsSection />
           <HistorySection onDone={reload} />
           <SessionTypesSection types={types} />
           <LoadCheckSection checks={checks} />
@@ -978,6 +981,29 @@ function CoachRunsSection() {
       {summary.map((m) => (
         <Text key={m.model} style={styles.block}>
           {`${m.model} : ${COACH_RUNS.count(m.count)}\n${COACH_RUNS.detail(m.firstTry, m.retried, m.salvaged, m.fallback, m.stopped)}\n${COACH_RUNS.mean(m.meanMs)}`}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+/** Questions tapées auxquelles l'app n'a pas su répondre (lot 8). */
+function UnknownQuestionsSection() {
+  const [list, setList] = useState<{ createdMs: number; question: string }[] | null>(null);
+  useEffect(() => {
+    loadUnknownQuestions(SETTINGS.coach.questions.unknownShown)
+      .then(setList)
+      .catch(() => setList(null));
+  }, []);
+  if (list === null) return null;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{UNKNOWN_QUESTIONS.title}</Text>
+      <Text style={styles.muted}>{UNKNOWN_QUESTIONS.help}</Text>
+      {list.length === 0 && <Text style={styles.block}>{UNKNOWN_QUESTIONS.none}</Text>}
+      {list.map((q) => (
+        <Text key={q.createdMs} style={styles.block}>
+          {q.question}
         </Text>
       ))}
     </View>

@@ -1237,6 +1237,12 @@ export const SETTINGS = {
      */
     questions: {
       maxLength: 200,
+      /** Lot 8 : jours relus pour répondre (« Je dors mieux qu’en novembre ? »). */
+      historyDays: 130,
+      /** Lot 8 : longueur laissée au modèle pour choisir un sujet (un numéro). */
+      classifierTokens: 8,
+      /** Lot 8 : questions sans réponse montrées dans « Contrôle des données ». */
+      unknownShown: 20,
       /** Échanges lus pour l'onglet Coach (les plus récents) ; au plus ceux du jour y sont affichés. */
       historyShown: 20,
       maxSuggestions: 3,

@@ -699,6 +699,42 @@ Décidé le 27 décembre 2026, **à coder après le test et la fusion du lot 8**
 - Pour une séance d'intensité, proposer des efforts d'au moins 2 minutes, 15 minutes au total.
 - Recherche (résumés lus le 27 décembre 2026, à reprendre dans la fiche L21) : [Milanović 2015](https://link.springer.com/10.1007/s40279-015-0365-0) (fractionné et endurance continue améliorent tous deux la VO2max), [effet des efforts longs, 2019](https://pubmed.ncbi.nlm.nih.gov/30733142/), [répartition polarisée, 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11329428/).
 
+**Précisions de l'étape 0 (27 décembre 2026, validées)**
+
+*Zone travaillée*
+
+- Types concernés : musculation, haltérophilie et cross training (types corrigés compris). Saisie dans « Ta séance » (musculation, avec les séries) et « Note ta séance » (les autres). Modifiable tant que la séance y figure.
+- Proposition pré-cochée : squat ou soulevé de terre noté, Bas ; développé couché seul, Haut ; les deux, Complet ; sinon ma dernière réponse pour le même jour de la semaine ; sinon rien. Elle n'est gardée que si je touche « Enregistrer » ; un second toucher la retire.
+- « Force des jambes » du programme : squat ou soulevé de terre noté, « Équivalent » ; sinon Bas ou Complet, « En partie » ; Haut, « Autre apport » ; sans séries ni zone, « À compléter » (cross training : « En partie », comme aujourd'hui).
+- Jambes la veille de la sortie longue : Aube ne propose jamais une séance de force des jambes ce jour-là (rééquilibrage compris) et prévient si je l'y mets.
+- Équilibre : les bilans du mois, du trimestre et de l'année disent le nombre de séances du haut, du bas et complètes, dès 4 séances notées. Aucune alerte, aucun jugement.
+- Récupération par type de séance : musculation séparée en haut, bas et complet seulement quand chaque zone présente a au moins 6 séances ; sinon une seule ligne « Musculation ».
+
+*Remplacer une séance*
+
+- Remplaçables : endurance douce, intensité, montée, sortie longue et sorties de course, force des jambes. Non remplaçables : les sorties en relief, les étapes de contrôle et les séances du programme Force (seul l'exercice visé fait progresser sa charge).
+- Choix : l'activité, puis « Douce » (zone 2) ou « Intense » (fractionné) ; la zone en plus pour une musculation ou un cross training qui remplace la force des jambes.
+- Verdict annoncé : le plus faible entre ce que permet le type d'activité (table de L21) et l'intensité (tableau ci-dessus). « Pas équivalent » avant la séance devient « Autre apport » après.
+- Force des jambes remplacée par une musculation ou un cross training : Bas ou Complet, « En partie » (« Équivalent » après la séance si un squat ou un soulevé de terre est noté) ; Haut, « Pas équivalent ».
+- Montée (absente du tableau ci-dessus) : escaliers, tapis incliné ou randonnée avec montée, « Équivalent » ; vélo, course, elliptique, natation ou musculation du bas, « En partie ».
+- Durée à viser : celle de la séance prévue. Aucune conversion d'un sport à l'autre.
+- Après la séance, le verdict habituel s'applique (durée, montée, fréquence cardiaque). « Revenir à la séance prévue » annule le remplacement tant que la séance n'est pas faite.
+
+*Rééquilibrage*
+
+- Proposé quand le but est manqué (« Pas équivalent », ou « En partie » par le type ou la zone). Une endurance faite en intense sert le but : seule l'alerte du quart s'affiche.
+- Choix, seulement ceux qui sont possibles : déplacer le but à un jour disponible et libre d'ici dimanche ; remplacer une séance d'endurance douce pas encore faite ; le laisser passer.
+- L'alerte du quart compte les minutes d'endurance et d'intensité de la semaine, faites ou prévues.
+
+**Découpage** (une PR par étape)
+
+0. Documents et maquettes (canevas « Aube – Lot 9, zone travaillée et remplacement »).
+1. Zone travaillée : saisie, proposition, programme, récupération, bilans.
+2. Remplacer une séance : verdict annoncé puis vérifié.
+3. Rééquilibrage de la semaine et alerte du quart.
+
+*Condition de passage : la zone notée sur 6 séances et un remplacement dont je juge le verdict juste.*
+
 ## 5. Indicateurs et règles de calcul
 
 Tous les indicateurs se comparent à ma propre norme : une valeur n'est « mauvaise » que si elle sort de ma plage habituelle. Il faut donc environ 3 à 4 semaines de données avant d'activer les alertes (phase de calibration). Les seuils ci-dessous sont des valeurs de départ, tous réglables.

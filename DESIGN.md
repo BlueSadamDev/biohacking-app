@@ -1203,6 +1203,26 @@ Bilans sportifs (F15). Valeurs des maquettes fictives ; textes et règles dans d
 - Bilan du mois : la même section, après les progrès ; absente si la comparaison est impossible.
 
 
+## Écrans du lot 9
+Maquettes : canevas « Aube – Lot 9, zone travaillée et remplacement » (valeurs fictives). Règles : F16.
+
+### Zone travaillée (étape 1)
+- « Ta séance » et « Note ta séance » : carte « Zone travaillée » au-dessus de l'effort, trois choix égaux de 56 px
+  (« Haut », « Bas », « Complet »), sélection comme le sélecteur 1 à 5. Dessous, en petit, d'où vient la proposition et
+  « Facultatif ». Un second toucher retire la réponse. Absente pour les autres activités.
+
+### Remplacer une séance (étape 2)
+- Séance pas encore faite : bouton secondaire « Remplacer cette séance » (absent si elle ne se remplace pas).
+- Écran « Remplacer la séance » : la séance prévue en une phrase, « Par quoi ? » (6 activités fréquentes et « Voir tous les
+  types »), « Intensité » (« Douce », « Intense »), puis « Ce que ça vaut » : pastille « Équivalent » `good`, « En partie »
+  `mid`, « Pas équivalent » neutre, une phrase, la durée à viser. « Remplacer » (principal), « Garder la séance prévue ».
+- Onglet Programme : la ligne de la séance dit « à la place : cross training », et « Revenir à la séance prévue » dans
+  l'analyse.
+
+### Rééquilibrer la semaine (étape 3)
+- Un constat, puis les choix en cartes à un seul choix (deux au plus, et « La laisser passer »), « Valider ». Rien n'est
+  changé sans ce toucher. Alerte du quart : une phrase en `mid` sous le verdict.
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.

@@ -600,6 +600,11 @@ Aube n'a qu'une personne et peu de jours de données. Ce référentiel apporte c
 | Intensité | fractionné, course ou vélo intenses, cross training intense | séance modérée | séance douce |
 
 - Équivalent : au moins 80 % de la durée prévue ; en partie : au moins 40 %.
+
+**Remplacement d'une séance (lot 9, F16)** : résumés lus le 27 décembre 2026.
+- Fractionné et endurance continue améliorent tous deux la VO2max ([Milanović 2015](https://link.springer.com/10.1007/s40279-015-0365-0)).
+- Les efforts d'au moins 2 minutes, 15 minutes au total, donnent les meilleurs gains ([revue de 2019](https://pubmed.ncbi.nlm.nih.gov/30733142/)) : durée proposée pour une séance d'intensité.
+- Répartition « polarisée », surtout du doux ([revue de 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11329428/)) : au plus un quart du temps d'endurance en intense. Choix pratique, les études portant surtout sur des sportifs d'endurance entraînés.
 - Objectif course : le vélo ou la natation ne donnent qu'« En partie » pour une sortie de course.
 
 **Conséquences pour Aube** : trois verdicts en mots, jamais de pourcentage ; les sorties longues en relief et les étapes de contrôle d'un sommet ne se remplacent pas ; mon rattachement manuel l'emporte.

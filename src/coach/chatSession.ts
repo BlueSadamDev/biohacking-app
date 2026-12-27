@@ -1,23 +1,20 @@
-// Coach IA (lot 4, étape C6) : questions libres de l'onglet Coach.
-// Le modèle est chargé à la première question, gardé tant que l'onglet est affiché, puis libéré
-// (release) quand on le quitte. Chaque question est traitée à part (pas de mémoire des précédentes).
+// Coach IA : questions tapées de l'onglet Coach (lot 8 ; docs/BILAN_SEMAINE_TEXTES.md, partie 9).
+// L'app reconnaît la question et écrit la réponse. Seulement quand elle ne la reconnaît pas, le modèle est chargé pour
+// choisir un sujet dans une liste fermée : il ne rédige rien. Gardé tant que l'onglet est affiché, puis libéré.
 
-import { saveExchange } from '@/db/coachMessages';
+import { loadExchanges, saveExchange } from '@/db/coachMessages';
 import { recordCoachRun } from '@/db/coachRuns';
-import { describeProblem } from '@/domain/coachGuard';
-import { questionTask, type CoachExchange } from '@/domain/coachQuestions';
-import { coachRunResult } from '@/domain/coachRuns';
-import { appAnswer } from '@/domain/coachPrompt';
-import { runCoach, type CoachOutcome } from '@/domain/coachRun';
+import { loadReviewData } from '@/db/sportReviewData';
+import type { CoachExchange } from '@/domain/coachQuestions';
+import { addDays, dayKey } from '@/domain/dates';
+import { answerFromChoice, classifierPrompt, freeAnswer, unknownAnswer, type FreeAnswer, type FreeInput } from '@/domain/freeQuestions';
+import { SETTINGS } from '@/domain/settings';
 
 import { loadCoachContext } from './contextLoader';
 import { LlamaCoachModel } from './llamaModel';
 import { getInstalledModel } from './modelStore';
 
-/**
- * Raisons des refus de la dernière question (affichées seulement dans la version de développement),
- * sans les chiffres écrits par le modèle : ils pourraient reprendre une vraie valeur de santé.
- */
+/** Version de développement : le choix brut du modèle pour la dernière question. */
 export let lastChatRejections: string[] = [];
 
 export class ChatSession {
@@ -26,77 +23,81 @@ export class ChatSession {
   private running = false;
   private closing = false;
 
-  /** Pose une question au coach, enregistre l'échange et le renvoie (null sans modèle installé). */
-  async ask(question: string, onText: (text: string) => void, now: Date = new Date()): Promise<CoachExchange | null> {
-    const installed = getInstalledModel();
-    if (!installed || this.running) return null;
+  /** Pose une question au coach, enregistre l'échange et le renvoie (null si une réponse est déjà en cours). */
+  async ask(question: string, now: Date = new Date()): Promise<CoachExchange | null> {
+    if (this.running) return null;
     this.running = true;
     this.closing = false;
+    lastChatRejections = [];
     try {
-      // Attente vue par l'utilisateur, chargement du modèle compris (première question).
-      const startedMs = Date.now();
-      const context = await loadCoachContext(now);
-      const task = questionTask(context, question);
-      // Réponse écrite par l'app (hors sujet, chiffre manquant) : inutile de charger le modèle.
-      const direct = appAnswer(context, task);
-      let out: Pick<CoachOutcome, 'kind' | 'text' | 'facts' | 'rejections' | 'rejectedTexts' | 'removed'>;
-      if (direct) {
-        out = { kind: 'fallback', text: direct.text, facts: direct.facts, rejections: [], rejectedTexts: [], removed: [] };
-      } else {
-        // Modèle libéré par l'app entre deux questions (app passée en arrière-plan) : on en recharge un.
-        if (this.model?.interrupted) await this.release();
-        if (!this.model) {
-          // Référence gardée avant le chargement : « Arrêter » pendant le chargement est pris en compte.
-          this.model = new LlamaCoachModel(installed.uri);
-          this.loaded = false;
-        }
-        const model = this.model;
-        if (!this.loaded) {
-          await model.load();
-          this.loaded = true;
-        }
-        const outcome = await runCoach(model, context, task, onText);
-        out = outcome;
-        if (outcome.attempts > 0) {
-          await recordCoachRun({
-            startedMs,
-            model: installed.label,
-            task: 'question',
-            result: coachRunResult(outcome),
-            attempts: outcome.attempts,
-            totalMs: Date.now() - startedMs,
-          });
-        }
-      }
-      // Version de développement : raisons et textes refusés, chaque chiffre masqué.
-      lastChatRejections = out.rejections.map((r, i) => {
-        const reasons = r.map((p) => (p.kind === 'number' ? 'chiffre écrit par le modèle' : describeProblem(p))).join(' ; ');
-        const refused = (out.rejectedTexts[i] ?? '').replace(/\d/g, '•');
-        return `essai ${i + 1} : ${reasons}\n« ${refused} »`;
-      });
-      // Phrases retirées de la réponse affichée (chiffres masqués).
-      for (const r of out.removed) {
-        const reason = r.problem.kind === 'number' ? 'chiffre écrit par le modèle' : describeProblem(r.problem);
-        lastChatRejections.push(`phrase retirée (${reason}) :\n« ${r.sentence.replace(/\d/g, '•')} »`);
+      const today = dayKey(now);
+      const [context, data, recent] = await Promise.all([
+        loadCoachContext(now),
+        loadReviewData(addDays(today, -SETTINGS.coach.questions.historyDays), now),
+        loadExchanges(),
+      ]);
+      const previous = [...recent].reverse().find((e) => dayKey(e.createdMs) === today)?.question ?? null;
+      const input: FreeInput = { context, data, previous, now };
+      let answer: FreeAnswer | null = freeAnswer(question, input);
+      let stopped = false;
+      if (!answer) {
+        const chosen = await this.classify(question);
+        stopped = chosen === 'stopped';
+        answer = chosen === null || chosen === 'stopped' ? unknownAnswer(question) : answerFromChoice(chosen.text, question, input);
       }
       const exchange: CoachExchange = {
         id: `${now.getTime()}`,
         createdMs: now.getTime(),
         question,
-        answer: out.text,
-        facts: out.facts,
-        kind: out.kind,
+        answer: stopped ? '' : answer.text,
+        facts: stopped ? [] : answer.facts,
+        kind: stopped ? 'stopped' : answer.unknown ? 'unknown' : 'answer',
       };
-      if (out.kind === 'stopped') {
-        // Un modèle arrêté ne génère plus rien : on le libère, il sera rechargé à la prochaine question.
-        await this.release();
-      }
+      // Un modèle arrêté ne génère plus rien : on le libère, il sera rechargé à la prochaine question.
+      if (stopped) await this.release();
       await saveExchange(exchange);
       return exchange;
     } finally {
       this.running = false;
       // Onglet quitté pendant la réponse : on libère maintenant que la génération est terminée.
       if (this.closing) await this.release();
+    }
+  }
+
+  /** Le numéro choisi par le modèle ; null sans modèle installé ou s'il échoue. */
+  private async classify(question: string): Promise<{ text: string } | 'stopped' | null> {
+    const installed = getInstalledModel();
+    if (!installed) return null;
+    const startedMs = Date.now();
+    try {
+      // Modèle libéré par l'app entre deux questions (app passée en arrière-plan) : on en recharge un.
+      if (this.model?.interrupted) await this.release();
+      if (!this.model) {
+        // Référence gardée avant le chargement : « Arrêter » pendant le chargement est pris en compte.
+        this.model = new LlamaCoachModel(installed.uri);
+        this.loaded = false;
+      }
+      const model = this.model;
+      if (!this.loaded) {
+        await model.load();
+        this.loaded = true;
+      }
+      const { system, user } = classifierPrompt(question);
+      const res = await model.generate(system, user, SETTINGS.coach.questions.classifierTokens, () => undefined);
+      if (res.stopped) return 'stopped';
+      lastChatRejections = [`choix du modèle : ${res.text}`];
+      await recordCoachRun({
+        startedMs,
+        model: installed.label,
+        task: 'question',
+        result: /[1-9]/.test(res.text) ? 'first-try' : 'fallback',
+        attempts: 1,
+        totalMs: Date.now() - startedMs,
+      }).catch(() => undefined);
+      return { text: res.text };
+    } catch {
+      await this.release();
+      return null;
     }
   }
 

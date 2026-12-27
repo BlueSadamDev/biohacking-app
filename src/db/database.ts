@@ -518,6 +518,38 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (program_id, week)
   );
   `,
+  // 30 – Lot 8 (étape 1) : bilans sportifs (mois, trimestre, année) et actions suivies. Ajout seulement.
+  `
+  CREATE TABLE sport_review (
+    id TEXT PRIMARY KEY NOT NULL,
+    kind TEXT NOT NULL,
+    period_start TEXT NOT NULL,
+    period_end TEXT NOT NULL,
+    content_json TEXT NOT NULL,
+    created_ms INTEGER NOT NULL,
+    read_ms INTEGER
+  );
+  CREATE TABLE sport_action (
+    id TEXT PRIMARY KEY NOT NULL,
+    review_id TEXT NOT NULL,
+    topic TEXT NOT NULL,
+    rule_json TEXT NOT NULL,
+    check_json TEXT NOT NULL,
+    start_day TEXT NOT NULL,
+    end_day TEXT NOT NULL,
+    attempt INTEGER NOT NULL,
+    outcome_json TEXT,
+    checked_by TEXT
+  );
+  `,
+  // 31 – Lot 8 (étape 2) : partie « Sport » du bilan de la semaine (JSON ; vide pour les bilans d'avant).
+  `
+  ALTER TABLE coach_review ADD COLUMN sport_json TEXT;
+  `,
+  // Lot 8 : bilan du dimanche écrit par l'app (titre, et remarque dite).
+  `
+  ALTER TABLE coach_review ADD COLUMN story_json TEXT;
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

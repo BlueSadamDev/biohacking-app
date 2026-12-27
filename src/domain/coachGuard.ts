@@ -13,7 +13,7 @@
 
 import type { CoachContext } from './coachContext';
 import { unknownNumbers } from './coachNumbers';
-import { focusSections, type CoachTask } from './coachPrompt';
+import { focusSections, weeklyActionCount, type CoachTask } from './coachPrompt';
 import { SETTINGS, type GuardPolicy, type Settings } from './settings';
 
 export type GuardProblem =
@@ -257,9 +257,9 @@ export function checkAnswer(
   });
   let lines = repairedLines.filter((l) => l !== '');
 
-  // 2. Bilan : il demande exactement `max` actions (numérotées, ou avec un tiret) ; les actions en trop sont retirées.
+  // 2. Bilan : il demande `max` actions exactement (deux, ou celles que l'app n'a pas écrites ; numérotées, ou avec un tiret) ; les actions en trop sont retirées.
   if (task?.kind === 'weekly') {
-    const max = settings.coach.generation.weeklyMaxActions;
+    const max = weeklyActionCount(task, settings);
     const count = lines.filter((l) => WEEKLY_ACTION.test(l)).length;
     if (count > max) {
       let seen = 0;

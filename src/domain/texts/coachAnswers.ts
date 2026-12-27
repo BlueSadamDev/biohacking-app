@@ -27,6 +27,7 @@ export type AnswerId =
   | 'hrv-causes'
   | 'hrv-raise'
   | 'resting-hr'
+  | 'resting-hr-low'
   | 'load-high'
   | 'load-ease'
   | 'load-resume'
@@ -378,6 +379,20 @@ export function writtenAnswer(id: AnswerId, context: CoachContext, settings: Set
         );
       }
       return say(`Rien de particulier : ${tonight} bpm cette nuit, proche de ${usual}.`, 'garde ton rythme actuel.');
+    }
+
+    case 'resting-hr-low': {
+      const tonight = num('restingHr', 'tonight');
+      const delta = num('restingHr', 'delta');
+      if (tonight === null || delta === null) return null;
+      const usual = `ta moyenne sur ${settings.norms.restingHrBaselineDays} jours`;
+      const lower = delta <= -settings.display.restingHrHighBpm;
+      return say(
+        `Non, pas en soi. Une FC au repos basse est fréquente chez les personnes qui s’entraînent régulièrement. ${
+          lower ? `La tienne est à ${tonight} bpm, ${-delta} de moins que ${usual}.` : `La tienne est à ${tonight} bpm, ${delta >= settings.display.restingHrHighBpm ? `${delta} de plus que ${usual}` : `proche de ${usual}`}.`
+        }`,
+        'si tu as des vertiges ou des malaises, parles-en à un médecin.',
+      );
     }
 
     // --- Charge et cible d'effort ---

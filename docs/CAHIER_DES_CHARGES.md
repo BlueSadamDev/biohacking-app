@@ -115,6 +115,8 @@ Un coach qui explique mes chiffres en langage naturel, en français, sans que ri
   - **Questions libres encadrées**, avec des questions suggérées.
   - Le plan d'entraînement de la semaine est reporté à plus tard.
 - **Règle de sécurité** : le coach ne calcule rien. Il reformule et explique uniquement les chiffres déjà calculés par l'app (sections 3 et 5), ne pose jamais de diagnostic médical, et dit « je ne sais pas » quand l'information manque. Partage des rôles : **l'app écrit le constat chiffré** (« Chiffres utilisés », repris du résumé calculé par l'app, donc toujours juste) et **le modèle n'écrit que l'explication et l'action, sans aucun chiffre**. Chaque conseil est contrôlé (chiffre, verdict contredit, vocabulaire médical, vouvoiement) : s'il est refusé, il est refait une fois, puis remplacé par un conseil de repli, le constat restant affiché.
+*(Depuis le 27 décembre 2026, les questions tapées reçoivent aussi une réponse composée par l'app : le modèle ne choisit qu'un sujet dans une liste fermée quand l'app ne reconnaît pas la question, et ne rédige que les « Pourquoi ? ». Voir [BILAN_SEMAINE_TEXTES.md](BILAN_SEMAINE_TEXTES.md), partie 9.)*
+*(Depuis le 27 décembre 2026, le bilan de la semaine est écrit par l'app : voir F15. Les règles ci-dessous décrivent l'ancienne rédaction par le modèle.)*
 - **Bilan de la semaine** : l'app décide elle-même ce qui a marché et ce qui coince, d'après ses verdicts ; le modèle écrit la phrase de synthèse et 2 actions ciblées sur ce qui coince (si seules ses actions sont refusées, sa synthèse est gardée avec les actions de l'app). Généré à la première ouverture de l'onglet Coach à partir du dimanche (le modèle n'est jamais chargé ailleurs), enregistré, historique consultable.
 - **Lot 5b** : la carte du bilan indique quand il a été rédigé et signale les nouvelles données arrivées depuis (une nuit ou une séance terminée après la rédaction). « Relancer le bilan » rédige un bilan à la demande sur les 7 derniers jours, marqué « provisoire » ; un seul est gardé par semaine, le bilan du dimanche reste la référence. « Bilans précédents » les range par semaine. La conversation affiche les échanges du jour (ou les 5 derniers) ; les autres sont dans « Conversations précédentes », en lecture seule.
 
@@ -632,6 +634,71 @@ Exemple fictif : un sommet à 4 000 m le 13 septembre, plan de 24 semaines déma
 - En retard important, la suite repart de ma charge réelle, avec la hausse prévue au départ : la dernière étape peut donc baisser.
 - Aucune séance le jour de l'épreuve, quel que soit l'objectif.
 
+### F15 – Bilans sportifs (lot 8, première partie)
+
+Savoir si je progresse, dans quelle activité, et quoi changer. *Cadré le 26 décembre 2026 (étape 0). Règles complètes et exemples : [BILANS_SPORT.md](BILANS_SPORT.md).*
+
+**Principes**
+
+- **Écrit par l'app**, avec des règles testées, **bilan du dimanche compris** (décidé le 27 décembre 2026, textes relus dans [BILAN_SEMAINE_TEXTES.md](BILAN_SEMAINE_TEXTES.md)) : le modèle du coach ne rédige plus aucun bilan. Tous les bilans s'affichent même sans modèle installé. Cela remplace la partie « Bilan de la semaine » de F6 : un titre, deux phrases au plus (un fait précis, puis ce qui ne se voit pas d'un coup d'œil) et deux actions.
+- **Faire plus n'est pas progresser** : la pratique et le niveau sont toujours séparés ; un niveau n'est donné que s'il est mesuré.
+- **Deux actions au plus**, précises et vérifiables, dont l'app contrôle elle-même le résultat au bilan suivant.
+- **« Va avec », jamais « à cause de »**. Pas de diagnostic, pas de promesse.
+- Jours de période exclus ; semaine avec 3 jours de période ou plus non jugée.
+
+**Contenu**
+
+- **Onglet Programme** : synthèse de la semaine finie, dès le lundi : avancement, étapes, progrès par activité sur 4 semaines, une ou deux actions. Absente avant la fin de la première semaine et pendant une période.
+- **Coach, dimanche** : partie « Sport » dans le bilan de la semaine. Deux actions en tout dans le bilan : une pour le sport, écrite par l'app, une pour le reste. Avec un programme en cours, l'action sport est la même que dans l'onglet Programme.
+- **Coach, mois, trimestre, année civile** : rédigés à la première ouverture à partir du 1er. Plusieurs le même jour : le plus long d'abord, les autres en lignes dessous. Mention « Nouveau » jusqu'à la lecture, puis rangés dans « Bilans précédents ». Aucune notification.
+- **Données insuffisantes** : il faut au moins 14 jours suivis hors période pour rédiger un mois, et autant dans le mois d'avant pour comparer. Sinon « Bilan partiel », avec ce qui manque.
+- **Nouvelles données** (séance importée, correction) : le bilan gardé ne change pas seul ; « Mettre à jour » le réécrit.
+- Coach désactivé dans Réglages : aucun bilan dans Coach ; la synthèse du programme reste.
+
+**Données et permissions** : aucune nouvelle permission ni dépendance. Deux tables (bilans, actions suivies), incluses dans l'export, la restauration et l'effacement.
+
+**Découpage**
+
+0. Documents : F15, BILANS_SPORT.md, fiche L23, DESIGN.md, maquettes.
+1. Progrès par activité, règles d'amélioration, bilans du mois, du trimestre et de l'année.
+2. Partie « Sport » du bilan du dimanche.
+3. Synthèse du programme.
+
+*Condition de passage : un bilan mensuel et 4 synthèses de semaine jugés justes ; au moins une action suivie jusqu'à son résultat.*
+
+### F16 – Activités précisées et remplacement de séance (lot 9)
+
+Décidé le 27 décembre 2026, **à coder après le test et la fusion du lot 8**. Règles écrites et testées, jamais le modèle du coach. Aucune nouvelle permission ni dépendance prévue.
+
+**1. Zone travaillée (musculation et cross training)**
+
+- Un toucher après la séance, à l'endroit où l'effort se note déjà : **Haut, Bas ou Complet**. Facultatif : sans réponse, l'app ne devine rien.
+- Pré-coché d'après les séries saisies (squat ou soulevé de terre : Bas ; développé couché : Haut), sinon d'après ma dernière réponse pour le même jour de la semaine. Toujours modifiable.
+- Le cardio d'un cross training ne se saisit pas : intense ou modéré d'après la fréquence cardiaque.
+- Usages : équilibre haut et bas, récupération par type de séance (il faut au moins 6 séances de chaque type, voir F13), pas de séance lourde des jambes la veille d'une sortie longue.
+- Une séance du haut ne compte plus comme « Force des jambes ».
+
+**2. « Remplacer cette séance » (Programme)**
+
+- Sur une séance prévue : choix de l'activité, puis **Douce** ou **Intense**. Après la séance, la fréquence cardiaque dit ce qui a été fait.
+- Réponse avant la séance : **Équivalent**, **En partie** ou **Pas équivalent**, avec une phrase d'explication et la durée à viser.
+- **Rééquilibrage de la semaine** quand ce n'est pas équivalent : des choix (déplacer le but manqué à un jour libre, remplacer une autre séance, le laisser passer), jamais appliqués sans mon accord. La semaine en cours seulement ; le plan ne change pas.
+- Les sorties en relief et les étapes de contrôle d'un sommet ne se remplacent pas.
+
+**3. Intensité** (complète la table de la fiche L21)
+
+| But prévu | Équivalent doux (zone 2) | Fractionné à la place |
+|---|---|---|
+| Endurance douce | Équivalent | En partie : c'est une séance dure de plus |
+| Intensité | Pas équivalent | Équivalent (course) ; en partie (autre sport) |
+| Sortie longue | Équivalent si la durée y est | Pas équivalent |
+| Force des jambes | Pas équivalent | Pas équivalent |
+
+- Objectif course : un autre sport ne compte au mieux qu'« En partie ».
+- **Au plus un quart du temps d'endurance en intense** dans la semaine : alerte si un remplacement fait dépasser. Choix pratique : les études sur la répartition portent surtout sur des sportifs d'endurance entraînés.
+- Pour une séance d'intensité, proposer des efforts d'au moins 2 minutes, 15 minutes au total.
+- Recherche (résumés lus le 27 décembre 2026, à reprendre dans la fiche L21) : [Milanović 2015](https://link.springer.com/10.1007/s40279-015-0365-0) (fractionné et endurance continue améliorent tous deux la VO2max), [effet des efforts longs, 2019](https://pubmed.ncbi.nlm.nih.gov/30733142/), [répartition polarisée, 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11329428/).
+
 ## 5. Indicateurs et règles de calcul
 
 Tous les indicateurs se comparent à ma propre norme : une valeur n'est « mauvaise » que si elle sort de ma plage habituelle. Il faut donc environ 3 à 4 semaines de données avant d'activer les alertes (phase de calibration). Les seuils ci-dessous sont des valeurs de départ, tous réglables.
@@ -788,9 +855,12 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     correction des activités et import des séances Suunto. Détaillé en F14
     (section 4).
 17. **Lot 8 – Cycles et bilans** (ancien lot 7 ; le plan de semaine et la
-    semaine allégée sont passés dans F14) : rapport mensuel en
-    PDF, prévision de la VFC du lendemain (elle réutilisera les calculs du
-    lot 6b), changements de fond (FC au repos, VFC et durée du sommeil :
+    semaine allégée sont passés dans F14). Première partie : bilans
+    sportifs de la semaine, du mois, du trimestre et de l'année, progrès
+    par activité et suivi de leurs actions, détaillés en F15 (section 4).
+    Reportés le 27 décembre 2026, hors du lot 8 : rapport mensuel en PDF (il demande un composant de plus, et le
+    bilan du mois se lit à l'écran) et prévision de la VFC du lendemain (elle réutilisera les calculs du
+    lot 6b, pas avant mars 2027). Ensuite, dans le lot 8 : changements de fond (FC au repos, VFC et durée du sommeil :
     moyenne des 3 dernières semaines comparée aux 8 précédentes, signalée
     seulement si l'écart est net et régulier ; dans le rapport mensuel et
     dans Tendances ; le poids reste au lot 6), suivi des actions du bilan
@@ -800,6 +870,9 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     d'après le texte écrit par le modèle, et le coach ne fait que le dire ;
     une semaine en période particulière n'est jamais comptée comme un
     échec).
+18. **Lot 9 – Activités précisées et remplacement de séance** : zone travaillée (haut, bas, complet), remplacement
+    d'une séance par une autre activité et rééquilibrage de la semaine. Détaillé en F16 (section 4). Après le test
+    et la fusion du lot 8 ; documents et maquettes d'abord.
 
 **Corrections hors lot** (16 décembre 2026, avant la condition de passage du lot 5e) : ouverture pendant une synchro déjà en cours (section 4, F5), une seule lecture des séances et de leur FC dans l'onglet Sport, nombre de repas regroupés (F12, avancé du lot 6). Le 18 décembre 2026, coach (F6) : une question sur une notion que l'app ne calcule pas encore (dette de sommeil) reçoit une réponse de l'app, sans le modèle, avec les chiffres du sommeil ; une réponse à une question ou à un « Pourquoi ? » sans ligne « Action : » est refusée (nouvel essai, puis conseil de repli) ; « sommeil stable » ou « pas de dette » sont refusés quand le sommeil est sous la durée visée ; le « Oui » ou « Non » de tête est retiré quand la question n'attend ni oui ni non ; les chiffres utilisés s'affichent ouverts quand la question demande une valeur (« combien », « quelle est »). Le 22 décembre 2026, toutes les questions proposées par l’app, et les questions tapées de même sens, reçoivent une réponse écrite par l’app, sans le modèle, choisie d’après les verdicts du moment (textes relus : `docs/COACH_REPONSES.md`). Les autres questions tapées restent au modèle, qui reçoit une courte fiche par sujet ; s’il échoue, l’app affiche la réponse écrite la plus proche. Pendant une période « Malade » ou « Blessure », aucune réponse ne pousse à s’entraîner davantage. Coach (F6), décembre 2026 : le texte n'apparaît qu'une fois validé (plus de brouillon affiché puis effacé), et le bilan garde la synthèse du modèle quand seules ses actions sont refusées (actions de l'app à la place).
 

@@ -629,13 +629,14 @@ export const SETTINGS = {
     historyWeeks: 12,
     /** « En hausse » : meilleur 1RM des N derniers jours ≥ celui des N jours d'avant × (1 + fraction). */
     recentDays: 21,
-    risingFraction: 0.01,
+    risingFraction: 0.025,
     /** « En baisse » : meilleur 1RM récent < celui d'avant × (1 − fraction). */
     fallingFraction: 0.03,
     /**
-     * Stagnation (cahier des charges, section 5) : pas de nouveau record (à `risingFraction` près)
+     * Stagnation (cahier des charges, section 5) : pas de nouveau record (à `stagnationFraction` près)
      * depuis N jours, avec au moins M saisies sur cette période et un historique plus ancien.
      */
+    stagnationFraction: 0.01,
     stagnationDays: 42,
     stagnationMinEntries: 3,
     /** Saisies nécessaires avant d'afficher une tendance. */
@@ -1179,7 +1180,7 @@ export const SETTINGS = {
       { pattern: 'soleil|lumi[èe]re|dur[ée]e du jour|jours? (court|long)|hiver|[ée]t[ée]\\b', sections: ['sleepPrep', 'sleep'] },
       { pattern: 'sommeil|dormi|dormir|\\bdor[st]\\b|nuit|coucher|sieste|réveil|reveil', sections: ['sleep', 'recovery'] },
       { pattern: 'hrv|variabilit', sections: ['hrv', 'recovery'] },
-      { pattern: 'fc au repos|fréquence cardiaque|pouls|bpm', sections: ['restingHr', 'recovery'] },
+      { pattern: 'fc au repos|fréquence cardiaque|pouls|bpm|\\bfc\\b', sections: ['restingHr', 'recovery'] },
       { pattern: 'charge|entra[iî]nement|séance|seance|surcharge', sections: ['load', 'zone2'] },
       { pattern: 'zone 2|endurance|cardio|course|courir', sections: ['zone2', 'load'] },
       { pattern: 'force|exercice|stagn|record|squat|développé|developpe|soulevé|souleve|1rm|muscu', sections: ['strength', 'nutrition'] },
@@ -1222,6 +1223,13 @@ export const SETTINGS = {
       ] as readonly WeeklyRule[],
       /** Points affichés au plus dans « Ce qui a marché » et « Ce qui coince ». */
       maxItems: 3,
+      /**
+       * Lot 8 : l'action sport est écrite par l'app ; celle du modèle porte sur l'une de ces rubriques, et elle est
+       * remplacée par celle de l'app si elle parle de sport (deux conseils sportifs pourraient se contredire).
+       */
+      restSections: ['sleep', 'nutrition'] as readonly string[],
+      sportWords:
+        'séance|entra[iî]n|sortie|musculation|\\bcour(s|se|ir)\\b|squat|développé|soulevé|endurance|zone 2|\\bmarche|cardio|effort|sport|\\bvélo|randonn',
     },
     /**
      * Questions libres (étape C6). Questions suggérées : une par rubrique qui coince (même règles que
@@ -1229,10 +1237,14 @@ export const SETTINGS = {
      */
     questions: {
       maxLength: 200,
+      /** Lot 8 : jours relus pour répondre (« Je dors mieux qu’en novembre ? »). */
+      historyDays: 130,
+      /** Lot 8 : longueur laissée au modèle pour choisir un sujet (un numéro). */
+      classifierTokens: 8,
+      /** Lot 8 : questions sans réponse montrées dans « Contrôle des données ». */
+      unknownShown: 20,
       /** Échanges lus pour l'onglet Coach (les plus récents) ; au plus ceux du jour y sont affichés. */
       historyShown: 20,
-      /** Lot 5b : sans échange aujourd'hui, les N derniers sont affichés (les autres : « Conversations précédentes »). */
-      fallbackShown: 5,
       maxSuggestions: 3,
       /**
        * Décembre 2026 : question ouverte (« Comment… ? ») si elle commence par l'un de ces mots ; la réponse
@@ -1735,6 +1747,121 @@ export const SETTINGS = {
      * incertitude (écart-type).
      */
     proposal: { repeatAfterDays: 182, skipDays: 60, minSignal: 1 },
+  },
+
+  /**
+   * Bilans sportifs (lot 8, F15 ; docs/BILANS_SPORT.md, fiche L23). Choix pratiques, sauf mention contraire.
+   */
+  /** Changements de fond (lot 8 ; fiche L24) : choix pratiques, à revoir à l'usage. */
+  background: {
+    recentWeeks: 3,
+    previousWeeks: 8,
+    /** Nuits mesurées nécessaires : dans les 3 semaines, dans les 8 d'avant, et dans chacune des 3 semaines. */
+    minRecentNights: 14,
+    minPreviousNights: 35,
+    minNightsPerWeek: 4,
+    /** Écart « net » : battements par minute, part de la HRV d'avant, minutes de sommeil. */
+    restingHrBpm: 3,
+    hrvShare: 0.08,
+    sleepMinutes: 30,
+    /** Écart « régulier » : chacune des 3 semaines s'écarte du même côté d'au moins cette part de l'écart net. */
+    weekShare: 0.5,
+  },
+  /** Bilan du dimanche écrit par l'app (lot 8 ; docs/BILAN_SEMAINE_TEXTES.md) : choix pratiques, à régler à l'usage. */
+  weekStory: {
+    /** Jours suivis sous lesquels la semaine n'est pas jugée. */
+    minDays: 4,
+    /** Entraînement « tenu » : au moins cette part des séances habituelles (ou la cible atteinte). */
+    heldShare: 0.8,
+    /** Sommeil « court » : moyenne sous le sommeil visé de plus de N minutes. */
+    sleepShortMinutes: 15,
+    /** Nuit courte : sous le sommeil visé de plus de N minutes. */
+    shortNightMinutes: 60,
+    /** Points de récupération d'écart qui méritent d'être dits. */
+    recoveryGap: 10,
+    /** Mêmes soirs courts : au moins N semaines sur les 4 dernières. */
+    sameEveningWeeks: 3,
+    weekendShiftMinutes: 60,
+    /** Protéines : écart entre jours de sport et autres jours. */
+    proteinGapG: 20,
+    /** Sommeil qui monte ou baisse : écart par semaine, puis écart total. */
+    trendStepMinutes: 10,
+    trendTotalMinutes: 20,
+    /** Meilleure semaine d'endurance : semaines regardées, et minimum comparable. */
+    bestOfWeeks: 8,
+    bestMinWeeks: 5,
+    /** Une remarque déjà dite la semaine d'avant revient seulement si sa valeur a bougé d'au moins N. */
+    changedBy: 10,
+  },
+  sportReview: {
+    /** Jours suivis (hors période) sous lesquels un bilan est partiel, ou la comparaison impossible. */
+    minDays: { month: 14, quarter: 42, year: 180 },
+    /** Semaines regardées (lundi à dimanche) ; une semaine avec N jours de période n'est pas jugée. */
+    weeks: 4,
+    minWeeks: 3,
+    taggedDaysPerWeek: 3,
+    /** Semaine jugée : au moins ce nombre de jours avec une nuit ou une activité (sinon, bracelet non porté). */
+    followedDaysPerWeek: 4,
+    /** Bilan du dimanche : activités citées au plus. */
+    weekRows: 3,
+    /** Suivi d'une action sur le sommeil : minutes gagnées par nuit qui comptent comme un progrès. */
+    weekSleepGainMinutes: 15,
+    progress: {
+      /** 1RM : fiche L23. */
+      strengthUp: 0.025,
+      strengthDown: 0.03,
+      strengthMinDays: 2,
+      /** Course à fréquence cardiaque égale : sorties faciles et plates. */
+      runTypes: [56] as readonly number[],
+      runChange: 0.03,
+      runMinMinutes: 30,
+      runMaxClimbPerKm: 10,
+      minOutings: 3,
+      /** Montée par heure à fréquence cardiaque égale. */
+      climbTypes: [37, 79] as readonly number[],
+      climbChange: 0.05,
+      climbMinM: 300,
+      packGapKg: 3,
+      /** Sortie comparée : au plus N battements d'écart avec ma fréquence cardiaque habituelle. */
+      hrBand: 10,
+      /** Battements au-dessus du repos nécessaires pour ramener une vitesse à fréquence cardiaque égale. */
+      minHrAboveRest: 20,
+      practiceChange: 0.2,
+      /** Activité citée à partir de N minutes sur les deux périodes réunies. */
+      practiceMinMinutes: 30,
+      /** Mois où la chaleur fausse la comparaison (juin à septembre). */
+      hotMonths: [6, 7, 8, 9] as readonly number[],
+      minNights: 7,
+    },
+    enduranceTypes: [56, 57, 37, 79, 1002, 8, 9, 25, 54, 73, 74, 68] as readonly number[],
+    actions: {
+      max: 2,
+      /** Part des semaines, séances ou jours qui rend une action réussie ; en partie à partir de la moitié du but. */
+      goalShare: 0.75,
+      partlyShare: 0.5,
+      servedShare: 0.75,
+      missedTimes: 2,
+      shortNightMinutes: 30,
+      bedtimeMinutes: 30,
+      minStrengthSessions: 3,
+      minMealDays: 14,
+      proteinDays: 5,
+      minWithoutHr: 0.25,
+      minEnduranceSessions: 2,
+      addedOuting: { min: 20, max: 60, step: 5 },
+      moderateMinutes: 45,
+      longMinMinutes: 75,
+      longGrowth: { run: 1.1, other: 1.2 },
+      mainSportShare: 0.8,
+      practicedWithinDays: 90,
+      /** Séries longues : à partir de N répétitions, l'app propose des séries courtes, et l'inverse. */
+      longSetReps: 7,
+      schemes: { heavy: { sets: 4, reps: 5 }, volume: { sets: 3, reps: 8 } },
+      repsInReserve: 2,
+      /** Action manquée deux fois : plus proposée pendant N jours. */
+      maxAttempts: 2,
+      skipDays: 180,
+    },
   },
 
   /** Base de données locale. */

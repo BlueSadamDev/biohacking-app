@@ -641,7 +641,40 @@ Aube n'a qu'une personne et peu de jours de données. Ce référentiel apporte c
 - Ralston et al. 2018, Sports Medicine – Open, fréquence et force : https://pmc.ncbi.nlm.nih.gov/articles/PMC6081873
 - Latella et al., progression en force athlétique : https://ro.ecu.edu.au/ecuworks2022-2026/3457
 
+### L23 – Dire qu'une activité progresse
+
+**Ce que dit la recherche** (résumés lus, pas les articles complets)
+- **1RM** : refait à quelques jours d'écart, il varie de 4,2 % en général (de 0,5 à 12,1 % selon les 32 études ; Grgic et al. 2020). Ces études mesurent un vrai 1RM ; Aube l'estime à partir d'une série, ce qui est sans doute moins précis.
+- **Fréquence cardiaque à allure égale** : environ 1,1 à 1,4 % de variation dans un test très cadré, près de 90 % de la FC max (Lamberts et al. 2004). Hors laboratoire, l'écart est plus grand : 2 à 8 battements d'un jour à l'autre pour la même intensité (chiffre lu dans un résumé de recherche, source d'origine non vérifiée).
+- **Chaleur** : elle fait monter la fréquence cardiaque au même effort. Aucun chiffre fiable trouvé pour la corriger : Aube prévient, sans corriger.
+- **Plan précis** (quoi, quand, où) : effet positif mais modeste sur l'activité physique, quand le plan est rappelé (0,25 ; méta-analyse de 2018).
+
+**Niveau de preuve** : moyen pour la variation du 1RM ; faible pour l'allure et la montée à fréquence cardiaque égale hors laboratoire. Aucune étude trouvée sur la montée par heure.
+
+**Valeurs de départ pour Aube** (choix pratiques)
+- Force : + 2,5 % avec au moins 2 séances par période. C'est moins que la variation habituelle du test : exiger 5 % cacherait presque tous les vrais progrès d'un mois. Le mot « stable » reste donc le plus fréquent, et le chiffre est toujours montré.
+- Course : 3 % sur la médiane d'au moins 3 sorties semblables. Marche et randonnée : 5 %, car le terrain varie davantage.
+- Bilan de la semaine : 4 semaines contre 4.
+
+**Conséquences pour Aube** : aucun niveau pour le vélo, la natation et le cross training, faute de mesure ; jamais « progrès » pour une simple hausse de pratique.
+
+**Références**
+- Grgic et al. 2020, Sports Medicine – Open – fiabilité du 1RM : https://pubmed.ncbi.nlm.nih.gov/32681399/
+- Lamberts et al. 2004, Journal of Strength and Conditioning Research – variation de la fréquence cardiaque sous-maximale (fiche de bibliothèque) : https://katalog.lib.cas.cz/KNAV/EdsRecord/edb,113579935
+- Buchheit 2014, Frontiers in Physiology – suivi par la fréquence cardiaque : https://www.frontiersin.org/articles/10.3389/fphys.2014.00073/pdf
+- Plans précis et activité physique, méta-analyse, 2018 : https://pmc.ncbi.nlm.nih.gov/articles/PMC6235272
+
 ---
+
+### L24 – Changements de fond (FC au repos, HRV, sommeil)
+
+**Niveau de preuve** : aucune étude cherchée pour ces seuils. Ce sont des **choix pratiques**, à revoir à l'usage.
+
+**Valeurs de départ pour Aube**
+- 3 dernières semaines contre les 8 d'avant ; au moins 14 nuits d'un côté et 35 de l'autre.
+- Écart net : 3 bpm (FC au repos), 8 % (HRV, moyenne sur le logarithme), 30 minutes (sommeil).
+- Écart régulier : chacune des 3 semaines s'écarte du même côté d'au moins la moitié de l'écart net.
+- Un constat, sans cause ni conseil. Les nuits de période sont exclues.
 
 ## 4. Valeurs pour settings.ts
 

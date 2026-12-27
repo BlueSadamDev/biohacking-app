@@ -92,7 +92,7 @@ export function exerciseProgress(entries: StrengthEntry[], exercise: Exercise, t
     before !== null &&
     current !== null &&
     lastPeriodCount >= s.stagnationMinEntries &&
-    current < before * (1 + s.risingFraction)
+    current < before * (1 + s.stagnationFraction)
   )
     trend = 'stagnant';
   return { exercise, current, trend, weekly };

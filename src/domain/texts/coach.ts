@@ -7,10 +7,12 @@ export const COACH = {
   todo: 'À faire cette semaine',
   seeFigures: 'Voir les chiffres',
   askCoach: 'Demande-lui',
+  yourQuestions: 'Tes questions',
+  today: 'Aujourd’hui',
   historyButton: 'Bilans et conversations précédents',
   historyTitle: 'Historique',
   firstReview: 'Ton premier bilan arrivera dimanche.',
-  separateAnswers: 'Il répond à chaque question séparément, sans se souvenir des précédentes.',
+  separateAnswers: 'Tu peux enchaîner avec une relance courte, comme « Et c’est grave ? ».',
   privacyNotice: 'Tout reste sur ton téléphone. Il n’invente pas de chiffre, et ce n’est pas un avis médical.',
   weeklyFailed: 'Le bilan de la semaine n’a pas pu être rédigé. Il sera réessayé à ta prochaine visite.',
   /** Bilans (lot 5b, étape 3). */

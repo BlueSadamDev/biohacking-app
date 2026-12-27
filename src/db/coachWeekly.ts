@@ -4,6 +4,7 @@
 // téléphone ; inclus dans l'export CSV et dans l'effacement des données.
 
 import { reviewId, reviewWeek } from '@/domain/reviewHistory';
+import type { SportWeek } from '@/domain/sportWeek';
 import type { WeeklyReview } from '@/domain/weeklyReview';
 
 import { getDb, writeSql } from './database';
@@ -21,6 +22,24 @@ type Row = {
   facts_json: string;
   source: string;
   created_ms: number;
+  sport_json: string | null;
+  story_json: string | null;
+};
+
+const storyOf = (json: string | null): Pick<WeeklyReview, 'headline' | 'remark'> => {
+  try {
+    return json ? JSON.parse(json) : {};
+  } catch {
+    return {};
+  }
+};
+
+const sportOf = (json: string | null): SportWeek | null => {
+  try {
+    return json ? JSON.parse(json) : null;
+  } catch {
+    return null;
+  }
 };
 
 const list = (json: string): string[] => {
@@ -44,6 +63,8 @@ function fromRow(r: Row): WeeklyReview {
     source: r.source === 'model' ? 'model' : 'app',
     createdMs: r.created_ms,
     kind: r.kind === 'on-demand' ? 'on-demand' : 'week',
+    sport: sportOf(r.sport_json),
+    ...storyOf(r.story_json),
   };
 }
 
@@ -51,8 +72,8 @@ function fromRow(r: Row): WeeklyReview {
 export async function saveWeeklyReview(r: WeeklyReview): Promise<void> {
   await writeSql(
     `INSERT OR REPLACE INTO coach_review
-      (id, kind, period_start, period_end, week_start, synthesis, actions_json, worked_json, stuck_json, facts_json, source, created_ms)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, kind, period_start, period_end, week_start, synthesis, actions_json, worked_json, stuck_json, facts_json, source, created_ms, sport_json, story_json)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     reviewId(r),
     r.kind ?? 'week',
     r.weekStart,
@@ -65,6 +86,8 @@ export async function saveWeeklyReview(r: WeeklyReview): Promise<void> {
     JSON.stringify(r.facts),
     r.source,
     r.createdMs,
+    r.sport ? JSON.stringify(r.sport) : null,
+    r.headline ? JSON.stringify({ headline: r.headline, remark: r.remark ?? null }) : null,
   );
 }
 

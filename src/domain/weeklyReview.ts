@@ -5,11 +5,12 @@
 // synthèse avec les actions de l'app (décembre 2026). En cas d'échec complet : synthèse et actions de l'app.
 
 import { fr, type CoachContext, type CoachSection } from './coachContext';
-import type { CoachTask } from './coachPrompt';
+import { weeklyActionCount, type CoachTask } from './coachPrompt';
 import { WEEKLY_ACTION } from './coachGuard';
 import { runCoach, type CoachModel, type CoachOutcome } from './coachRun';
 import { addDays, startOfWeek } from './dates';
 import { SETTINGS, type Settings, type WeeklyRule } from './settings';
+import type { SportWeek } from './sportWeek';
 import { weeklySynthesis } from './texts/coach';
 import { countOf, joinList } from './texts/common';
 import { plainText } from './texts/markup';
@@ -22,6 +23,10 @@ export type WeeklyReview = {
   weekStart: string;
   weekEnd: string;
   synthesis: string;
+  /** Lot 8 : titre du bilan écrit par l'app ; absent des anciens bilans, rédigés par le modèle. */
+  headline?: string;
+  /** Remarque dite, pour ne pas la répéter le dimanche suivant. */
+  remark?: { key: string; value: number } | null;
   actions: string[];
   worked: string[];
   stuck: string[];
@@ -38,6 +43,8 @@ export type WeeklyReview = {
    * jusqu'au moment de la rédaction (weekStart / weekEnd = période couverte), provisoire.
    */
   kind?: 'week' | 'on-demand';
+  /** Lot 8 : partie « Sport », écrite par l'app ; son action est la première de `actions` (relief balisé). */
+  sport?: SportWeek | null;
 };
 
 /** Semaine à faire : la semaine en cours le dimanche, sinon la dernière semaine terminée. */
@@ -191,8 +198,11 @@ export async function runWeeklyReview(
   onText: (text: string) => void = () => undefined,
   nowMs: number = Date.now(),
   settings: Settings = SETTINGS,
+  sport: SportWeek | null = null,
 ): Promise<{ review: WeeklyReview; outcome: CoachOutcome }> {
   const { worked, stuck } = weekStatus(context, settings);
+  // Une action pour le sport (app), une pour le reste (modèle) ; sans action sport, deux actions du modèle.
+  const rest = [...stuck, ...worked].find((i) => settings.coach.weekly.restSections.includes(i.section) && i.section !== sport?.covers);
   const task: CoachTask = {
     kind: 'weekly',
     worked: worked.map((w) => w.text),
@@ -200,6 +210,7 @@ export async function runWeeklyReview(
     sections: [...new Set([...stuck, ...worked].map((i) => i.section))],
     // Une raison par point (sans doublon : les trois exercices qui progressent partagent la même).
     reasons: [...new Set([...worked, ...stuck].map((i) => i.why))],
+    ...(sport?.action && { rest: rest?.text ?? null }),
   };
   const outcome = await runCoach(model, context, task, onText, settings);
   // Réponse acceptée, ou (repli) dernier essai refusé seulement pour ses actions : sa synthèse est gardée.
@@ -207,21 +218,29 @@ export async function runWeeklyReview(
   const parsed = modelText ? parseWeeklyAnswer(modelText, settings) : null;
   const app = fallbackWeekly(worked, stuck, settings);
   const usable = !!parsed?.synthesis;
-  const fullActions = usable && parsed.actions.length === settings.coach.generation.weeklyMaxActions;
-  const content = usable ? { synthesis: parsed.synthesis, actions: fullActions ? parsed.actions : app.actions } : app;
+  const wanted = weeklyActionCount(task, settings);
+  const fullActions = usable && parsed.actions.length === wanted;
+  let actions = fullActions ? parsed.actions : app.actions;
+  if (sport?.action) {
+    const written = fullActions ? parsed.actions[0] : undefined;
+    const safe = written && !new RegExp(settings.coach.weekly.sportWords, 'i').test(written);
+    actions = [sport.action, ...(rest ? [safe ? written : rest.action] : [])];
+  }
   const note = periodNote(context, settings);
   return {
     outcome,
     review: {
       ...week,
-      synthesis: content.synthesis,
-      actions: content.actions,
+      synthesis: usable ? parsed.synthesis : app.synthesis,
+      actions,
       worked: worked.map((w) => w.text),
       stuck: [...stuck.map((s) => s.text), ...(note ? [note] : [])],
       facts: weeklyFacts(context, [...stuck, ...worked]),
       source: usable ? 'model' : 'app',
       createdMs: nowMs,
       kind: 'week',
+      // La rubrique de la deuxième action est gardée avec la partie Sport, pour le bilan suivant.
+      sport: sport?.action && sport.follow ? { ...sport, follow: { ...sport.follow, rest: rest ? (rest.section as 'sleep' | 'nutrition') : null } } : sport,
     },
   };
 }

@@ -19,8 +19,10 @@ import { TrendTile } from '@/components/TrendTile';
 import { useHealthData } from '@/components/useHealthData';
 import { useInsights, whyInsight, whyLink } from '@/components/useInsights';
 import { useProposal } from '@/components/useProposal';
+import { RichText } from '@/components/RichText';
 import { useSportRecovery } from '@/components/useSportRecovery';
 import { loadExperiments } from '@/db/experiments';
+import { backgroundChanges } from '@/domain/backgroundChanges';
 import { loadBodyComposition } from '@/db/sportData';
 import type { BodyComposition } from '@/domain/bodyComposition';
 import { dayKey } from '@/domain/dates';
@@ -29,6 +31,7 @@ import { homeExperiment } from '@/domain/experimentView';
 import { highlightOf } from '@/domain/insights';
 import type { Metric } from '@/domain/recap';
 import { SETTINGS } from '@/domain/settings';
+import { BACKGROUND, backgroundLines } from '@/domain/texts/background';
 import { INSIGHTS } from '@/domain/texts/insights';
 import { DIRECTION_LABEL, experimentsRow, TRENDS } from '@/domain/texts/trends';
 import { measureTrend, weightDirection } from '@/domain/trends';
@@ -58,6 +61,7 @@ export default function TrendsScreen() {
 
   const measures = useMemo(() => METRICS.map((metric) => ({ metric, trend: measureTrend(nights, metric, today, periods) })), [nights, periods, today]);
   const direction = weightDirection(body?.trend ?? null);
+  const background = useMemo(() => backgroundChanges(nights, today, periods), [nights, periods, today]);
 
   const insights = state?.insights ?? null;
   const { proposal } = useProposal(links);
@@ -99,6 +103,13 @@ export default function TrendsScreen() {
           />
         </View>
         <AppText variant="small">{TRENDS.measuresNote}</AppText>
+      </Section>
+
+      <Section title={BACKGROUND.title}>
+        {backgroundLines(background).map((line) => (
+          <RichText key={line} variant="bodySmall" text={line} style={background.changes.length ? undefined : styles.soft} />
+        ))}
+        {background.changes.length > 0 && <AppText variant="small">{BACKGROUND.note}</AppText>}
       </Section>
 
       <Section title={TRENDS.noticed}>

@@ -55,6 +55,9 @@ export const EXPORT_TABLES: { table: string; file: string }[] = [
   { table: 'program_link', file: 'programme-rattachements' },
   { table: 'program_move', file: 'programme-deplacements' },
   { table: 'program_adjustment', file: 'programme-ajustements' },
+  // Lot 8 : bilans sportifs et actions suivies.
+  { table: 'sport_review', file: 'bilans-sport' },
+  { table: 'sport_action', file: 'bilans-sport-actions' },
   // Lot 6 : masse grasse et tour de taille saisis à la main.
   { table: 'body_measure', file: 'mesures-corps' },
   { table: 'app_setting', file: 'reglages' },
@@ -104,6 +107,8 @@ export const ERASE_TABLES = [
   'program_link',
   'program_move',
   'program_adjustment',
+  'sport_review',
+  'sport_action',
   // Lot 6 : masse grasse et tour de taille.
   'body_measure',
 ];

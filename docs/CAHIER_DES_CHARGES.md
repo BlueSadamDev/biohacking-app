@@ -703,7 +703,7 @@ Décidé le 27 décembre 2026, **à coder après le test et la fusion du lot 8**
 
 *Zone travaillée*
 
-- Types concernés : musculation, haltérophilie, poids du corps et cross training (types corrigés compris). Saisie dans « Ta séance » (musculation, avec les séries) et « Note ta séance » (les autres). Modifiable tant que la séance y figure.
+- Types concernés : musculation, haltérophilie, poids du corps et cross training (types corrigés compris). Saisie dans « Ta séance » (musculation, avec les séries) et « Note ta séance » (les autres). Modifiable tant que la séance y figure, et depuis « Corriger l'activité » (liste des activités de « Ta semaine »).
 - Proposition pré-cochée : squat ou soulevé de terre noté, Bas ; développé couché seul, Haut ; les deux, Complet ; sinon ma dernière réponse pour le même jour de la semaine ; sinon rien. Elle n'est gardée que si je touche « Enregistrer » ; un second toucher la retire.
 - « Force des jambes » du programme : squat ou soulevé de terre noté, « Équivalent » ; sinon Bas ou Complet, « En partie » ; Haut, « Autre apport » ; sans séries ni zone, « À compléter » (cross training : « En partie », comme aujourd'hui).
 - Jambes la veille de la sortie longue : Aube ne propose jamais une séance de force des jambes ce jour-là (rééquilibrage compris) et prévient si je l'y mets.

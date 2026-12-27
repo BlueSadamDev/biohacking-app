@@ -1213,6 +1213,8 @@ Maquettes : canevas « Aube – Lot 9, zone travaillée et remplacement » (vale
 - « Ta séance » et « Note ta séance » : carte « Zone travaillée » au-dessus de l'effort, trois choix égaux de 56 px
   (« Haut », « Bas », « Complet »), sélection comme le sélecteur 1 à 5. Dessous, en petit, d'où vient la proposition et
   « Facultatif ». Un second toucher retire la réponse. Absente pour les autres activités.
+- La même carte est en tête de « Corriger l’activité » (liste des activités de « Ta semaine ») : une séance déjà notée
+  peut ainsi recevoir ou changer sa zone ; « Enregistrer » la garde.
 
 ### Remplacer une séance (étape 2)
 - Séance pas encore faite : bouton secondaire « Remplacer cette séance » (absent si elle ne se remplace pas).

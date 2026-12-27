@@ -16,9 +16,12 @@ import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
 import { NumberField, SettingRow, SettingsGroup, Switch } from '@/components/SettingsControls';
 import { colors, fonts, TOUCH } from '@/components/theme';
+import { WorkZoneCard } from '@/components/WorkZoneCard';
 import { reloadFromDb } from '@/components/useHealthData';
 import { loadActivityRules, loadCorrections, saveActivityRule, saveCorrection } from '@/db/activityCorrection';
 import { loadExercises } from '@/db/healthData';
+import { loadStrengthHistory } from '@/db/strength';
+import { loadZoneAnswers, saveWorkZone } from '@/db/workZones';
 import {
   canOfferRule,
   correctionToSave,
@@ -30,13 +33,16 @@ import {
   type CorrectedSession,
 } from '@/domain/activityCorrection';
 import { EXERCISE_TYPE_LABEL, exerciseTypeLabel } from '@/domain/exerciseTypes';
+import { dayKey } from '@/domain/dates';
 import { parseNumber } from '@/domain/profile';
+import { exercisesOf } from '@/domain/programWeek';
 import { sessionMinutes } from '@/domain/sessionEffort';
 import { SETTINGS } from '@/domain/settings';
 import { isStrengthSession } from '@/domain/strength';
 import { ACTIVITY, DAILY_WALK } from '@/domain/texts/activities';
 import { ERRORS, frenchNumber } from '@/domain/texts/common';
 import { watchRow } from '@/domain/texts/suunto';
+import { hasWorkZone, proposeZone, type WorkZone, type ZoneProposal } from '@/domain/workZone';
 
 const s = SETTINGS.activityCorrection;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -54,6 +60,12 @@ export default function CorrectActivityScreen() {
   const [elevationM, setElevation] = useState<number | null>(null);
   const [packKg, setPack] = useState<number | null>(null);
   const [always, setAlways] = useState(false);
+  // Zone travaillée (lot 9) : réponse gardée ou proposée ; `touched` : choisie ou retirée ici.
+  const [zone, setZone] = useState<{ value: WorkZone | null; from: ZoneProposal['from'] | null; touched: boolean }>({
+    value: null,
+    from: null,
+    touched: false,
+  });
   const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -63,10 +75,12 @@ export default function CorrectActivityScreen() {
   useFocusEffect(
     useCallback(() => {
     (async () => {
-      const [sessions, corrections, rules] = await Promise.all([
+      const [sessions, corrections, rules, answers, entries] = await Promise.all([
         loadExercises(Date.now() - s.windowDays * DAY_MS),
         loadCorrections(),
         loadActivityRules(),
+        loadZoneAnswers(),
+        loadStrengthHistory(),
       ]);
       const session = sessions.find((x) => x.id === id);
       if (!session) return setData(null);
@@ -74,6 +88,9 @@ export default function CorrectActivityScreen() {
       setElevation(session.elevationM ?? null);
       setPack(session.packKg ?? null);
       setData({ session, corrections, rules });
+      const kept = answers.find((a) => a.sessionId === session.id);
+      const proposal = kept ? null : proposeZone({ id: session.id, day: dayKey(session.start) }, exercisesOf(session, entries), answers);
+      setZone({ value: kept ? kept.zone : (proposal?.zone ?? null), from: proposal?.from ?? null, touched: false });
     })().catch(() => setError(ACTIVITY.loadError));
     }, [id]),
   );
@@ -93,6 +110,8 @@ export default function CorrectActivityScreen() {
       const offered = !session.watch && canOfferRule(session.id, from, newType, data.corrections.values(), data.rules);
       await saveCorrection(session.id, correctionToSave(session, newType, details, data.rules), Date.now());
       if (always && offered) await saveActivityRule({ fromType: from, toType: newType, sinceMs: session.start });
+      // Comme dans « Note ta séance » : la proposition affichée est gardée avec « Enregistrer ».
+      if (hasWorkZone(newType) && (zone.touched || zone.value !== null)) await saveWorkZone(session, zone.value, Date.now());
       // La musculation a son propre rappel : la notification « Note ta séance » n'a plus lieu d'être.
       if (isStrengthSession({ exerciseType: newType })) await cancelEffortReminder(session.id);
       const [corrections, rules] = await Promise.all([loadCorrections(), loadActivityRules()]);
@@ -140,6 +159,15 @@ export default function CorrectActivityScreen() {
               {ACTIVITY.source} : {exerciseTypeLabel(from)}
             </AppText>
           </Card>
+
+          {hasWorkZone(type) && (
+            <WorkZoneCard
+              value={zone.value}
+              from={zone.from}
+              day={new Date(session.start)}
+              onChange={(value) => edit(() => setZone({ value, from: null, touched: true }))}
+            />
+          )}
 
           <AppText variant="label" accessibilityRole="header">
             {ACTIVITY.choose}

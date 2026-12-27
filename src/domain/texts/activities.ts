@@ -30,7 +30,7 @@ export const ACTIVITY = {
   notFound: 'Activité introuvable : elle a peut-être été supprimée de Health Connect.',
   loadError: 'Impossible de lire cette activité.',
   listTitle: 'Tes activités des 7 derniers jours',
-  listHelp: 'Touche une activité si son type n’est pas le bon.',
+  listHelp: 'Touche une activité pour corriger son type ou noter sa zone travaillée.',
   rulesTitle: 'Activités reclassées',
   ruleRow: (from: number, to: number) => `« ${exerciseTypeLabel(from)} » devient « ${exerciseTypeLabel(to)} »`,
   ruleStop: 'Ne plus classer ainsi ?',

@@ -37,6 +37,7 @@ import {
   type ImprovementText,
   type ReviewRow,
 } from './texts/sportReview';
+import { hasWorkZone, type WorkZone } from './workZone';
 
 export type ReviewKind = 'month' | 'quarter' | 'year';
 /** Du plus long au plus court : ordre d'affichage quand plusieurs bilans arrivent le même jour. */
@@ -211,6 +212,14 @@ function balance(data: ReviewData, period: Range, settings: Settings): string | 
   return REVIEW.balance(endurance, strength);
 }
 
+/** Nombre de séances du haut, du bas et complètes (lot 9) ; aucun jugement, rien sous le minimum noté. */
+function zoneBalance(data: ReviewData, period: Range, settings: Settings): string | null {
+  const zones = activitiesIn(data, period).flatMap((s) => (s.workZone && hasWorkZone(s.exerciseType, settings) ? [s.workZone] : []));
+  if (zones.length < settings.workZone.reviewMinSessions) return null;
+  const count = (zone: WorkZone) => zones.filter((z) => z === zone).length;
+  return REVIEW.zoneBalance(count('upper'), count('lower'), count('full'));
+}
+
 /** Actions du trimestre ou de l'année : encore vraies à la fin, celles qui reviennent le plus de mois d'abord. */
 function priorities(data: ReviewData, period: Range, progress: ProgressLine[], skip: (key: string) => boolean, settings: Settings): { finding: Finding; months: number; of: number }[] {
   const ends = months(period).filter((m) => followedDays(data, m) >= settings.sportReview.minDays.month);
@@ -335,7 +344,7 @@ export function buildReview(
       fitness: fitness && REVIEW.fitness(fitness),
       highlightsTitle: long ? REVIEW.highlightsTitle(kind) : null,
       highlights: long ? highlights(data, period, settings) : [],
-      balance: long ? balance(data, period, settings) : null,
+      balance: [long ? balance(data, period, settings) : null, zoneBalance(data, period, settings)].filter(Boolean).join(' ') || null,
       worked: partial ? [] : workedPoints(data, period, weeks, settings),
       improve,
       actionsSummary: long && finished.length ? REVIEW.actionsSummary(finished.filter((t) => t.outcome!.result === 'done').length, finished.length) : null,

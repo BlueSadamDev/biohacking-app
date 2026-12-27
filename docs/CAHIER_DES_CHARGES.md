@@ -703,12 +703,13 @@ Décidé le 27 décembre 2026, **à coder après le test et la fusion du lot 8**
 
 *Zone travaillée*
 
-- Types concernés : musculation, haltérophilie et cross training (types corrigés compris). Saisie dans « Ta séance » (musculation, avec les séries) et « Note ta séance » (les autres). Modifiable tant que la séance y figure.
+- Types concernés : musculation, haltérophilie, poids du corps et cross training (types corrigés compris). Saisie dans « Ta séance » (musculation, avec les séries) et « Note ta séance » (les autres). Modifiable tant que la séance y figure.
 - Proposition pré-cochée : squat ou soulevé de terre noté, Bas ; développé couché seul, Haut ; les deux, Complet ; sinon ma dernière réponse pour le même jour de la semaine ; sinon rien. Elle n'est gardée que si je touche « Enregistrer » ; un second toucher la retire.
 - « Force des jambes » du programme : squat ou soulevé de terre noté, « Équivalent » ; sinon Bas ou Complet, « En partie » ; Haut, « Autre apport » ; sans séries ni zone, « À compléter » (cross training : « En partie », comme aujourd'hui).
 - Jambes la veille de la sortie longue : Aube ne propose jamais une séance de force des jambes ce jour-là (rééquilibrage compris) et prévient si je l'y mets.
 - Équilibre : les bilans du mois, du trimestre et de l'année disent le nombre de séances du haut, du bas et complètes, dès 4 séances notées. Aucune alerte, aucun jugement.
-- Récupération par type de séance : musculation séparée en haut, bas et complet seulement quand chaque zone présente a au moins 6 séances ; sinon une seule ligne « Musculation ».
+- Récupération par type de séance : musculation séparée en haut, bas et complet seulement quand chaque zone présente a au moins 6 séances, et qu'au moins deux zones sont notées ; sinon une seule ligne « Musculation ». Le programme et les bilans
+  gardent la musculation entière.
 
 *Remplacer une séance*
 

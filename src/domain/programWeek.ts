@@ -27,6 +27,7 @@ import {
 } from './program';
 import { sessionMinutes } from './sessionEffort';
 import { SETTINGS, type Settings } from './settings';
+import { hasWorkZone, type WorkZone } from './workZone';
 import type { Exercise, StrengthEntry } from './strength';
 import type { ZoneMinutes } from './zones';
 
@@ -168,6 +169,8 @@ function placeSessions(kinds: readonly SessionKind[], free: readonly string[], l
       const all = [...kinds.map((kind, i) => ({ kind, day: chosen[i] })), ...longDays.map((day) => ({ kind: 'long' as SessionKind, day }))];
       let cost = 0;
       for (const a of all) {
+        // Lot 9 : jamais la force des jambes la veille d'une sortie longue, tant qu'un autre jour existe.
+        if (a.kind === 'legs' && all.some((b) => b.kind === 'long' && gap(a.day, b.day) === 1)) cost += 1000;
         // Week-end gardé pour l'endurance : elle y va d'abord, la montée et la force restent en semaine si possible.
         if (weekendEndurance && a.kind !== 'long' && daysBetween(startOfWeek(a.day), a.day) >= 5) cost += isEasyKind(a.kind) ? -30 : 100;
         for (const b of all) {
@@ -209,6 +212,8 @@ export type SessionFacts = {
   rpe: number | null;
   /** Squat ou soulevé de terre notés ; null : aucune série saisie. */
   legs: boolean | null;
+  /** Zone travaillée (lot 9) ; absente : pas de réponse. */
+  zone?: WorkZone;
   /** Exercices clés notés ; null ou absent : aucune série saisie. */
   exercises?: readonly Exercise[] | null;
 };
@@ -263,9 +268,14 @@ function goalFit(s: CorrectedSession, planned: Judged, facts: SessionFacts, sett
     if (s.elevationM === undefined) return type === 37 ? { verdict: 'incomplete', reason: 'no-climb' } : 'partial';
     return (s.elevationM / sessionMinutes(s)) * 60 >= p.walkClimbPerHour ? 'full' : 'partial';
   }
-  if (planned.kind === 'legs' && type === 70) {
-    if (facts.legs === null) return { verdict: 'incomplete', reason: 'no-sets' };
-    return facts.legs ? 'full' : other;
+  if (planned.kind === 'legs' && hasWorkZone(type, settings)) {
+    // Lot 9 : squat ou soulevé de terre noté, tout à fait ; sinon la zone répondue tranche.
+    if (facts.legs && type === 70) return 'full';
+    if (facts.zone === 'upper' && !facts.legs) return other;
+    if (type === 70) {
+      if (facts.zone) return 'partial';
+      return facts.legs === null ? { verdict: 'incomplete', reason: 'no-sets' } : other;
+    }
   }
   if (planned.kind === 'strength' && planned.exercise && full.includes(type)) {
     if (!facts.exercises) return { verdict: 'incomplete', reason: 'no-sets' };
@@ -304,6 +314,10 @@ export function hardInARow(sessions: readonly PlannedSession[]): boolean {
   const hard = sessions.filter((s) => !isEasyKind(s.kind) && !isPaired(s, sessions));
   return hard.some((a) => hard.some((b) => daysBetween(a.day, b.day) === 1));
 }
+
+/** Force des jambes placée la veille d'une sortie longue (lot 9, F16). */
+export const legsBeforeLong = (sessions: readonly PlannedSession[]): boolean =>
+  sessions.some((a) => a.kind === 'legs' && sessions.some((b) => b.kind === 'long' && daysBetween(a.day, b.day) === 1));
 
 /** Rattachement fait par moi : une séance prévue, ou null pour « aucune ». */
 export type ProgramLinks = ReadonlyMap<string, string | null>;
@@ -499,6 +513,8 @@ export type ProgramWeekInputs = {
   /** Zones et notes d'effort de la semaine affichée ; absentes pour les semaines passées. */
   zones: ReadonlyMap<string, ZoneMinutes>;
   efforts: ReadonlyMap<string, number>;
+  /** Zone travaillée des séances (lot 9). */
+  workZones?: ReadonlyMap<string, WorkZone>;
 };
 
 /** Exercices clés notés pour cette séance ; null : rien n'a été saisi. */
@@ -528,7 +544,11 @@ export function programWeekView(plan: Plan, answers: ProgramAnswers, inputs: Pro
   const week = plan.weeks.find((x) => x.monday === startOfWeek(day));
   if (!week) return null;
   const { activities, links, periods, strength } = inputs;
-  const setsOf = (s: CorrectedSession) => ({ legs: legsWorked(s, strength), exercises: exercisesOf(s, strength) });
+  const setsOf = (s: CorrectedSession) => ({
+    legs: legsWorked(s, strength),
+    exercises: exercisesOf(s, strength),
+    zone: inputs.workZones?.get(s.id),
+  });
   const factsOf: FactsOf = (s) => ({
     zones: inputs.zones.get(s.id) ?? null,
     rpe: inputs.efforts.get(s.id) ?? null,

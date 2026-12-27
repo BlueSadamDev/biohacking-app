@@ -53,6 +53,20 @@ export const BODY = {
   noTarget: 'Indique ton poids visé dans Réglages.',
 } as const;
 
+/** Zone travaillée (lot 9, étape 1 ; DESIGN.md, « Écrans du lot 9 »). */
+export const ZONE_CARD = {
+  title: 'Zone travaillée',
+  zones: { upper: 'Haut', lower: 'Bas', full: 'Complet' } as const,
+  help: (from: 'sets' | 'weekday' | null, day: Date) =>
+    from === 'sets'
+      ? 'Proposée d’après tes séries. Facultatif : touche-la de nouveau pour ne rien répondre.'
+      : from === 'weekday'
+        ? `Proposée d’après ton dernier ${WEEKDAY_NAMES[day.getDay()]}. Facultatif : touche-la de nouveau pour ne rien répondre.`
+        : 'Facultatif : sans réponse, Aube ne devine rien.',
+} as const;
+
+const WEEKDAY_NAMES = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'] as const;
+
 /** Note d'effort de chaque séance (lot 5d, étape 2 ; DESIGN.md, « Écrans du lot 5d »). */
 export const EFFORT = {
   title: 'Note ta séance',

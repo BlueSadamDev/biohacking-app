@@ -12,6 +12,7 @@ import type { GroupedMeal } from './proteinMeals';
 import { SETTINGS, type Settings } from './settings';
 import type { SportRecovery } from './sportRecovery';
 import type { StrengthEntry } from './strength';
+import type { WorkZone } from './workZone';
 import type { ZoneMinutes } from './zones';
 
 export type Range = { from: string; to: string };
@@ -23,6 +24,8 @@ export type ReviewSession = CorrectedSession & {
   /** null : pas assez de fréquence cardiaque, ou FC max inconnue. */
   zones: ZoneMinutes | null;
   avgHr: number | null;
+  /** Zone travaillée répondue (lot 9) ; absente sinon. */
+  workZone?: WorkZone;
 };
 
 /** Séance prévue par le programme en cours, une fois sa semaine finie. */

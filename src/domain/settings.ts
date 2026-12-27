@@ -609,6 +609,9 @@ export const SETTINGS = {
     listCount: 10,
   },
 
+  /** Zone travaillée (lot 9, F16) : musculation, haltérophilie, poids du corps et cross training. */
+  workZone: { types: [70, 81, 13, 1001] as readonly number[], reviewMinSessions: 4 },
+
   /** Musculation (lot 3) : saisie de la meilleure série des 3 exercices clés, 1RM estimé (Epley). */
   strength: {
     /**

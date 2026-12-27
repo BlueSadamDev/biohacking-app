@@ -9,6 +9,7 @@ import { programWeekView, type ProgramWeekInputs, type ProgramWeekView } from '@
 import { SETTINGS } from '@/domain/settings';
 import { EXERCISES, type StrengthEntry } from '@/domain/strength';
 import type { SportGroup } from '@/domain/sportRecovery';
+import { zoneMap } from '@/domain/workZone';
 import { sessionZones, type ZoneMinutes } from '@/domain/zones';
 
 import { getUserSettings } from './appSettings';
@@ -20,6 +21,7 @@ import type { StoredProgram } from './program';
 import { loadSessionEfforts } from './sessionEffort';
 import { loadSportRecovery } from './sportRecovery';
 import { loadStrengthEntries } from './strength';
+import { loadZoneAnswers } from './workZones';
 
 const DAY_MS = 86_400_000;
 /** « Plus longue course des 2 derniers mois ». */
@@ -48,7 +50,7 @@ export async function loadBaseline(now = new Date()): Promise<Baseline> {
 
 /** Ma récupération par sport (F13), seulement quand elle est connue. */
 async function loadPlanRecovery(now: Date): Promise<PlanRecovery> {
-  const list = await loadSportRecovery(now);
+  const list = await loadSportRecovery(now, { byZone: false });
   const daysAfter = (sport: SportGroup) => {
     const found = list.find((r) => r.sport === sport);
     return found?.status === 'ready' ? (found.days ?? SETTINGS.analyses.sportRecovery.maxDays) : undefined;
@@ -127,7 +129,7 @@ export async function loadProgramWeek(
   const { plan, answers } = program;
   const shown = day < plan.start ? plan.start : day;
   const weekMs = msOf(startOfWeek(shown));
-  const [activities, samples, periods, links, moves, efforts, strength, user] = await Promise.all([
+  const [activities, samples, periods, links, moves, efforts, strength, user, zoneAnswers] = await Promise.all([
     loadPlanSessions(plan),
     loadExerciseHeartRate(weekMs),
     loadPeriods(),
@@ -136,6 +138,7 @@ export async function loadProgramWeek(
     loadSessionEfforts(weekMs),
     loadStrengthEntries(plan.start),
     getUserSettings(),
+    loadZoneAnswers(),
   ]);
   const hrMax = effectiveHrMax(user, now)?.bpm ?? null;
   const zones = new Map<string, ZoneMinutes>();
@@ -145,7 +148,7 @@ export async function loadProgramWeek(
     if (z) zones.set(s.id, z);
   }
   const rated = new Map([...efforts.values()].flatMap((e) => (e.rpe === null ? [] : [[e.sessionId, e.rpe] as const])));
-  const inputs: ProgramWeekInputs = { activities, periods, links, moves, strength, zones, efforts: rated };
+  const inputs: ProgramWeekInputs = { activities, periods, links, moves, strength, zones, efforts: rated, workZones: zoneMap(zoneAnswers) };
   const view = programWeekView(plan, answers, inputs, shown, dayKey(now));
   return view && { view, inputs };
 }

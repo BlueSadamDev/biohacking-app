@@ -8,8 +8,9 @@ import { hrvBaseline, mean, standardDeviation } from './norms';
 import { isTaggedDay, type Period } from './periods';
 import { SETTINGS, type Settings } from './settings';
 import { isSession, type ExerciseSession } from './load';
+import type { WorkZone } from './workZone';
 
-export type SportGroup = 'run' | 'ride' | 'strength' | 'swim' | 'hike' | 'walk' | `type-${number}`;
+export type SportGroup = 'run' | 'ride' | 'strength' | `strength-${WorkZone}` | 'swim' | 'hike' | 'walk' | `type-${number}`;
 
 const GROUPS: Record<number, SportGroup> = {
   56: 'run',
@@ -26,6 +27,30 @@ const GROUPS: Record<number, SportGroup> = {
 };
 
 export const sportGroup = (exerciseType: number): SportGroup => GROUPS[exerciseType] ?? `type-${exerciseType}`;
+
+/**
+ * Musculation séparée en haut, bas et complet (lot 9) : seulement quand au moins deux zones sont notées et que
+ * chacune a assez de jours ; sinon une seule ligne. Une séance sans réponse reste « Musculation ».
+ */
+function groupOf(
+  activities: readonly ExerciseSession[],
+  zones: ReadonlyMap<string, WorkZone>,
+  counted: (day: string) => boolean,
+  minSessions: number,
+): (a: ExerciseSession) => SportGroup {
+  const days = new Map<WorkZone, Set<string>>();
+  for (const a of activities) {
+    const zone = zones.get(a.id);
+    const day = dayKey(a.start);
+    if (zone && sportGroup(a.exerciseType) === 'strength' && counted(day)) days.set(zone, (days.get(zone) ?? new Set()).add(day));
+  }
+  const split = days.size >= 2 && [...days.values()].every((d) => d.size >= minSessions);
+  return (a) => {
+    const group = sportGroup(a.exerciseType);
+    const zone = zones.get(a.id);
+    return split && group === 'strength' && zone ? `strength-${zone}` : group;
+  };
+}
 
 /** Une des nuits après la séance (J+1 : `offset` 1). `gap` : écart moyen à la norme, en écarts-types. */
 export type RecoveryNight = { offset: number; nights: number; gap: number | null };
@@ -57,17 +82,19 @@ export function sportRecovery(
   periods: readonly Period[],
   today: string,
   settings: Settings = SETTINGS,
+  zones: ReadonlyMap<string, WorkZone> = new Map(),
 ): SportRecovery[] {
   const r = settings.analyses.sportRecovery;
+  const since = addDays(today, -r.windowDays);
+  const sessions = activities.filter((a) => isSession(a, settings));
+  const group = groupOf(sessions, zones, (day) => day >= since && day < today && !isTaggedDay(day, periods), r.minSessions);
   // Sports de chaque jour, toutes dates : une séance ancienne ou récente peut toujours s'intercaler.
   const byDay = new Map<string, Set<SportGroup>>();
-  for (const a of activities) {
-    if (!isSession(a, settings)) continue;
+  for (const a of sessions) {
     const day = dayKey(a.start);
-    byDay.set(day, (byDay.get(day) ?? new Set()).add(sportGroup(a.exerciseType)));
+    byDay.set(day, (byDay.get(day) ?? new Set()).add(group(a)));
   }
   const nightByDate = new Map(nights.map((n) => [n.date, n]));
-  const since = addDays(today, -r.windowDays);
   const found = new Map<SportGroup, { sessions: number; gaps: number[][] }>();
   for (const [day, sports] of byDay) {
     if (day < since || day >= today || isTaggedDay(day, periods)) continue;

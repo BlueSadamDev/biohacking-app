@@ -550,6 +550,16 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE coach_review ADD COLUMN story_json TEXT;
   `,
+  // Lot 9 (étape 1) : zone travaillée d'une séance de musculation ou de cross training (`zone` nulle : enregistrée
+  // sans répondre). Ajout seulement.
+  `
+  CREATE TABLE session_zone (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    day TEXT NOT NULL,
+    zone TEXT,
+    saved_ms INTEGER NOT NULL
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

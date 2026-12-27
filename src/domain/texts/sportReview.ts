@@ -115,6 +115,8 @@ export const REVIEW = {
     const parts = [`endurance ${percent(endurance)}`, `musculation ${percent(strength)}`, ...(others ? [`autres ${others} %`] : [])];
     return `${cap(joinList(parts))} de ton temps de séance.`;
   },
+  zoneBalance: (upper: number, lower: number, full: number) =>
+    `Musculation et cross training notés : ${upper} du haut, ${lower} du bas, ${countOf(full, 'complète')}.`,
   workedSessions: (target: number, n: number, of: number) => `Ta cible de ${countOf(target, 'séance')} par semaine est tenue *${countOf(n, 'semaine')} sur ${of}*.`,
   workedZone2: (n: number, of: number) => `Ta cible d’endurance douce (zone 2) est atteinte *${countOf(n, 'semaine')} sur ${of}*.`,
   workedSleep: (minutes: number) => `Ton sommeil atteint la durée visée : *${hoursMinutes(Math.round(minutes))}* par nuit en moyenne.`,

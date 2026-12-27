@@ -20,6 +20,7 @@ import { buildSportWeek } from '@/domain/sportWeek';
 import { followUpRows } from '@/domain/weekFollow';
 import type { WeeklyReview } from '@/domain/weeklyReview';
 import { buildWeekStory } from '@/domain/weekStory';
+import { zoneMap } from '@/domain/workZone';
 import { sessionZones } from '@/domain/zones';
 
 import { getUserSettings } from './appSettings';
@@ -32,6 +33,7 @@ import { loadPeriods } from './periods';
 import { loadPrograms } from './program';
 import { loadProgramWeek } from './programData';
 import { loadSportRecovery } from './sportRecovery';
+import { loadZoneAnswers } from './workZones';
 import { loadSportReview, loadSportReviews, loadTrackedActions, saveSportReview } from './sportReview';
 import { loadStrengthEntries } from './strength';
 
@@ -68,17 +70,19 @@ export async function loadReviewData(from: string, now: Date): Promise<ReviewDat
   const today = dayKey(now);
   const since = msOf(from);
   const nights = await loadNights(daysBetween(from, today) + 1);
-  const [inputs, meals, weights, user, periods, strength, recovery, planned, experiment] = await Promise.all([
+  const [inputs, meals, weights, user, periods, strength, recovery, planned, experiment, answers] = await Promise.all([
     loadLoadInputs(nights, today, now, daysBetween(from, today)),
     loadMeals(since),
     loadWeights(since),
     getUserSettings(),
     loadPeriods(),
     loadStrengthEntries(from),
-    loadSportRecovery(now).catch(() => []),
+    loadSportRecovery(now, { byZone: false }).catch(() => []),
     loadPlanned(today, now),
     loadRunningExperiment().catch(() => null),
+    loadZoneAnswers(),
   ]);
+  const workZones = zoneMap(answers);
   const { hrMax, coefficient } = inputs;
   const samples = [...inputs.samples].sort((a, b) => a.time - b.time);
   /** Mesures d'une séance, par recherche dichotomique : une année de mesures serait trop longue à relire à chaque fois. */
@@ -107,6 +111,7 @@ export async function loadReviewData(from: string, now: Date): Promise<ReviewDat
           date: dayKey(s.start),
           minutes: (s.end - s.start) / 60_000,
           zones: hrMax === null ? null : zones,
+          workZone: workZones.get(s.id),
           avgHr: zones ? mean(list.map((p) => p.value)) : (s.watch?.avgHr ?? null),
         };
       }),

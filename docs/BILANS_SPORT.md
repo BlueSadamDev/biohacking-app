@@ -169,7 +169,11 @@ Règles de cette partie (étape 2) :
 - Seules les activités dont l'état a changé depuis la semaine d'avant sont montrées, 3 au plus ; sinon, une phrase le dit.
 - L'action sport est écrite par l'app. Dans l'ordre : la prudence (charge trop haute, récupération en baisse), l'action encore en cours du bilan du mois, puis la première du classement. Rien à corriger : garder le rythme, ou suivre le programme.
 - L'autre action, écrite par le modèle, porte seulement sur le sommeil ou les protéines, et jamais sur ce que l'action sport traite déjà. Si elle parle d'entraînement, l'app la remplace par la sienne.
-- L'action de la semaine n'est pas vérifiée à part : seul le bilan du mois suit ses actions.
+- Le dimanche suivant vérifie les deux actions sur les 7 jours écoulés (« Tes actions de la semaine dernière »). La vérification porte sur ce que l'action visait, avec les données, jamais d'après son texte.
+  - Sport : la même mesure que dans le bilan du mois, sur une seule semaine. Une charge maximale est « trop tôt pour juger ».
+  - Sommeil : réussie si la durée visée est atteinte, ou avec 15 minutes de plus par nuit que la semaine d'avant.
+  - Protéines : réussie avec 5 jours sur 7 dans la cible, ou mieux que la semaine d'avant (au moins 3 jours avec des repas).
+  - Semaine de période ou trop peu suivie : « Impossible à vérifier », jamais un échec.
 - Semaine avec 3 jours de période ou plus : le volume seul, sans jugement ni action sport ; le bilan garde alors ses deux actions habituelles.
 
 ### Mois

@@ -235,7 +235,8 @@ export async function runWeeklyReview(
       source: usable ? 'model' : 'app',
       createdMs: nowMs,
       kind: 'week',
-      sport,
+      // La rubrique de la deuxième action est gardée avec la partie Sport, pour le bilan suivant.
+      sport: sport?.action && sport.follow ? { ...sport, follow: { ...sport.follow, rest: rest ? (rest.section as 'sleep' | 'nutrition') : null } } : sport,
     },
   };
 }

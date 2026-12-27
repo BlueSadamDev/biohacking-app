@@ -58,6 +58,14 @@ export function SportWeekBlock({ sport }: { sport: SportWeek }) {
         <StateRow key={r.title} row={r} />
       ))}
       {sport.unchanged && <AppText variant="small">{sport.unchanged}</AppText>}
+      {sport.previous && sport.previous.length > 0 && (
+        <>
+          <AppText variant="small">{`${REVIEW.weekPrevious}. ${REVIEW.weekPreviousNote}`}</AppText>
+          {sport.previous.map((r) => (
+            <StateRow key={r.title} row={r} />
+          ))}
+        </>
+      )}
     </View>
   );
 }

@@ -107,6 +107,15 @@ maybe('bilans sportifs, de la base à l’écran', () => {
     expect((await loadLatestWeekReview())?.sport).toBeNull();
   });
 
+  it('le dimanche suivant, les actions de la semaine d’avant sont vérifiées', async () => {
+    const first = (await loadSportWeek({ weekStart: '2027-06-14', weekEnd: '2027-06-20' }, setNow(new Date(at(6, 20, 21)))))!;
+    expect(first.previous).toBeUndefined();
+    await saveWeeklyReview({ weekStart: '2027-06-14', weekEnd: '2027-06-20', synthesis: 'x', actions: [], worked: [], stuck: [], facts: [], source: 'app', createdMs: 2, kind: 'week', sport: { ...first, follow: { sport: first.follow!.sport, rest: 'sleep' } } });
+    const next = (await loadSportWeek({ weekStart: '2027-06-21', weekEnd: '2027-06-27' }, setNow(new Date(at(6, 27, 21)))))!;
+    expect(next.previous?.map((r) => r.title)).toContain('Sommeil');
+    expect(next.previous).toHaveLength(2);
+  });
+
   it('onglet Programme : rien sans programme en cours', async () => {
     expect(await loadProgramSynthesis(setNow(new Date(at(7, 1, 9))))).toBeNull();
   });

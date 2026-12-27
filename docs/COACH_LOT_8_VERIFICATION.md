@@ -10,6 +10,7 @@ Pour chaque modèle : onglet Coach, « Voir les chiffres », puis « Relancer le
 | Volume de la semaine | Le nombre de séances et la durée correspondent à l'onglet Sport. |
 | Première action | Sur le sport en général, écrite par l'app, avec un passage en relief. |
 | Deuxième action | Sur le sommeil ou les protéines, sans chiffre venu du modèle, jamais sur l'entraînement. |
+| Actions de la semaine dernière | À partir du deuxième dimanche : les deux actions précédentes, avec un résultat qui correspond à ta semaine. |
 | Synthèse | Ne contredit ni la partie « Sport », ni la première action. |
 
 La deuxième action peut manquer : l'app n'a alors rien à dire sur le sommeil ni sur les protéines.

@@ -17,9 +17,11 @@ import { isServed } from '@/domain/programWeek';
 import { SETTINGS } from '@/domain/settings';
 import { buildReview, lastPeriods, periodAt, sportReviewId, type ReviewKind, type SportReview } from '@/domain/sportReview';
 import { buildSportWeek, type SportWeek } from '@/domain/sportWeek';
+import { followUpRows } from '@/domain/weekFollow';
 import { sessionZones } from '@/domain/zones';
 
 import { getUserSettings } from './appSettings';
+import { loadWeeklyReviews } from './coachWeekly';
 import { getDb } from './database';
 import { loadRunningExperiment } from './experiments';
 import { loadMeals, loadNights, loadWeights } from './healthData';
@@ -178,7 +180,12 @@ export async function loadSportWeek(week: { weekStart: string; weekEnd: string }
   // Deux fois 4 semaines, et une de plus pour savoir ce qui a changé.
   const wanted = addDays(week.weekEnd, -7 * (2 * SETTINGS.sportReview.weeks + 1) - MARGIN_DAYS);
   const data = await loadReviewData(first > wanted ? first : wanted, now);
-  return buildSportWeek(data, { from: week.weekStart, to: week.weekEnd }, await loadTrackedActions());
+  const sport = buildSportWeek(data, { from: week.weekStart, to: week.weekEnd }, await loadTrackedActions());
+  // Actions du dernier bilan du dimanche, vérifiées sur les 7 jours qui ont suivi, une fois ceux-ci passés.
+  const last = (await loadWeeklyReviews()).filter((r) => r.kind === 'week' && r.weekEnd < week.weekStart).sort((a, b) => b.weekEnd.localeCompare(a.weekEnd))[0];
+  if (!last?.sport?.follow || last.weekEnd < addDays(week.weekStart, -8)) return sport;
+  const previous = followUpRows(data, last.sport.follow, { from: addDays(last.weekEnd, 1), to: addDays(last.weekEnd, 7) });
+  return { ...sport, previous };
 }
 
 export type LoadedSynthesis = { synthesis: ProgramSynthesis; week: number; of: number; next: { step: Milestone; by: string } | null };

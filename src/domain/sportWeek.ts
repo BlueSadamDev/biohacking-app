@@ -9,6 +9,7 @@ import { followedDays, lastWeeks, minutesPerWeek, sessionsIn, totalMinutes, type
 import { SETTINGS, type Settings } from './settings';
 import { findImprovements, ruleKey, type ActionRule } from './sportActions';
 import { givenUp, type TrackedAction } from './sportReview';
+import type { WeekFollow } from './weekFollow';
 import { improvementText, progressRow, REVIEW, weekTotalsText, type ReviewRow } from './texts/sportReview';
 
 export type SportWeek = {
@@ -22,6 +23,10 @@ export type SportWeek = {
   action: string | null;
   /** Rubrique du bilan déjà traitée par l'action (sommeil, protéines) : l'autre action porte sur autre chose. */
   covers: 'sleep' | 'nutrition' | null;
+  /** Ce que le bilan suivant vérifiera ; absent des bilans écrits avant cet ajout. */
+  follow?: WeekFollow;
+  /** Résultats des actions de la semaine d'avant. */
+  previous?: ReviewRow[];
 };
 
 const covered = (r: ActionRule): SportWeek['covers'] => (r.rule === 'protein' ? 'nutrition' : r.rule === 'sleep' || r.rule === 'short-nights' ? 'sleep' : null);
@@ -70,6 +75,14 @@ export function buildSportWeek(data: ReviewData, week: Range, tracked: readonly 
     finding: finding && text ? text.finding : null,
     action: text ? text.action : enough ? (data.planned ? REVIEW.weekKeepProgram : REVIEW.weekKeep) : null,
     covers: chosen ? covered(chosen.rule) : null,
+    follow: {
+      sport: chosen
+        ? { rule: chosen.rule, check: chosen.check }
+        : enough
+          ? { rule: null, check: data.planned ? { check: 'served' } : { check: 'sessions', target: data.user.sessionsPerWeek } }
+          : null,
+      rest: null,
+    },
   };
 }
 

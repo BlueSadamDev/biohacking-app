@@ -74,6 +74,8 @@ export const REVIEW = {
   running: 'En cours',
   /** Bilan du dimanche (étape 2). */
   weekSport: 'Sport',
+  weekPrevious: 'Tes actions de la semaine dernière',
+  weekPreviousNote: 'Vérifié avec tes données.',
   weekCompared: '4 dernières semaines, comparées aux 4 précédentes',
   weekUnchanged: 'Ton niveau et ta pratique n’ont pas changé de tendance cette semaine.',
   weekKeep: 'Garde *ton rythme d’entraînement* actuel.',
@@ -422,6 +424,39 @@ function outcomeDetail(check: Check, o: Outcome): string {
     default:
       return of('semaine');
   }
+}
+
+/** Checks qui se comptent en semaines : sur une seule, « 1 semaine sur 1 » ne dirait rien. */
+const WEEKLY_CHECKS: readonly Check['check'][] = ['days', 'sessions', 'zone2', 'intense', 'lift-often', 'group'];
+
+/** Ligne du bilan du dimanche pour l'action sport de la semaine d'avant. `sessions` : null si la semaine n'est pas jugée. */
+export function weekOutcomeRow(rule: ActionRule | null, check: Check, outcome: Outcome, sessions: number | null): ReviewRow {
+  const title = rule ? ruleText(rule).title : check.check === 'served' ? 'Suivre ton programme' : 'Garder ton rythme';
+  if (sessions === null) return { title, detail: 'Semaine non jugée (période, ou trop peu de données)', ...RESULT.unknown };
+  if (check.check === 'one-rm') return { title, detail: 'Trop tôt pour juger sur une semaine', ...RESULT.unknown };
+  const count = countOf(sessions, 'séance');
+  const detail = check.check === 'sessions'
+    ? `${count}, pour ${check.target} visées`
+    : outcome.result === 'unknown'
+      ? 'Pas assez de données sur la semaine'
+      : WEEKLY_CHECKS.includes(check.check)
+        ? `${count} dans la semaine`
+        : outcomeDetail(check, outcome);
+  return { title, detail, ...RESULT[outcome.result] };
+}
+
+export function weekSleepRow(now: number | null, prior: number | null, good: boolean): ReviewRow {
+  const title = 'Sommeil';
+  if (now === null) return { title, detail: 'Pas assez de nuits pour juger', ...RESULT.unknown };
+  const detail = `${hoursMinutes(Math.round(now))} par nuit${prior === null ? '' : `, contre ${hoursMinutes(Math.round(prior))} la semaine d’avant`}`;
+  return { title, detail, ...RESULT[good ? 'done' : 'not-yet'] };
+}
+
+export function weekProteinRow(now: { reached: number; days: number } | null, prior: { reached: number; days: number } | null, good: boolean): ReviewRow {
+  const title = 'Protéines';
+  if (!now) return { title, detail: 'Pas assez de repas enregistrés pour juger', ...RESULT.unknown };
+  const detail = `${countOf(now.reached, 'jour')} sur ${now.days} dans la cible${prior ? `, contre ${prior.reached} sur ${prior.days} la semaine d’avant` : ''}`;
+  return { title, detail, ...RESULT[good ? 'done' : 'not-yet'] };
 }
 
 /** Trimestre et année : le constat, et depuis combien de mois il revient. */

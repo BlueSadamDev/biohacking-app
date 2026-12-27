@@ -1178,6 +1178,11 @@ Bilans sportifs (F15). Valeurs des maquettes fictives ; textes et règles dans d
   actions, celle du sport d'abord. Bilan ouvert : la même partie, suivie du constat qui justifie l'action sport.
 - **Bilans précédents** : filtre Semaines, Mois, Trimestres, Années.
 
+### Actions de la semaine dernière
+
+- Partie « Sport » du bilan du dimanche, après les activités : « Tes actions de la semaine dernière. Vérifié avec tes
+  données. », une ligne par action avec sa pastille (Réussie, En partie, Pas encore, Impossible à vérifier).
+
 ### Changements de fond
 
 - Tendances : section « Changements de fond » sous les mesures. Une phrase par changement, puis la mention « 3 dernières

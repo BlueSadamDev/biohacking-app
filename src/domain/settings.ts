@@ -1774,6 +1774,8 @@ export const SETTINGS = {
     followedDaysPerWeek: 4,
     /** Bilan du dimanche : activités citées au plus. */
     weekRows: 3,
+    /** Suivi d'une action sur le sommeil : minutes gagnées par nuit qui comptent comme un progrès. */
+    weekSleepGainMinutes: 15,
     progress: {
       /** 1RM : fiche L23. */
       strengthUp: 0.025,

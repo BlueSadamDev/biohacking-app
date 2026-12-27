@@ -5,7 +5,7 @@
 // modèle. Une donnée absente est écrite « non disponible », jamais inventée.
 
 import type { Alert, SelectedAlert } from './alerts';
-import { LEVEL_LABEL } from './alerts';
+import { bedtimeMinutes, LEVEL_LABEL } from './alerts';
 import type { BodyComposition, WeightTrend } from './bodyComposition';
 import type { Link } from './correlations';
 import type { Journey } from './insights';
@@ -31,7 +31,7 @@ import { countOf, hoursMinutes } from './texts/common';
 import { clock, PROPOSAL } from './texts/experiments';
 import { programNow, type Plan, type ProgramAnswers } from './program';
 import { isServed, stillPlanned, type ProgramWeekView } from './programWeek';
-import { fullDate, PHASES } from './texts/program';
+import { fullDate, PHASES, WEEKDAYS } from './texts/program';
 import { plannedDetail, plannedTitle, VERDICT_TEXT } from './texts/programWeek';
 import { DISCOVERIES, insightRange, insightSentence } from './texts/insights';
 import { SPORT_RECOVERY } from './texts/sportRecovery';
@@ -253,7 +253,32 @@ function sleepSection(i: CoachInputs, s: Settings): CoachSection {
     shortNights7d: shortNights,
     belowTarget,
     trend,
+    ...bedtimeValues(i, s),
   });
+}
+
+/**
+ * Couchers des dernières nuits, pour la réponse écrite « Mon coucher est-il régulier ? » (même fenêtre que l'alerte
+ * « Coucher irrégulier »). Valeurs seulement : la phrase donnée au modèle ne change pas. Heures en minutes après minuit.
+ */
+function bedtimeValues(i: CoachInputs, s: Settings): Record<string, number | string | null> {
+  const from = addDays(i.today, -(s.alerts.bedtimeWindowNights - 1));
+  const beds = nightsBetween(i.nights, from, i.today).map((n) => ({ date: n.date, at: bedtimeMinutes(n.sleep.start) }));
+  if (beds.length === 0) return { bedNights: 0 };
+  const sorted = beds.map((b) => b.at).sort((a, b) => a - b);
+  const half = sorted.length >> 1;
+  const usual = sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
+  const far = beds.reduce((a, b) => (Math.abs(b.at - usual) > Math.abs(a.at - usual) ? b : a));
+  const clockMinutes = (at: number) => Math.round(at + 18 * 60) % 1440;
+  // La nuit est datée du matin : le coucher a eu lieu la veille au soir.
+  const [y, m, d] = addDays(far.date, -1).split('-').map(Number);
+  return {
+    bedNights: beds.length,
+    bedSpreadMinutes: Math.round(sorted[sorted.length - 1] - sorted[0]),
+    bedUsualMinutes: clockMinutes(usual),
+    bedFarMinutes: clockMinutes(far.at),
+    bedFarDay: WEEKDAYS[new Date(y, m - 1, d, 12).getDay()].toLowerCase(),
+  };
 }
 
 function hrvSection(i: CoachInputs, s: Settings): CoachSection {

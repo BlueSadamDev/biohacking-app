@@ -78,6 +78,8 @@ describe('réponses écrites du coach', () => {
       ['est ce que je dors suffisamment ?', 'sleep-enough'],
       ['Comment mieux dormir ?', 'sleep-improve'],
       ["À quelle heure dois-je me coucher ?", 'bedtime-why'],
+      ['Est-ce que je me couche à la même heure ?', 'bedtime-regular'],
+      ['Mes horaires de sommeil sont-ils réguliers ?', 'bedtime-regular'],
       ['Combien de sommeil en retard ?', 'sleep-debt'],
       ["C'est quoi la zone 2 ?", 'zone2-what'],
       ['Pourquoi faire de la zone 2 ?', 'zone2-why'],
@@ -92,6 +94,18 @@ describe('réponses écrites du coach', () => {
       ['C’est quoi ma prochaine séance ?', 'program-next'],
     ];
     expect(typed.map(([t]) => [t, idOf(t)])).toEqual(typed);
+  });
+
+  it('coucher régulier : écart, heure habituelle et soir le plus éloigné ; rien avec trop peu de nuits', () => {
+    const at = (date: string, minutes: number) => {
+      const [y, m, d] = date.split('-').map(Number);
+      return new Date(y, m - 1, d - 1, 23, minutes).getTime();
+    };
+    const nights = series(COACH_TODAY, 7).map((n, k) => ({ ...n, sleep: { ...n.sleep, start: at(n.date, k === 3 ? 150 : 0) } }));
+    const text = (list: typeof nights) => ask(full({ nights: list, recap: buildRecap(list, COACH_TODAY) }), 'Mon coucher est-il régulier ?')!.text;
+    expect(text(nights)).toMatch(/^Pas vraiment\. Sur les 7 nuits.*2 h 30 d’écart.*vers 23 h\b.*soir, à 1 h 30\./);
+    expect(text(nights.map((n) => ({ ...n, sleep: { ...n.sleep, start: at(n.date, 0) } })))).toMatch(/^Oui\. Sur les 7 nuits/);
+    expect(text(nights.slice(-3))).toMatch(/^Je ne peux pas encore te répondre/);
   });
 
   it('laisse au modèle ce qu’une réponse écrite ne couvre pas', () => {

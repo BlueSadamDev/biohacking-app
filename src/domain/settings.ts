@@ -1330,7 +1330,7 @@ export const SETTINGS = {
        * (rubriques mises en avant). Une question déjà posée n'est pas reproposée.
        */
       followUps: {
-        sleep: ['Comment mieux dormir les jours d’entraînement ?', 'Mon sommeil joue-t-il sur ma récupération ?'],
+        sleep: ['Comment mieux dormir les jours d’entraînement ?', 'Mon sommeil joue-t-il sur ma récupération ?', 'Mon coucher est-il régulier ?'],
         recovery: ['Comment mieux récupérer entre deux séances ?', 'Ma charge d’entraînement pèse-t-elle sur ma récupération ?'],
         hrv: ['Qu’est-ce qui fait baisser ma HRV ?', 'Comment faire remonter ma HRV ?'],
         restingHr: ['Que veut dire ma FC au repos ?'],

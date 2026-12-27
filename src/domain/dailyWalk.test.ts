@@ -17,6 +17,10 @@ describe('marche du quotidien', () => {
     expect([daily(activity(45), 90), daily(activity(30), 150), daily(activity(30, 70), 90)]).toEqual([false, false, false]);
   });
 
+  it('regroupe les moins de 15 minutes même quand le cœur monte', () => {
+    expect([daily(activity(10), 150), daily(activity(15), 150)]).toEqual([true, false]);
+  });
+
   it('sans mesure du cœur, ne regroupe que les moins de 20 minutes', () => {
     expect([daily(activity(10), null), daily(activity(25), null)]).toEqual([true, false]);
   });

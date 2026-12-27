@@ -6,7 +6,7 @@ import type { HomeRow } from './home';
 export const DAILY_WALK = {
   name: 'Marche du quotidien',
   row: (count: number, duration: string) => `${count} fois · ${duration}`,
-  hint: 'Courtes activités calmes : elles comptent dans ta charge, pas dans tes bilans. Ouvre-en une et enregistre-la pour la faire compter.',
+  hint: 'Courts déplacements : ils comptent dans ta charge, pas dans tes bilans. Ouvre-en un et enregistre-le pour le faire compter.',
 } as const;
 
 export const ACTIVITY = {

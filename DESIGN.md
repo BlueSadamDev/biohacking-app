@@ -1310,7 +1310,7 @@ action. Français, tutoiement.
 
 ## Marche du quotidien (27 décembre 2026)
 
-Courtes activités calmes (« Autre entraînement » ou « Marche », moins de 45 min). Détail de la semaine, liste des
+Courtes activités (« Autre entraînement » ou « Marche » : moins de 15 min, ou moins de 45 min au cœur calme). Détail de la semaine, liste des
 activités : une seule ligne « Marche du quotidien », « N fois · durée », après les autres ; un toucher la déplie. Une
 phrase `small` dit qu'elles comptent dans la charge, pas dans les bilans. Sur « Corriger l'activité », elles portent ce
 nom ; « Enregistrer » les fait compter de nouveau, même sans changer le type.

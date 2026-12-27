@@ -13,6 +13,7 @@ export function isDailyWalk(s: CorrectedSession, samples: Sample[], hrMax: numbe
   if (!d.types.includes(s.exerciseType) || s.originalType !== undefined || s.confirmed || s.watch) return false;
   const minutes = (s.end - s.start) / 60_000;
   if (minutes >= settings.load.sessionMinMinutes) return false;
+  if (minutes < d.alwaysMinutes) return true;
   const zones = hrMax === null ? null : sessionZones(s, samples, hrMax, settings);
   const total = zones?.reduce((a, b) => a + b, 0) ?? 0;
   // Sans mesure du cœur, seules les plus courtes sont regroupées.

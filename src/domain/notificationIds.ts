@@ -2,9 +2,9 @@
 // type (« recap:2026-12-02 ») : reprogrammer un type n'annule que ce type. Calculs purs.
 
 // Lot 5e : « experiment » (rappel du jour d'une expérience, clé = date). Lot 6 : « bedtime » (rappel du coucher, clé = date).
-export type NotificationKind = 'recap' | 'alert' | 'strength-reminder' | 'period-reminder' | 'session-rpe' | 'experiment' | 'bedtime' | 'effort-reached' | 'backup';
+export type NotificationKind = 'recap' | 'alert' | 'strength-reminder' | 'period-reminder' | 'session-rpe' | 'experiment' | 'bedtime' | 'effort-reached' | 'backup' | 'bracelet' | 'protein' | 'sessions' | 'review';
 
-const KINDS: readonly NotificationKind[] = ['recap', 'alert', 'strength-reminder', 'period-reminder', 'session-rpe', 'experiment', 'bedtime', 'effort-reached', 'backup'];
+const KINDS: readonly NotificationKind[] = ['recap', 'alert', 'strength-reminder', 'period-reminder', 'session-rpe', 'experiment', 'bedtime', 'effort-reached', 'backup', 'bracelet', 'protein', 'sessions', 'review'];
 
 /** Identifiant d'une notification : type, puis clé propre (date, identifiant d'alerte, de séance…). */
 export function notificationId(kind: NotificationKind, key: string): string {

@@ -15,6 +15,7 @@ import { getStatus, syncHealthConnect } from '@/sources/healthConnect';
 import { runAlertEngine } from './alertEngine';
 import { runAutoBackup, runBackupReminder } from './autoBackup';
 import { runDailyAnalyses } from './analysisEngine';
+import { runDailyReminders } from './dailyReminders';
 import { runEffortReachedReminder } from './effortReachedReminder';
 import { runEffortReminder } from './effortReminder';
 import { runExperimentEngine } from './experimentEngine';
@@ -42,6 +43,8 @@ TaskManager.defineTask(SYNC_TASK, async () => {
     // Lot 5d : temps d'écran du soir (total seulement), tant qu'Android garde les événements.
     await captureEveningScreenTime().catch(() => undefined);
     await runPeriodReminder().catch(() => undefined);
+    // Lot 10 : bracelet silencieux, protéines, séances restantes, bilan prêt.
+    await runDailyReminders().catch(() => undefined);
     // Lot 5e : consigne du jour, résultat figé à la fin, rappel du jour.
     await runExperimentEngine().catch(() => undefined);
     // Le relevé n'attend la notification du matin que quelques secondes (voir useHealthData).

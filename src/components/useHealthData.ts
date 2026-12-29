@@ -10,6 +10,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { scheduleMorningNotifications } from '@/background/morningNotification';
 import { runAlertEngine } from '@/background/alertEngine';
 import { runDailyAnalyses } from '@/background/analysisEngine';
+import { runDailyReminders } from '@/background/dailyReminders';
 import { runAutoBackup, runBackupReminder } from '@/background/autoBackup';
 import { runEffortReachedReminder } from '@/background/effortReachedReminder';
 import { runEffortReminder } from '@/background/effortReminder';
@@ -214,6 +215,8 @@ export async function syncNow(origin: SyncOrigin = 'button'): Promise<void> {
     if (owner) await endSyncRun(recorder);
     // Analyses du jour (lot 5b), une fois par jour après la première synchro du matin ; en silence.
     runDailyAnalyses().catch(() => undefined);
+    // Lot 10 : notifications du jour, hors du relevé de synchro.
+    runDailyReminders().catch(() => undefined);
     // Lot 10 : sauvegarde de la semaine puis son rappel, sans retarder l'affichage.
     runAutoBackup()
       .catch(() => undefined)

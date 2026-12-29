@@ -31,6 +31,12 @@ const KEYS: Record<keyof UserSettings, string> = {
   bedtimeReminderEnabled: 'bedtime_reminder_enabled',
   effortReachedEnabled: 'effort_reached_enabled',
   backupReminderEnabled: 'remind_backup',
+  braceletReminderEnabled: 'remind_bracelet',
+  proteinReminderEnabled: 'remind_protein',
+  sessionsReminderEnabled: 'remind_sessions',
+  reviewReminderEnabled: 'remind_review',
+  fatigueLineEnabled: 'recap_fatigue',
+  goodNewsLineEnabled: 'recap_good_news',
   cityId: 'city_id',
 };
 
@@ -59,6 +65,7 @@ export async function getUserSettings(): Promise<UserSettings> {
     return v === undefined ? fallback : v;
   };
   const sex = raw.get(KEYS.sex);
+  const flag = (k: keyof UserSettings, fallback: boolean) => (raw.has(KEYS[k]) ? raw.get(KEYS[k]) === '1' : fallback);
   return {
     targetWeightKg: num('targetWeightKg', d.targetWeightKg),
     proteinGPerKg: num('proteinGPerKg', d.proteinGPerKg) ?? d.proteinGPerKg,
@@ -86,6 +93,12 @@ export async function getUserSettings(): Promise<UserSettings> {
     backupReminderEnabled: raw.has(KEYS.backupReminderEnabled)
       ? raw.get(KEYS.backupReminderEnabled) === '1'
       : d.backupReminderEnabled,
+    braceletReminderEnabled: flag('braceletReminderEnabled', d.braceletReminderEnabled),
+    proteinReminderEnabled: flag('proteinReminderEnabled', d.proteinReminderEnabled),
+    sessionsReminderEnabled: flag('sessionsReminderEnabled', d.sessionsReminderEnabled),
+    reviewReminderEnabled: flag('reviewReminderEnabled', d.reviewReminderEnabled),
+    fatigueLineEnabled: flag('fatigueLineEnabled', d.fatigueLineEnabled),
+    goodNewsLineEnabled: flag('goodNewsLineEnabled', d.goodNewsLineEnabled),
     cityId: cityById(raw.get(KEYS.cityId), SETTINGS).id,
   };
 }

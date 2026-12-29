@@ -38,6 +38,18 @@ export type UserSettings = {
   effortReachedEnabled: boolean;
   /** Notification « sauvegarde » (lot 10) : échec qui dure ou sauvegarde trop ancienne. */
   backupReminderEnabled: boolean;
+  /** Notification « bracelet silencieux » (lot 10). */
+  braceletReminderEnabled: boolean;
+  /** Notification « protéines du soir » (lot 10). */
+  proteinReminderEnabled: boolean;
+  /** Notification « séances restantes » (lot 10). */
+  sessionsReminderEnabled: boolean;
+  /** Notification « bilan de la semaine prêt » (lot 10). */
+  reviewReminderEnabled: boolean;
+  /** Phrase « fatigue légère » du récap (lot 10). */
+  fatigueLineEnabled: boolean;
+  /** Phrase « bonne nouvelle » du récap (lot 10). */
+  goodNewsLineEnabled: boolean;
   /** Ville du calcul du soleil (lot 6, étape 4) : identifiant de la liste de `settings.daylight.cities`. */
   cityId: string;
 };
@@ -62,6 +74,12 @@ export function defaultUserSettings(settings: Settings = SETTINGS): UserSettings
     bedtimeReminderEnabled: true,
     effortReachedEnabled: true,
     backupReminderEnabled: true,
+    braceletReminderEnabled: true,
+    proteinReminderEnabled: true,
+    sessionsReminderEnabled: true,
+    reviewReminderEnabled: true,
+    fatigueLineEnabled: true,
+    goodNewsLineEnabled: true,
     cityId: settings.daylight.defaultCity,
   };
 }

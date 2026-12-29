@@ -1070,6 +1070,27 @@ export const SETTINGS = {
     folderPrefix: 'Aube-sauvegarde-',
   },
 
+  /** Notifications du lot 10 (F17). */
+  reminders: {
+    /** Appli qui écrit les données du bracelet dans Health Connect. */
+    braceletOrigin: 'com.huami.watch.hmwatchmanager',
+    /** Bracelet silencieux : rien reçu depuis N heures, puis un nouveau rappel tous les M jours. */
+    silentHours: 24,
+    silentRepeatDays: 3,
+    /** La dernière synchro doit dater de moins de N heures (sinon on ne sait pas si le bracelet se tait). */
+    syncFreshHours: 2,
+    /** Une notification dont l'heure est passée de plus de N minutes n'est pas envoyée. */
+    maxLateMinutes: 180,
+    proteinTime: { hour: 19, minute: 0 },
+    proteinMinMissingG: 30,
+    proteinRoundG: 5,
+    /** Séances restantes : vendredi (0 = dimanche). */
+    sessionsWeekday: 5,
+    sessionsTime: { hour: 12, minute: 30 },
+    reviewWeekday: 0,
+    reviewTime: { hour: 18, minute: 0 },
+  },
+
   /** Export CSV : séparateur adapté à Excel en français. */
   csv: { separator: ';', decimalComma: true },
 

@@ -16,16 +16,22 @@ import { formatDateTime, formatDuration } from '@/components/format';
 import { ListRow, RowGroup } from '@/components/ListRows';
 import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
+import { WorkZoneCard } from '@/components/WorkZoneCard';
 import { colors } from '@/components/theme';
 import { loadExercises } from '@/db/healthData';
 import { loadSessionEfforts, saveSessionEffort } from '@/db/sessionEffort';
+import { loadStrengthHistory } from '@/db/strength';
+import { loadZoneAnswers, saveWorkZone } from '@/db/workZones';
 import { originalTypeOf, type CorrectedSession } from '@/domain/activityCorrection';
+import { dayKey } from '@/domain/dates';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
+import { exercisesOf } from '@/domain/programWeek';
 import { sessionMinutes } from '@/domain/sessionEffort';
 import { SETTINGS } from '@/domain/settings';
 import { correctRow } from '@/domain/texts/activities';
 import { ERRORS } from '@/domain/texts/common';
 import { EFFORT, effortLabel } from '@/domain/texts/sport';
+import { hasWorkZone, proposeZone, type WorkZone, type ZoneProposal } from '@/domain/workZone';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -34,6 +40,8 @@ export default function EffortScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [session, setSession] = useState<CorrectedSession | null | undefined>(undefined);
   const [rpe, setRpe] = useState<number | null>(null);
+  // Zone travaillée : undefined tant qu'elle n'est pas lue.
+  const [zone, setZone] = useState<{ value: WorkZone | null; from: ZoneProposal['from'] | null } | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,10 +51,20 @@ export default function EffortScreen() {
     useCallback(() => {
     (async () => {
       const since = Date.now() - (SETTINGS.evidence.sessionRpeListDays + 1) * DAY_MS;
-      const [sessions, efforts] = await Promise.all([loadExercises(since), loadSessionEfforts(since)]);
+      const [sessions, efforts, answers, entries] = await Promise.all([
+        loadExercises(since),
+        loadSessionEfforts(since),
+        loadZoneAnswers(),
+        loadStrengthHistory(),
+      ]);
       const found = sessions.find((s) => s.id === id) ?? null;
       setSession(found);
-      if (found) setRpe((current) => current ?? efforts.get(found.id)?.rpe ?? null);
+      if (found) {
+        setRpe((current) => current ?? efforts.get(found.id)?.rpe ?? null);
+        const saved = answers.find((a) => a.sessionId === found.id);
+        const proposal = saved ? null : proposeZone({ id: found.id, day: dayKey(found.start) }, exercisesOf(found, entries), answers);
+        setZone((current) => current ?? (saved ? { value: saved.zone, from: null } : { value: proposal?.zone ?? null, from: proposal?.from ?? null }));
+      }
     })().catch(() => setError(EFFORT.loadError));
     }, [id]),
   );
@@ -57,6 +75,7 @@ export default function EffortScreen() {
     setError(null);
     try {
       await saveSessionEffort(session, rpe, Date.now());
+      if (zone && hasWorkZone(session.exerciseType)) await saveWorkZone(session, zone.value, Date.now());
       await cancelEffortReminder(session.id);
       setSaved(true);
     } catch {
@@ -87,6 +106,17 @@ export default function EffortScreen() {
               {formatDateTime(session.start)}
             </AppText>
           </Card>
+          {zone && hasWorkZone(session.exerciseType) && (
+            <WorkZoneCard
+              value={zone.value}
+              from={zone.from}
+              day={new Date(session.start)}
+              onChange={(value) => {
+                setSaved(false);
+                setZone({ value, from: null });
+              }}
+            />
+          )}
           <Card style={styles.sessionCard}>
             <AppText variant="strong">{EFFORT.cardTitle}</AppText>
             <EffortScale

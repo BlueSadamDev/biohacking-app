@@ -386,6 +386,16 @@ export const SETTINGS = {
   },
 
   /** Correction du type d'une activité (lot 7, étape 1). Codes 1001 et 1002 : types propres à Aube. */
+  /** « Marche du quotidien » : types regroupés s'ils sont très courts, ou plus courts qu'une séance et calmes. */
+  dailyWalk: {
+    types: [0, 79] as readonly number[],
+    /** En dessous : regroupée quel que soit le cœur (un escalier suffit à le faire monter). */
+    alwaysMinutes: 15,
+    /** Part du temps en zone 1 au-delà de laquelle le cœur est resté calme. */
+    calmShare: 0.5,
+    maxMinutesWithoutHr: 20,
+  },
+
   activityCorrection: {
     /** Corrections identiques avant de proposer « Toujours classer ainsi ». */
     rulePromptCount: 2,
@@ -532,6 +542,14 @@ export const SETTINGS = {
     },
   },
 
+  /** Remplacer une séance (lot 9, étape 2 ; F16) : activités proposées d'abord, et efforts d'une séance intense. */
+  programReplace: {
+    frequentTypes: { climb: [68, 1002, 37, 8, 56, 70], other: [8, 56, 79, 74, 70, 1001] } as Record<'climb' | 'other', readonly number[]>,
+    intensity: { effortMinutes: 2, totalMinutes: 15 },
+    /** Part du temps d'endurance en intense au-delà de laquelle la semaine est signalée. */
+    maxHardShare: 0.25,
+  },
+
   /** Semaine du programme (lot 7, étape 4) : équivalences de docs/PREUVES.md, fiche L21, et choix pratiques. */
   programWeek: {
     /** Séances prévues : durée minimale (sinon, une séance de moins) et maximum de la force des jambes. */
@@ -552,7 +570,7 @@ export const SETTINGS = {
     /** Types d'activité qui servent chaque but, tout à fait ou en partie (codes de exerciseTypes.ts). */
     goals: {
       endurance: { full: [56, 57, 37, 79, 1002, 8, 9, 25, 54, 73, 74], partial: [1001, 68, 10, 16, 26, 36, 51] },
-      climb: { full: [68, 1002, 37], partial: [8, 9, 56, 57, 25, 79] },
+      climb: { full: [68, 1002, 37], partial: [8, 9, 56, 57, 25, 79, 73, 74] },
       legs: { full: [70, 81], partial: [1001, 10, 13, 68] },
       long: { full: [79, 37, 56, 57, 1002], partial: [8, 9] },
       // Objectif course : seule la course remplace tout à fait une course.
@@ -608,6 +626,9 @@ export const SETTINGS = {
     /** Dernières séances affichées dans l'écran d'import. */
     listCount: 10,
   },
+
+  /** Zone travaillée (lot 9, F16) : musculation, haltérophilie, poids du corps et cross training. */
+  workZone: { types: [70, 81, 13, 1001] as readonly number[], reviewMinSessions: 4 },
 
   /** Musculation (lot 3) : saisie de la meilleure série des 3 exercices clés, 1RM estimé (Epley). */
   strength: {
@@ -1319,7 +1340,7 @@ export const SETTINGS = {
        * (rubriques mises en avant). Une question déjà posée n'est pas reproposée.
        */
       followUps: {
-        sleep: ['Comment mieux dormir les jours d’entraînement ?', 'Mon sommeil joue-t-il sur ma récupération ?'],
+        sleep: ['Comment mieux dormir les jours d’entraînement ?', 'Mon sommeil joue-t-il sur ma récupération ?', 'Mon coucher est-il régulier ?'],
         recovery: ['Comment mieux récupérer entre deux séances ?', 'Ma charge d’entraînement pèse-t-elle sur ma récupération ?'],
         hrv: ['Qu’est-ce qui fait baisser ma HRV ?', 'Comment faire remonter ma HRV ?'],
         restingHr: ['Que veut dire ma FC au repos ?'],

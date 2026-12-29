@@ -27,6 +27,8 @@ import {
 } from './program';
 import { sessionMinutes } from './sessionEffort';
 import { SETTINGS, type Settings } from './settings';
+import { extrasTooIntense, type ExtraWork, type ProgramReplacements, type Rebalance, type Replacement } from './programReplace';
+import { hasWorkZone, type WorkZone } from './workZone';
 import type { Exercise, StrengthEntry } from './strength';
 import type { ZoneMinutes } from './zones';
 
@@ -47,6 +49,10 @@ export type PlannedSession = {
   /** Exercice visé et séries à faire ; charge null : à choisir soi-même. */
   exercise?: Exercise;
   sets?: { sets: number; reps: number; kg: number | null };
+  /** Lot 9 : son but a été reporté ailleurs dans la semaine. */
+  movedAway?: boolean;
+  /** Lot 9 : séance qui reçoit un but reporté. */
+  received?: boolean;
 };
 
 const round5 = (n: number) => Math.round(n / 5) * 5;
@@ -168,6 +174,8 @@ function placeSessions(kinds: readonly SessionKind[], free: readonly string[], l
       const all = [...kinds.map((kind, i) => ({ kind, day: chosen[i] })), ...longDays.map((day) => ({ kind: 'long' as SessionKind, day }))];
       let cost = 0;
       for (const a of all) {
+        // Lot 9 : jamais la force des jambes la veille d'une sortie longue, tant qu'un autre jour existe.
+        if (a.kind === 'legs' && all.some((b) => b.kind === 'long' && gap(a.day, b.day) === 1)) cost += 1000;
         // Week-end gardé pour l'endurance : elle y va d'abord, la montée et la force restent en semaine si possible.
         if (weekendEndurance && a.kind !== 'long' && daysBetween(startOfWeek(a.day), a.day) >= 5) cost += isEasyKind(a.kind) ? -30 : 100;
         for (const b of all) {
@@ -209,6 +217,8 @@ export type SessionFacts = {
   rpe: number | null;
   /** Squat ou soulevé de terre notés ; null : aucune série saisie. */
   legs: boolean | null;
+  /** Zone travaillée (lot 9) ; absente : pas de réponse. */
+  zone?: WorkZone;
   /** Exercices clés notés ; null ou absent : aucune série saisie. */
   exercises?: readonly Exercise[] | null;
 };
@@ -263,10 +273,17 @@ function goalFit(s: CorrectedSession, planned: Judged, facts: SessionFacts, sett
     if (s.elevationM === undefined) return type === 37 ? { verdict: 'incomplete', reason: 'no-climb' } : 'partial';
     return (s.elevationM / sessionMinutes(s)) * 60 >= p.walkClimbPerHour ? 'full' : 'partial';
   }
-  if (planned.kind === 'legs' && type === 70) {
-    if (facts.legs === null) return { verdict: 'incomplete', reason: 'no-sets' };
-    return facts.legs ? 'full' : other;
+  if (planned.kind === 'legs' && hasWorkZone(type, settings)) {
+    // Lot 9 : squat ou soulevé de terre noté, tout à fait ; sinon la zone répondue tranche.
+    if (facts.legs) return 'full';
+    if (facts.zone === 'upper' && !facts.legs) return other;
+    if (type === 70) {
+      if (facts.zone) return 'partial';
+      return facts.legs === null ? { verdict: 'incomplete', reason: 'no-sets' } : other;
+    }
   }
+  // Lot 9 : musculation du bas, montée en partie.
+  if (planned.kind === 'climb' && hasWorkZone(type, settings) && (facts.zone === 'lower' || facts.zone === 'full')) return 'partial';
   if (planned.kind === 'strength' && planned.exercise && full.includes(type)) {
     if (!facts.exercises) return { verdict: 'incomplete', reason: 'no-sets' };
     return facts.exercises.includes(planned.exercise) ? 'full' : 'partial';
@@ -289,7 +306,7 @@ export function moveDays(state: WeekState, id: string, today: string): { day: st
 
 /** Les deux jours d'affilée d'une étape de contrôle ne se séparent pas. */
 const isPaired = (s: PlannedSession, all: readonly PlannedSession[]): boolean =>
-  s.kind === 'long' && all.filter((x) => x.kind === 'long').length > 1;
+  s.kind === 'long' && !s.movedAway && all.filter((x) => x.kind === 'long' && !x.movedAway).length > 1;
 
 /** Déplacer une séance ; si le jour est pris, les deux s'échangent. */
 export function moveSession(state: WeekState, id: string, day: string): [string, string][] {
@@ -301,18 +318,30 @@ export function moveSession(state: WeekState, id: string, day: string): [string,
 
 /** Deux séances exigeantes deux jours de suite dans la semaine (hors étape sur deux jours). */
 export function hardInARow(sessions: readonly PlannedSession[]): boolean {
-  const hard = sessions.filter((s) => !isEasyKind(s.kind) && !isPaired(s, sessions));
+  const hard = sessions.filter((s) => !s.movedAway && !isEasyKind(s.kind) && !isPaired(s, sessions));
   return hard.some((a) => hard.some((b) => daysBetween(a.day, b.day) === 1));
 }
 
+/** Force des jambes placée la veille d'une sortie longue (lot 9, F16). */
+export const legsBeforeLong = (sessions: readonly PlannedSession[]): boolean =>
+  sessions.some((a) => a.kind === 'legs' && !a.movedAway && sessions.some((b) => b.kind === 'long' && !b.movedAway && daysBetween(a.day, b.day) === 1));
+
 /** Rattachement fait par moi : une séance prévue, ou null pour « aucune ». */
 export type ProgramLinks = ReadonlyMap<string, string | null>;
-export type PlannedState = PlannedSession & { activity: CorrectedSession | null; match: Match | null; passed: boolean };
+export type PlannedState = PlannedSession & {
+  activity: CorrectedSession | null;
+  match: Match | null;
+  passed: boolean;
+  /** Activité choisie à la place (lot 9) ; absente : la séance prévue. */
+  replacement?: Replacement;
+};
 export type WeekState = {
   week: PlanWeek;
   sessions: PlannedState[];
   /** Activités de la semaine sans séance prévue. */
   others: CorrectedSession[];
+  /** Ce qu'elles apportent à la semaine, dans le même ordre. */
+  extras: ExtraWork[];
 };
 export type FactsOf = (s: CorrectedSession) => SessionFacts;
 
@@ -331,11 +360,14 @@ export function weekState(
   today: string,
   moves: ProgramMoves = new Map(),
   settings: Settings = SETTINGS,
+  replacements: ProgramReplacements = new Map(),
 ): WeekState {
   const p = settings.programWeek;
-  const planned = plannedSessions(plan, answers, week, settings)
-    .map((x) => ({ ...x, day: moves.get(x.id) ?? x.day }))
-    .sort((a, b) => a.day.localeCompare(b.day));
+  const planned = rebalance(
+    plannedSessions(plan, answers, week, settings).map((x) => ({ ...x, day: moves.get(x.id) ?? x.day })),
+    replacements,
+    moves,
+  ).sort((a, b) => a.day.localeCompare(b.day));
   const inWeek = activities
     .filter((s) => startOfWeek(dayKey(s.start)) === week.monday && sessionMinutes(s) >= p.minActivityMinutes)
     .sort((a, b) => a.start - b.start);
@@ -351,11 +383,20 @@ export function weekState(
     const target = planned.find((x) => x.id === links.get(activity.id));
     if (target && !found.has(target.id)) attach(activity, target, judge(activity, target, factsOf(activity), settings));
   }
-  // 2. Les autres, du meilleur accord au moins bon.
+  // 2. Les séances remplacées prennent l'activité choisie à la place, quel que soit son verdict.
+  for (const target of planned) {
+    const chosen = replacements.get(target.id);
+    if (!chosen || found.has(target.id)) continue;
+    const activity = inWeek
+      .filter((s) => !links.has(s.id) && !used.has(s.id) && s.exerciseType === chosen.type && Math.abs(daysBetween(dayKey(s.start), target.day)) <= p.matchDays)
+      .sort((a, b) => Math.abs(daysBetween(dayKey(a.start), target.day)) - Math.abs(daysBetween(dayKey(b.start), target.day)))[0];
+    if (activity) attach(activity, target, judge(activity, target, factsOf(activity), settings));
+  }
+  // 3. Les autres, du meilleur accord au moins bon.
   const pairs = inWeek
     .filter((s) => !links.has(s.id))
     .flatMap((activity) =>
-      planned.map((target) => ({
+      planned.filter((x) => !x.movedAway).map((target) => ({
         activity,
         target,
         match: judge(activity, target, factsOf(activity), settings),
@@ -375,10 +416,86 @@ export function weekState(
       match: found.get(x.id)?.match ?? null,
       // La sortie longue peut encore être déplacée jusqu'à dimanche.
       passed: today > (x.kind === 'long' ? addDays(week.monday, 6) : addDays(x.day, p.matchDays)),
+      replacement: replacements.get(x.id),
     })),
     others: inWeek.filter((s) => !used.has(s.id)),
+    extras: inWeek.filter((s) => !used.has(s.id)).map((s) => extraWork(s, factsOf(s), settings)),
   };
 }
+
+/** « Cette semaine » : séances prévues et séances en plus, dans l'ordre des jours. */
+export function weekRows(state: WeekState): ({ day: string; session: PlannedState } | { day: string; extra: CorrectedSession })[] {
+  return [
+    ...state.sessions.map((session) => ({ day: session.day, session })),
+    ...state.others.map((extra) => ({ day: dayKey(extra.start), extra })),
+  ].sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** Jambes, endurance et intensité d'une séance en plus, avec les mêmes règles que le jugement d'une séance prévue. */
+function extraWork(s: CorrectedSession, facts: SessionFacts, settings: Settings): ExtraWork {
+  const p = settings.programWeek;
+  const { full, partial } = p.goals.endurance;
+  const hard = zoneShare(facts.zones, [2, 3, 4]);
+  return {
+    day: dayKey(s.start),
+    minutes: sessionMinutes(s),
+    legs: facts.legs === true || (hasWorkZone(s.exerciseType, settings) && (facts.zone === 'lower' || facts.zone === 'full')),
+    endurance: full.includes(s.exerciseType) || partial.includes(s.exerciseType),
+    // Sans mesure ni note, on ne dit pas qu'elle était intense.
+    hard: hard !== null ? hard > p.maxHardShare : (facts.rpe ?? 0) > p.easyMaxRpe,
+  };
+}
+
+/** À signaler à cause d'une séance en plus : des jambes la veille de la sortie longue, ou trop d'intense. */
+export function extraWarning(state: WeekState, settings: Settings = SETTINGS): 'legs-before-long' | 'too-intense' | null {
+  const long = state.sessions.filter((s) => s.kind === 'long' && !s.movedAway && !s.activity && !s.passed);
+  if (state.extras.some((x) => x.legs && long.some((l) => daysBetween(x.day, l.day) === 1))) return 'legs-before-long';
+  return extrasTooIntense(state.sessions, state.extras, settings) ? 'too-intense' : null;
+}
+
+/** Buts reportés : ajoutés à un jour libre, ou mis à la place d'une endurance douce. La semaine seulement. */
+function rebalance(sessions: PlannedSession[], replacements: ProgramReplacements, moves: ProgramMoves): PlannedSession[] {
+  const list = [...sessions];
+  for (const source of sessions) {
+    const choice = replacements.get(source.id)?.rebalance;
+    if (!choice) continue;
+    const at = list.findIndex((x) => x.id === source.id);
+    if ('day' in choice) {
+      const id = `${source.id}-again`;
+      list.push({ ...source, id, day: moves.get(id) ?? choice.day, fixed: null, received: true });
+    } else {
+      const target = list.findIndex((x) => x.id === choice.target);
+      // Le plan a pu changer : sans la séance visée, rien n'est appliqué.
+      if (target < 0) continue;
+      list[target] = { ...source, id: choice.target, day: list[target].day, fixed: null, received: true };
+    }
+    list[at] = { ...list[at], movedAway: true };
+  }
+  return list;
+}
+
+/** Jours disponibles pour reporter un but, et endurances à remplacer ; au plus un choix de chaque. */
+export function rebalanceChoices(plan: Plan, state: WeekState, id: string, today: string, settings: Settings = SETTINGS): Rebalance[] {
+  const source = state.sessions.find((s) => s.id === id);
+  if (!source || source.received || source.activity) return [];
+  const long = state.sessions.filter((s) => s.kind === 'long' && !s.movedAway);
+  // Jamais la force des jambes la veille d'une sortie longue.
+  const allowed = (day: string) => source.kind !== 'legs' || !long.some((l) => daysBetween(day, l.day) === 1);
+  const free = layoutOf(plan, state.week.monday)
+    .weekdays.map((d) => addDays(state.week.monday, (d + 6) % 7))
+    .filter((day) => day >= today && allowed(day) && !state.sessions.some((s) => s.day === day))
+    .sort()[0];
+  const easy =
+    source.kind === 'endurance'
+      ? undefined
+      : state.sessions.find(
+          (s) => s.id !== id && s.kind === 'endurance' && !s.activity && !s.replacement && !s.received && !s.movedAway && !s.passed && s.day >= today && allowed(s.day),
+        );
+  return [...(free ? [{ day: free }] : []), ...(easy ? [{ target: easy.id }] : [])];
+}
+
+/** Sans les buts reportés ailleurs et jamais servis : ils comptent une seule fois. */
+export const stillPlanned = <T extends PlannedState>(sessions: readonly T[]): T[] => sessions.filter((s) => !s.movedAway || isServed(s));
 
 export type WeekFocus =
   | { state: 'unavailable' | 'done' }
@@ -387,7 +504,7 @@ export type WeekFocus =
 /** Ce qui compte pour la suite de la semaine : la sortie longue d'abord, puis la prochaine séance. */
 export function weekFocus(state: WeekState): WeekFocus {
   if (state.sessions.length === 0) return { state: 'unavailable' };
-  const left = state.sessions.filter((s) => !isServed(s) && !s.passed);
+  const left = stillPlanned(state.sessions).filter((s) => !isServed(s) && !s.passed);
   const long = left.find((s) => s.kind === 'long');
   if (long) return { state: 'long', session: long };
   return left.length ? { state: 'next', session: left[0] } : { state: 'done' };
@@ -395,7 +512,7 @@ export function weekFocus(state: WeekState): WeekFocus {
 
 /** Séances d'une semaine finie, sans les jours de période. */
 function served(state: WeekState, periods: readonly Period[]): { done: number; planned: number } {
-  const counted = state.sessions.filter((s) => !isTaggedDay(s.day, periods));
+  const counted = stillPlanned(state.sessions).filter((s) => !isTaggedDay(s.day, periods));
   return { done: counted.filter(isServed).length, planned: counted.length };
 }
 
@@ -427,7 +544,7 @@ export function phaseTargets(
   const walks = inPhase.filter((s) => longTypesOf(plan.kind, settings).includes(s.exerciseType));
   const weeks = plan.weeks.filter((x) => x.phase === current.week.phase);
   const { endurance } = settings.programWeek.goals;
-  const goalOf = (kind: SessionKind) => current.sessions.filter((s) => (kind === 'endurance' ? s.kind !== 'legs' && s.kind !== 'strength' : s.kind === kind));
+  const goalOf = (kind: SessionKind) => stillPlanned(current.sessions).filter((s) => (kind === 'endurance' ? s.kind !== 'legs' && s.kind !== 'strength' : s.kind === kind));
   const target = (value: number, goal: number) => (goal > 0 ? { value: Math.round(value), target: goal } : null);
   const climbGoal = Math.max(0, ...plan.milestones.filter((m) => m.phase === current.week.phase).map((m) => m.climbM ?? 0));
   const complete = states.map((s) => served(s, periods)).filter((s) => s.planned > 0);
@@ -445,7 +562,7 @@ export function phaseTargets(
     ),
     longest: target(Math.max(0, ...walks.map(sessionMinutes)), Math.max(0, ...weeks.map((x) => x.longMinutes))),
     climb: target(Math.max(0, ...walks.map((s) => s.elevationM ?? 0)), climbGoal),
-    legs: climbGoal > 0 ? null : target(legs.filter(isServed).length, legs.length),
+    legs: climbGoal > 0 ? null : target(legs.filter(isServed).length + current.extras.filter((x) => x.legs).length, legs.length),
     regular: target(complete.filter((s) => s.done / s.planned >= settings.programWeek.regularShare).length, complete.length),
     strength: target(lifts.filter(isServed).length, lifts.length),
     lift: step?.exercise && lifted > 0 ? target(lifted, step.kg ?? 0) : null,
@@ -499,6 +616,10 @@ export type ProgramWeekInputs = {
   /** Zones et notes d'effort de la semaine affichée ; absentes pour les semaines passées. */
   zones: ReadonlyMap<string, ZoneMinutes>;
   efforts: ReadonlyMap<string, number>;
+  /** Zone travaillée des séances (lot 9). */
+  workZones?: ReadonlyMap<string, WorkZone>;
+  /** Séances remplacées (lot 9). */
+  replacements?: ProgramReplacements;
 };
 
 /** Exercices clés notés pour cette séance ; null : rien n'a été saisi. */
@@ -528,13 +649,17 @@ export function programWeekView(plan: Plan, answers: ProgramAnswers, inputs: Pro
   const week = plan.weeks.find((x) => x.monday === startOfWeek(day));
   if (!week) return null;
   const { activities, links, periods, strength } = inputs;
-  const setsOf = (s: CorrectedSession) => ({ legs: legsWorked(s, strength), exercises: exercisesOf(s, strength) });
+  const setsOf = (s: CorrectedSession) => ({
+    legs: legsWorked(s, strength),
+    exercises: exercisesOf(s, strength),
+    zone: inputs.workZones?.get(s.id),
+  });
   const factsOf: FactsOf = (s) => ({
     zones: inputs.zones.get(s.id) ?? null,
     rpe: inputs.efforts.get(s.id) ?? null,
     ...setsOf(s),
   });
-  const stateOf = (x: PlanWeek, facts: FactsOf) => weekState(plan, answers, x, activities, facts, links, today, inputs.moves, settings);
+  const stateOf = (x: PlanWeek, facts: FactsOf) => weekState(plan, answers, x, activities, facts, links, today, inputs.moves, settings, inputs.replacements);
   const past = plan.weeks.filter((x) => addDays(x.monday, 6) < today).map((x) => stateOf(x, (s) => ({ ...NO_FACTS, ...setsOf(s) })));
   const current = stateOf(week, factsOf);
   return {

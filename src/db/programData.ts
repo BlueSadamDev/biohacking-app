@@ -2,6 +2,7 @@
 
 import type { CorrectedSession } from '@/domain/activityCorrection';
 import { addDays, dayKey, startOfWeek } from '@/domain/dates';
+import { withoutDaily } from '@/domain/dailyWalk';
 import { effectiveHrMax } from '@/domain/profile';
 import { bestOneRm, programBaseline, type Baseline, type Plan, type PlanRecovery } from '@/domain/program';
 import { proposeAdjustment, type Adjustment, type AdjustmentKind } from '@/domain/programAdjust';
@@ -9,6 +10,8 @@ import { programWeekView, type ProgramWeekInputs, type ProgramWeekView } from '@
 import { SETTINGS } from '@/domain/settings';
 import { EXERCISES, type StrengthEntry } from '@/domain/strength';
 import type { SportGroup } from '@/domain/sportRecovery';
+import type { Rebalance, Replacement } from '@/domain/programReplace';
+import { zoneMap, type WorkZone } from '@/domain/workZone';
 import { sessionZones, type ZoneMinutes } from '@/domain/zones';
 
 import { getUserSettings } from './appSettings';
@@ -20,6 +23,7 @@ import type { StoredProgram } from './program';
 import { loadSessionEfforts } from './sessionEffort';
 import { loadSportRecovery } from './sportRecovery';
 import { loadStrengthEntries } from './strength';
+import { loadZoneAnswers } from './workZones';
 
 const DAY_MS = 86_400_000;
 /** « Plus longue course des 2 derniers mois ». */
@@ -43,12 +47,12 @@ export async function loadBaseline(now = new Date()): Promise<Baseline> {
     const best = bestOneRm(strength, e, since, today);
     return best > 0 ? [[e, best]] : [];
   }));
-  return { ...programBaseline(sessions, periods, today), recovery, oneRm };
+  return { ...programBaseline(withoutDaily(sessions), periods, today), recovery, oneRm };
 }
 
 /** Ma récupération par sport (F13), seulement quand elle est connue. */
 async function loadPlanRecovery(now: Date): Promise<PlanRecovery> {
-  const list = await loadSportRecovery(now);
+  const list = await loadSportRecovery(now, { byZone: false });
   const daysAfter = (sport: SportGroup) => {
     const found = list.find((r) => r.sport === sport);
     return found?.status === 'ready' ? (found.days ?? SETTINGS.analyses.sportRecovery.maxDays) : undefined;
@@ -60,7 +64,7 @@ async function loadPlanRecovery(now: Date): Promise<PlanRecovery> {
 }
 
 export async function loadPlanSessions(plan: Plan): Promise<CorrectedSession[]> {
-  return loadExercises(msOf(plan.start));
+  return withoutDaily(await loadExercises(msOf(plan.start)));
 }
 
 export const loadPlanStrength = (plan: Plan): Promise<StrengthEntry[]> => loadStrengthEntries(plan.start);
@@ -89,6 +93,53 @@ export async function saveMoves(programId: string, moves: readonly (readonly [st
       await tx.runAsync('INSERT OR REPLACE INTO program_move (program_id, planned_id, day, saved_ms) VALUES (?, ?, ?, ?)', programId, plannedId, day, now);
     }
   });
+}
+
+/** Mes séances remplacées pour ce programme. */
+async function loadReplacements(programId: string): Promise<Map<string, Replacement>> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{
+    planned_id: string;
+    exercise_type: number;
+    intense: number;
+    zone: WorkZone | null;
+    rebalance_day: string | null;
+    rebalance_target: string | null;
+  }>('SELECT planned_id, exercise_type, intense, zone, rebalance_day, rebalance_target FROM program_replacement WHERE program_id = ?', programId);
+  return new Map(
+    rows.map((r) => {
+      const rebalance = r.rebalance_day ? { day: r.rebalance_day } : r.rebalance_target ? { target: r.rebalance_target } : undefined;
+      return [r.planned_id, { type: r.exercise_type, intense: r.intense === 1, ...(r.zone && { zone: r.zone }), ...(rebalance && { rebalance }) }];
+    }),
+  );
+}
+
+/** null : revenir à la séance prévue. */
+export async function saveReplacement(programId: string, plannedId: string, replacement: Replacement | null, now = Date.now()): Promise<void> {
+  if (!replacement) {
+    await writeSql('DELETE FROM program_replacement WHERE program_id = ? AND planned_id = ?', programId, plannedId);
+    return;
+  }
+  await writeSql(
+    // Un nouveau choix efface le rééquilibrage précédent.
+    'INSERT OR REPLACE INTO program_replacement (program_id, planned_id, exercise_type, intense, zone, saved_ms) VALUES (?, ?, ?, ?, ?, ?)',
+    programId,
+    plannedId,
+    replacement.type,
+    replacement.intense ? 1 : 0,
+    replacement.zone ?? null,
+    now,
+  );
+}
+
+export async function saveRebalance(programId: string, plannedId: string, rebalance: Rebalance): Promise<void> {
+  await writeSql(
+    'UPDATE program_replacement SET rebalance_day = ?, rebalance_target = ? WHERE program_id = ? AND planned_id = ?',
+    'day' in rebalance ? rebalance.day : null,
+    'target' in rebalance ? rebalance.target : null,
+    programId,
+    plannedId,
+  );
 }
 
 /** Ajustement proposé aujourd'hui, recalculé à chaque lecture ; null s'il n'y a rien à changer. */
@@ -127,7 +178,7 @@ export async function loadProgramWeek(
   const { plan, answers } = program;
   const shown = day < plan.start ? plan.start : day;
   const weekMs = msOf(startOfWeek(shown));
-  const [activities, samples, periods, links, moves, efforts, strength, user] = await Promise.all([
+  const [activities, samples, periods, links, moves, efforts, strength, user, zoneAnswers, replacements] = await Promise.all([
     loadPlanSessions(plan),
     loadExerciseHeartRate(weekMs),
     loadPeriods(),
@@ -136,6 +187,8 @@ export async function loadProgramWeek(
     loadSessionEfforts(weekMs),
     loadStrengthEntries(plan.start),
     getUserSettings(),
+    loadZoneAnswers(),
+    loadReplacements(program.id),
   ]);
   const hrMax = effectiveHrMax(user, now)?.bpm ?? null;
   const zones = new Map<string, ZoneMinutes>();
@@ -145,7 +198,7 @@ export async function loadProgramWeek(
     if (z) zones.set(s.id, z);
   }
   const rated = new Map([...efforts.values()].flatMap((e) => (e.rpe === null ? [] : [[e.sessionId, e.rpe] as const])));
-  const inputs: ProgramWeekInputs = { activities, periods, links, moves, strength, zones, efforts: rated };
+  const inputs: ProgramWeekInputs = { activities, periods, links, moves, strength, zones, efforts: rated, workZones: zoneMap(zoneAnswers), replacements };
   const view = programWeekView(plan, answers, inputs, shown, dayKey(now));
   return view && { view, inputs };
 }

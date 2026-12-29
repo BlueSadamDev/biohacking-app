@@ -550,6 +550,33 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE coach_review ADD COLUMN story_json TEXT;
   `,
+  // Lot 9 (étape 1) : zone travaillée d'une séance de musculation ou de cross training (`zone` nulle : enregistrée
+  // sans répondre). Ajout seulement.
+  `
+  CREATE TABLE session_zone (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    day TEXT NOT NULL,
+    zone TEXT,
+    saved_ms INTEGER NOT NULL
+  );
+  `,
+  // Lot 9 (étape 2) : séance prévue remplacée par une autre activité. Ajout seulement.
+  `
+  CREATE TABLE program_replacement (
+    program_id TEXT NOT NULL,
+    planned_id TEXT NOT NULL,
+    exercise_type INTEGER NOT NULL,
+    intense INTEGER NOT NULL,
+    zone TEXT,
+    saved_ms INTEGER NOT NULL,
+    PRIMARY KEY (program_id, planned_id)
+  );
+  `,
+  // Lot 9 (étape 3) : rééquilibrage choisi après un remplacement (jour ajouté, ou séance d'endurance remplacée).
+  `
+  ALTER TABLE program_replacement ADD COLUMN rebalance_day TEXT;
+  ALTER TABLE program_replacement ADD COLUMN rebalance_target TEXT;
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

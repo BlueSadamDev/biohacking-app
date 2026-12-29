@@ -12,6 +12,7 @@ import type { GroupedMeal } from './proteinMeals';
 import { SETTINGS, type Settings } from './settings';
 import type { SportRecovery } from './sportRecovery';
 import type { StrengthEntry } from './strength';
+import type { WorkZone } from './workZone';
 import type { ZoneMinutes } from './zones';
 
 export type Range = { from: string; to: string };
@@ -23,6 +24,8 @@ export type ReviewSession = CorrectedSession & {
   /** null : pas assez de fréquence cardiaque, ou FC max inconnue. */
   zones: ZoneMinutes | null;
   avgHr: number | null;
+  /** Zone travaillée répondue (lot 9) ; absente sinon. */
+  workZone?: WorkZone;
 };
 
 /** Séance prévue par le programme en cours, une fois sa semaine finie. */
@@ -65,7 +68,7 @@ export function median(values: readonly number[]): number | null {
 
 /** Activités d'un intervalle, sans les jours de période. */
 export function activitiesIn(data: ReviewData, r: Range): ReviewSession[] {
-  return data.sessions.filter((s) => s.date >= r.from && s.date <= r.to && !isTaggedDay(s.date, data.periods));
+  return data.sessions.filter((s) => !s.daily && s.date >= r.from && s.date <= r.to && !isTaggedDay(s.date, data.periods));
 }
 
 export const sessionsIn = (data: ReviewData, r: Range): ReviewSession[] => activitiesIn(data, r).filter((s) => isSession(s));

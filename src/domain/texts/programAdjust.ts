@@ -2,7 +2,7 @@
 
 import type { Plan, ProgramAnswers } from '../program';
 import { changedMilestones, longestOuting, type Adjustment } from '../programAdjust';
-import { hardInARow, type PlannedSession, type PlannedState } from '../programWeek';
+import { hardInARow, legsBeforeLong, type PlannedSession, type PlannedState } from '../programWeek';
 import { countOf, hoursMinutes } from './common';
 import { dayMonth, milestoneText, WEEKDAYS } from './program';
 import { KIND_TEXT } from './programWeek';
@@ -56,7 +56,11 @@ export const moveLabel = (day: string, swapWith: PlannedState | null): string =>
 
 /** Prévient, sans interdire, quand deux séances exigeantes se suivent. */
 export const hardText = (sessions: readonly PlannedSession[]): string | null =>
-  hardInARow(sessions) ? 'Deux séances exigeantes se suivent cette semaine : *garde la seconde facile* si tu es fatigué.' : null;
+  legsBeforeLong(sessions)
+    ? 'Ta force des jambes tombe la veille de ta sortie longue : *change l’un des deux jours* si tu peux.'
+    : hardInARow(sessions)
+      ? 'Deux séances exigeantes se suivent cette semaine : *garde la seconde facile* si tu es fatigué.'
+      : null;
 
 const LIGHTEN: Record<string, string> = {
   overload: 'Ta charge est *au-dessus de ton habitude* et ta récupération baisse.',

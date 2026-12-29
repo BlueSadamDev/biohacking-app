@@ -7,6 +7,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { SecondaryButton } from '@/components/Buttons';
 import { Card, Pill } from '@/components/Card';
 import { ChoiceOption } from '@/components/ChoiceOption';
 import { formatDateTime } from '@/components/format';
@@ -16,11 +17,13 @@ import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
 import { colors } from '@/components/theme';
 import { loadPrograms } from '@/db/program';
-import { loadProgramWeek, saveLink, saveMoves } from '@/db/programData';
+import { loadProgramWeek, saveLink, saveMoves, saveReplacement } from '@/db/programData';
 import { hasClimb, originalTypeOf, type CorrectedSession } from '@/domain/activityCorrection';
 import { dayKey } from '@/domain/dates';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
-import { moveDays, moveSession, type PlannedState, type ProgramWeekView, type WeekState } from '@/domain/programWeek';
+import { canReplace, missesGoal, replaceVerdict, tooMuchIntense } from '@/domain/programReplace';
+import { moveDays, moveSession, rebalanceChoices, type PlannedState, type ProgramWeekView, type WeekState } from '@/domain/programWeek';
+import type { Plan } from '@/domain/program';
 import { sessionMinutes } from '@/domain/sessionEffort';
 import { isStrengthSession } from '@/domain/strength';
 import { correctRow } from '@/domain/texts/activities';
@@ -40,10 +43,12 @@ import {
   PROGRAM_WEEK,
 } from '@/domain/texts/programWeek';
 import { hardText, moveLabel, ORGANIZE } from '@/domain/texts/programAdjust';
+import { REPLACE, REPLACE_COLOR_KEY, replaceAim, replacementName, replaceText } from '@/domain/texts/programReplace';
 import { watchRow } from '@/domain/texts/suunto';
 
 type Data = {
   programId: string;
+  plan: Plan;
   view: ProgramWeekView;
   activity: CorrectedSession | null;
   planned: PlannedState | null;
@@ -65,7 +70,7 @@ async function read(id: string | undefined, plannedId: string | undefined): Prom
   const { sessions } = loaded.view.current;
   const planned = sessions.find((s) => (activity ? s.activity?.id === activity.id : s.id === plannedId)) ?? null;
   if (!activity && !planned) return null;
-  return { programId: active.id, view: loaded.view, activity, planned, linked: !!activity && loaded.inputs.links.has(activity.id) };
+  return { programId: active.id, plan: active.plan, view: loaded.view, activity, planned, linked: !!activity && loaded.inputs.links.has(activity.id) };
 }
 
 export default function ProgramSessionScreen() {
@@ -99,7 +104,15 @@ export default function ProgramSessionScreen() {
       {data?.activity ? (
         <Analysis data={data} activity={data.activity} onAttach={attach} />
       ) : (
-        data?.planned && <Todo planned={data.planned} state={data.view.current} onMove={(moves) => save(saveMoves(data.programId, moves))} />
+        data?.planned && (
+          <Todo
+            planned={data.planned}
+            plan={data.plan}
+            state={data.view.current}
+            onMove={(moves) => save(saveMoves(data.programId, moves))}
+            onUndo={() => save(saveReplacement(data.programId, data.planned!.id, null))}
+          />
+        )
       )}
       {error && <RichText variant="bodySmall" text={error} style={{ color: colors.low }} />}
     </Screen>
@@ -107,7 +120,24 @@ export default function ProgramSessionScreen() {
 }
 
 /** Séance prévue, pas encore faite : ce qu'elle demande, et changer de jour ou l'échanger. */
-function Todo({ planned, state, onMove }: { planned: PlannedState; state: WeekState; onMove: (moves: [string, string][]) => void }) {
+function Todo({
+  planned,
+  plan,
+  state,
+  onMove,
+  onUndo,
+}: {
+  planned: PlannedState;
+  plan: Plan;
+  state: WeekState;
+  onMove: (moves: [string, string][]) => void;
+  onUndo: () => void;
+}) {
+  const router = useRouter();
+  const chosen = planned.replacement;
+  const result = chosen ? replaceVerdict(planned, chosen) : null;
+  const canRebalance =
+    !!result && missesGoal(result) && !planned.movedAway && rebalanceChoices(plan, state, planned.id, dayKey(new Date())).length > 0;
   const [choosing, setChoosing] = useState(false);
   const days = moveDays(state, planned.id, dayKey(new Date()));
   const warning = hardText(state.sessions);
@@ -123,11 +153,35 @@ function Todo({ planned, state, onMove }: { planned: PlannedState; state: WeekSt
         <AppText variant="bodySmall" style={styles.muted}>
           {plannedDetail(planned)}
         </AppText>
-        <AppText variant="label">{PROGRAM_WEEK.how}</AppText>
-        <RichText variant="constat" text={howText(planned)} />
-        <AppText variant="label">{PROGRAM_WEEK.counts}</AppText>
-        <AppText variant="bodySmall">{countsText(planned)}</AppText>
+        {!chosen && (
+          <>
+            <AppText variant="label">{PROGRAM_WEEK.how}</AppText>
+            <RichText variant="constat" text={howText(planned)} />
+            <AppText variant="label">{PROGRAM_WEEK.counts}</AppText>
+            <AppText variant="bodySmall">{countsText(planned)}</AppText>
+          </>
+        )}
       </Card>
+      {chosen && result && (
+        <Card style={styles.card}>
+          <View style={styles.row}>
+            <AppText variant="strong" style={styles.flex}>
+              {`${REPLACE.replacedBy} : ${replacementName(chosen)}`}
+            </AppText>
+            <Pill text={REPLACE.verdict[result.verdict]} color={REPLACE_COLOR_KEY[result.verdict] && colors[REPLACE_COLOR_KEY[result.verdict]!]} />
+          </View>
+          <RichText variant="constat" text={replaceText(planned, chosen, result)} />
+          <RichText variant="bodySmall" text={replaceAim(planned, chosen)} />
+          {tooMuchIntense(state.sessions, planned.id, chosen, state.extras) && <RichText variant="bodySmall" text={REPLACE.tooIntense} style={{ color: colors.mid }} />}
+        </Card>
+      )}
+      {canRebalance && (
+        <SecondaryButton title={REPLACE.rebalance} onPress={() => router.push({ pathname: '/programme-reequilibrer', params: { planned: planned.id } })} />
+      )}
+      {canReplace(planned) && !planned.passed && (
+        <SecondaryButton title={REPLACE.button} onPress={() => router.push({ pathname: '/programme-remplacer', params: { planned: planned.id } })} />
+      )}
+      {chosen && <SecondaryButton title={REPLACE.undo} onPress={onUndo} />}
       {days.length > 0 && (
         <RowGroup>
           <ListRow row={{ title: ORGANIZE.move, detail: ORGANIZE.moveHelp }} onPress={() => setChoosing(!choosing)} />

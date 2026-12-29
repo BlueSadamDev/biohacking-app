@@ -10,7 +10,7 @@ import { ChevronRow, PrimaryButton, SecondaryButton } from '@/components/Buttons
 import { Card, Pill } from '@/components/Card';
 import { formatDateTime } from '@/components/format';
 import { ListRow, RowGroup, Section } from '@/components/ListRows';
-import { PlannedRow, TargetsCard } from '@/components/ProgramViews';
+import { ExtraRow, PlannedRow, TargetsCard } from '@/components/ProgramViews';
 import { RichText } from '@/components/RichText';
 import { Screen } from '@/components/Screen';
 import { colors, radius, tint } from '@/components/theme';
@@ -20,12 +20,13 @@ import { loadBaseline } from '@/db/programData';
 import { loadProgramSynthesis, type LoadedSynthesis } from '@/db/sportReviewData';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
 import { goalOf, milestoneState, prepItems, programNow, suggestedHours } from '@/domain/program';
+import { extraWarning, weekRows } from '@/domain/programWeek';
 import { sessionMinutes } from '@/domain/sessionEffort';
 import { ERRORS } from '@/domain/texts/common';
 import { fullDate, milestoneText, PROGRAM } from '@/domain/texts/program';
 import { ADJUST, adjustReason, ORGANIZE } from '@/domain/texts/programAdjust';
 import { REVIEW } from '@/domain/texts/sportReview';
-import { minutesText, PROGRAM_WEEK, VERDICT_TEXT, weekCount, weekText } from '@/domain/texts/programWeek';
+import { extraWarningText, minutesText, VERDICT_TEXT, weekCount, weekText } from '@/domain/texts/programWeek';
 
 export default function ProgramScreen() {
   const router = useRouter();
@@ -115,6 +116,7 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
   const done = items.filter((i) => program.prep.includes(i)).length;
   const open = () => router.push({ pathname: '/programme-plan', params: { id: program.id } });
   const { week } = view;
+  const warning = week ? extraWarningText(extraWarning(week.current)) : null;
   // Synthèse de la semaine finie (lot 8) : recalculée à chaque ouverture, absente en cas d'échec.
   const [last, setLast] = useState<LoadedSynthesis | null>(null);
   useFocusEffect(
@@ -174,29 +176,28 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
             <AppText variant="small">{weekCount(week.current)}</AppText>
           </View>
           <RichText variant="constat" text={weekText(week, view.today)} />
-          {week.current.sessions.map((s) => (
-            <PlannedRow
-              key={s.id}
-              session={s}
-              onPress={() => router.push({ pathname: '/programme-seance', params: s.activity ? { id: s.activity.id } : { planned: s.id } })}
-            />
-          ))}
+          {weekRows(week.current).map((row) =>
+            'session' in row ? (
+              <PlannedRow
+                key={row.session.id}
+                session={row.session}
+                onPress={() =>
+                  router.push({ pathname: '/programme-seance', params: row.session.activity ? { id: row.session.activity.id } : { planned: row.session.id } })
+                }
+              />
+            ) : (
+              <ExtraRow
+                key={row.extra.id}
+                title={exerciseTypeLabel(row.extra.exerciseType)}
+                detail={`${formatDateTime(row.extra.start)} · ${minutesText(sessionMinutes(row.extra))}`}
+                onPress={() => router.push({ pathname: '/programme-seance', params: { id: row.extra.id } })}
+              />
+            ),
+          )}
+          {warning && <RichText variant="bodySmall" text={warning} style={{ color: colors.mid }} />}
         </Card>
       )}
       {now.state === 'running' && week && <TargetsCard targets={week.targets} />}
-      {now.state === 'running' && week && week.current.others.length > 0 && (
-        <Section title={PROGRAM_WEEK.others}>
-          <RowGroup>
-            {week.current.others.map((s) => (
-              <ListRow
-                key={s.id}
-                row={{ title: exerciseTypeLabel(s.exerciseType), detail: `${formatDateTime(s.start)} · ${minutesText(sessionMinutes(s))}` }}
-                onPress={() => router.push({ pathname: '/programme-seance', params: { id: s.id } })}
-              />
-            ))}
-          </RowGroup>
-        </Section>
-      )}
       <RowGroup>
         <ListRow row={{ title: PROGRAM.planRow, detail: next ? PROGRAM.nextStep(milestoneText(next), next.by) : PROGRAM.noStep }} onPress={open} />
         <ListRow row={{ title: ORGANIZE.title, detail: answers.goal === 'strength' ? ORGANIZE.rowDays : ORGANIZE.row }} onPress={() => router.push('/programme-semaine')} />

@@ -18,12 +18,14 @@ import { ListRow } from '@/components/ListRows';
 import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
 import { Stepper } from '@/components/StrengthControls';
+import { WorkZoneCard } from '@/components/WorkZoneCard';
 import { colors, fonts, radius } from '@/components/theme';
 import { reloadFromDb } from '@/components/useHealthData';
 import { cancelEffortReminder } from '@/background/effortReminder';
 import { loadExerciseHeartRate, loadExercises } from '@/db/healthData';
 import { loadSessionEfforts, saveSessionEffort } from '@/db/sessionEffort';
 import { loadStrengthHistory, saveStrengthSession, type SetInput } from '@/db/strength';
+import { loadZoneAnswers, saveWorkZone } from '@/db/workZones';
 import { originalTypeOf, type CorrectedSession } from '@/domain/activityCorrection';
 import { dayKey } from '@/domain/dates';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
@@ -42,6 +44,7 @@ import {
   type Exercise,
   type StrengthEntry,
 } from '@/domain/strength';
+import { hasWorkZone, proposeZone, type WorkZone, type ZoneAnswer } from '@/domain/workZone';
 import { originLabel } from '@/sources/healthConnect';
 
 type Draft = { loadKg: number; reps: number; skipped: boolean };
@@ -61,6 +64,9 @@ export default function StrengthEntryScreen() {
   const [history, setHistory] = useState<StrengthEntry[]>([]);
   const [drafts, setDrafts] = useState<Record<Exercise, Draft> | null>(null);
   const [rpe, setRpe] = useState<number | null>(null);
+  const [answers, setAnswers] = useState<ZoneAnswer[]>([]);
+  /** undefined : je n'ai rien touché, la zone gardée ou proposée s'affiche. */
+  const [zoneChoice, setZoneChoice] = useState<WorkZone | null | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,11 +74,12 @@ export default function StrengthEntryScreen() {
   useEffect(() => {
     (async () => {
       const now = Date.now();
-      const [sessions, entries, samples, efforts] = await Promise.all([
+      const [sessions, entries, samples, efforts, zoneAnswers] = await Promise.all([
         loadExercises(now - DAY_MS),
         loadStrengthHistory(),
         loadExerciseHeartRate(now - DAY_MS),
         loadSessionEfforts(now - 2 * DAY_MS),
+        loadZoneAnswers(),
       ]);
       const ofToday = sessions.filter((x) => isStrengthSession(x) && dayKey(x.start) === today).sort((a, b) => b.start - a.start);
       const session = pendingStrengthSession(sessions, entries, today) ?? ofToday[0] ?? null;
@@ -92,6 +99,7 @@ export default function StrengthEntryScreen() {
           : { loadKg: last?.loadKg ?? s.loadDefaultKg, reps: last?.reps ?? s.repsDefault, skipped: false };
       }
       setHistory(entries);
+      setAnswers(zoneAnswers);
       setRpe(session ? (efforts.get(session.id)?.rpe ?? null) : null);
       setDetected(found);
       setDrafts(initial);
@@ -113,6 +121,15 @@ export default function StrengthEntryScreen() {
   );
   const date = detected ? dayKey(detected.session.start) : today;
 
+  // Zone travaillée : la réponse gardée, sinon une proposition qui suit les séries de l'écran.
+  const zoned = detected && hasWorkZone(detected.session.exerciseType) ? detected.session : null;
+  const keptZone = zoned ? answers.find((a) => a.sessionId === zoned.id) : undefined;
+  const proposal =
+    zoned && drafts && !keptZone && zoneChoice === undefined
+      ? proposeZone({ id: zoned.id, day: date }, EXERCISES.filter((ex) => !drafts[ex].skipped), answers)
+      : null;
+  const zone = zoneChoice !== undefined ? zoneChoice : keptZone ? keptZone.zone : (proposal?.zone ?? null);
+
   function update(ex: Exercise, patch: Partial<Draft>) {
     setSaved(false);
     setDrafts((d) => (d ? { ...d, [ex]: { ...d[ex], ...patch } } : d));
@@ -132,6 +149,7 @@ export default function StrengthEntryScreen() {
         await saveSessionEffort(detected.session, rpe, Date.now());
         await cancelEffortReminder(detected.session.id);
       }
+      if (zoned) await saveWorkZone(zoned, zone, Date.now());
       setHistory(await loadStrengthHistory());
       await reloadFromDb();
       setSaved(true);
@@ -169,6 +187,18 @@ export default function StrengthEntryScreen() {
             Aucune séance de musculation détectée aujourd’hui. Ta saisie sera datée d’aujourd’hui.
           </AppText>
         </Card>
+      )}
+
+      {zoned && drafts && (
+        <WorkZoneCard
+          value={zone}
+          from={proposal?.from ?? null}
+          day={new Date(zoned.start)}
+          onChange={(value) => {
+            setSaved(false);
+            setZoneChoice(value);
+          }}
+        />
       )}
 
       {detected && (

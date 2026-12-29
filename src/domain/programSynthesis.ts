@@ -28,6 +28,8 @@ export type ProgramWeekFacts = {
   /** Séances prévues de la semaine finie, et celles faites. */
   planned: number;
   done: number;
+  /** Séances faites en plus du programme. */
+  extra?: number;
   longMissed: boolean;
 };
 
@@ -65,7 +67,7 @@ export function buildProgramSynthesis(
   const judged = taggedDaysBetween(week.from, week.to, data.periods) < settings.sportReview.taggedDaysPerWeek;
   const lines: ProgressLine[] = judged ? progressAt(data, week.to, settings) : [];
   const base: ProgramSynthesis = {
-    headline: synthesisHeadline(facts.done, facts.planned, lines.filter((l) => l.measure !== 'practice' && l.verdict === 'up'), judged && facts.longMissed),
+    headline: synthesisHeadline(facts.done, facts.planned, lines.filter((l) => l.measure !== 'practice' && l.verdict === 'up'), judged && facts.longMissed, facts.extra),
     todo: null,
     previousActions: [],
     progress: lines.map(progressRow),

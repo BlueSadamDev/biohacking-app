@@ -12,13 +12,18 @@ import {
   packFor,
   plannedSessions,
   programVerdict,
+  extraWarning,
   programWeekView,
+  rebalanceChoices,
+  stillPlanned,
   weekFocus,
   weekState,
   type PlannedSession,
   type ProgramWeekInputs,
   type SessionFacts,
 } from './programWeek';
+import type { Replacement } from './programReplace';
+import { weekCount } from './texts/programWeek';
 import type { StrengthEntry } from './strength';
 
 const ANSWERS: SummitAnswers = {
@@ -275,6 +280,84 @@ describe('mon organisation', () => {
     const plan = { ...PLAN, layouts: [...PLAN.layouts, { from: '2027-04-05', weekdays: [1, 3, 5, 0], longDay: 0 }] };
     expect(plannedSessions(plan, ANSWERS, plan.weeks[0])).toEqual(plannedSessions(PLAN, ANSWERS, FIRST));
     expect(plannedSessions(plan, ANSWERS, plan.weeks[1]).at(-1)).toMatchObject({ kind: 'long', day: '2027-04-11' });
+  });
+});
+
+describe('séance remplacée (lot 9)', () => {
+  const endurance = plannedSessions(PLAN, ANSWERS, FIRST).find((s) => s.kind === 'endurance') as PlannedSession;
+  const replacements = new Map([[endurance.id, { type: 71, intense: false }]]);
+  const state = (list: CorrectedSession[]) =>
+    weekState(PLAN, ANSWERS, FIRST, list, () => ({ ...NONE, rpe: 3 }), new Map(), '2027-04-02', new Map(), undefined, replacements);
+  const found = (list: CorrectedSession[]) => state(list).sessions.find((s) => s.id === endurance.id)!;
+
+  it('prend l’activité choisie à la place, même si elle ne sert pas le but, et le dit', () => {
+    const stretching = activity(endurance.day, 50, 71);
+    expect(found([stretching])).toMatchObject({ activity: stretching, match: { verdict: 'other' }, replacement: { type: 71 } });
+  });
+
+  it('sans elle, la séance reste à faire', () => {
+    expect(found([])).toMatchObject({ activity: null, replacement: { type: 71 } });
+  });
+});
+
+describe('rééquilibrer la semaine (lot 9)', () => {
+  const list = plannedSessions(PLAN, ANSWERS, FIRST);
+  const legs = list.find((s) => s.kind === 'legs')!;
+  const endurance = list.find((s) => s.kind === 'endurance')!;
+  const bike = { type: 8, intense: false };
+  const state = (replacement: Replacement, done: CorrectedSession[] = []) =>
+    weekState(PLAN, ANSWERS, FIRST, done, () => ({ ...NONE, rpe: 3, legs: true }), new Map(), FIRST.monday, new Map(), undefined, new Map([[legs.id, replacement]]));
+
+  it('propose un jour libre, puis l’endurance douce pas encore faite', () => {
+    const choices = rebalanceChoices(PLAN, state(bike), legs.id, FIRST.monday);
+    expect(choices).toEqual([{ target: endurance.id }]);
+    // Lundi fait partie des jours : il devient le jour libre.
+    const open = { ...PLAN, layouts: [{ ...PLAN.layouts[0], weekdays: [1, 2, 3, 4, 6] }] };
+    expect(rebalanceChoices(open, state(bike), legs.id, FIRST.monday)[0]).toEqual({ day: FIRST.monday });
+  });
+
+  it('jour ajouté : le but n’est compté qu’une fois et l’activité va à la nouvelle séance', () => {
+    const squat = activity(FIRST.monday, 45, 70);
+    const after = state({ ...bike, rebalance: { day: FIRST.monday } }, [squat]);
+    expect(after.sessions.find((s) => s.id === `${legs.id}-again`)).toMatchObject({ kind: 'legs', day: FIRST.monday, activity: squat });
+    expect(after.sessions.find((s) => s.id === legs.id)).toMatchObject({ movedAway: true, activity: null });
+    expect(stillPlanned(after.sessions)).toHaveLength(list.length);
+  });
+
+  it('endurance remplacée : elle devient la force des jambes, et rien d’autre n’est proposé', () => {
+    const after = state({ ...bike, rebalance: { target: endurance.id } });
+    expect(after.sessions.find((s) => s.id === endurance.id)).toMatchObject({ kind: 'legs', day: endurance.day, received: true });
+    expect(rebalanceChoices(PLAN, after, endurance.id, FIRST.monday)).toEqual([]);
+    expect(stillPlanned(after.sessions)).toHaveLength(list.length - 1);
+  });
+});
+
+describe('séance en plus', () => {
+  const list = plannedSessions(PLAN, ANSWERS, FIRST);
+  const long = list.find((s) => s.kind === 'long')!;
+  const state = (done: CorrectedSession[], facts: Partial<SessionFacts> = {}) =>
+    weekState(PLAN, ANSWERS, FIRST, done, () => ({ ...NONE, rpe: 3, ...facts }), new Map(), FIRST.monday);
+
+  it('une activité qui ne sert aucune séance est comptée en plus', () => {
+    const stretching = activity(FIRST.monday, 40, 71);
+    const after = state([stretching]);
+    expect(after.others).toEqual([stretching]);
+    expect(weekCount(after)).toBe('1 en plus');
+    expect(extraWarning(after)).toBeNull();
+  });
+
+  it('des jambes en plus la veille de la sortie longue sont signalées', () => {
+    // Deux musculations le même jour : la seconde est en plus de la force des jambes.
+    const day = addDays(long.day, -1);
+    const after = state([activity(day, 45, 70), { ...activity(day, 30, 70), id: 'bis' }], { legs: true });
+    expect(after.extras).toMatchObject([{ day, legs: true }]);
+    expect(extraWarning(after)).toBe('legs-before-long');
+  });
+
+  it('une séance intense en plus qui dépasse le quart est signalée', () => {
+    const run = activity(FIRST.monday, 240, 56);
+    const after = weekState(PLAN, ANSWERS, FIRST, [run], () => ({ ...NONE, rpe: 8 }), new Map([[run.id, null]]), FIRST.monday);
+    expect(extraWarning(after)).toBe('too-intense');
   });
 });
 

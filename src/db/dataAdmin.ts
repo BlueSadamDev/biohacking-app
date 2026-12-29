@@ -38,6 +38,8 @@ export const EXPORT_TABLES: { table: string; file: string }[] = [
   // Lot 5d : note d'effort de chaque séance.
   { table: 'session_effort', file: 'effort-seances' },
   { table: 'screen_evening', file: 'ecran-soir' },
+  // Lot 9 : zone travaillée des séances.
+  { table: 'session_zone', file: 'zones-travaillees' },
   // Lot 5c : ajustements des seuils d'alerte (date, ancien et nouveau seuil).
   { table: 'alert_tuning', file: 'alertes-ajustees' },
   // Lot 5e : expériences (tirage, statut, résultat) et consigne de chaque jour.
@@ -54,6 +56,7 @@ export const EXPORT_TABLES: { table: string; file: string }[] = [
   { table: 'program', file: 'programmes' },
   { table: 'program_link', file: 'programme-rattachements' },
   { table: 'program_move', file: 'programme-deplacements' },
+  { table: 'program_replacement', file: 'programme-remplacements' },
   { table: 'program_adjustment', file: 'programme-ajustements' },
   // Lot 8 : bilans sportifs et actions suivies.
   { table: 'sport_review', file: 'bilans-sport' },
@@ -93,6 +96,7 @@ export const ERASE_TABLES = [
   'discovery',
   'session_effort',
   'screen_evening',
+  'session_zone',
   // Lot 5c : les seuils d'alerte reviennent à leur valeur d'origine.
   'alert_tuning',
   // Lot 5e : expériences.
@@ -106,6 +110,7 @@ export const ERASE_TABLES = [
   'program',
   'program_link',
   'program_move',
+  'program_replacement',
   'program_adjustment',
   'sport_review',
   'sport_action',

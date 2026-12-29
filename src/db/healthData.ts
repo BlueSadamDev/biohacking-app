@@ -2,6 +2,8 @@
 // Convertit les lignes de la base vers les types de `src/domain/`.
 
 import { correctSessions, type CorrectedSession } from '@/domain/activityCorrection';
+import { markDaily } from '@/domain/dailyWalk';
+import { effectiveHrMax } from '@/domain/profile';
 import { joinWatchSessions } from '@/domain/watchSessions';
 import { RESTORE_FLOOR_KEY, type LocalRow } from '@/domain/syncPlan';
 import type { StepsRecord, WeightEntry } from '@/domain/daily';
@@ -12,6 +14,7 @@ import { mergeOverlappingSessions, sessionsOnly, type ExerciseSession, type Sess
 import type { Meal } from '@/domain/nutrition';
 
 import { loadActivityRules, loadCorrections } from './activityCorrection';
+import { getUserSettings } from './appSettings';
 import { loadWatchSessions } from './watchSessions';
 import { getDb, writeTransaction, type WritePriority } from './database';
 import { currentRecorder } from './syncRuns';
@@ -283,7 +286,24 @@ export async function loadExercises(sinceMs: number): Promise<CorrectedSession[]
     loadActivityRules(),
   ]);
   // Lot 7 : le type corrigé à la main (ou par une règle) remplace celui du bracelet dans tous les calculs.
-  return correctSessions(joinWatchSessions(mergeOverlappingSessions(raw).sessions, watch), corrections, rules);
+  const sessions = correctSessions(joinWatchSessions(mergeOverlappingSessions(raw).sessions, watch), corrections, rules);
+  const [samples, user] = await Promise.all([loadShortCalmHeartRate(sinceMs), getUserSettings()]);
+  return markDaily(sessions, samples, effectiveHrMax(user, new Date())?.bpm ?? null);
+}
+
+/** FC des seules activités qui peuvent être une « marche du quotidien » (courtes, de ces types). */
+async function loadShortCalmHeartRate(sinceMs: number): Promise<Sample[]> {
+  const db = await getDb();
+  const { types } = SETTINGS.dailyWalk;
+  return db.getAllAsync<Sample>(
+    `SELECT DISTINCT h.time_ms AS time, h.bpm AS value, h.origin AS origin
+     FROM hc_heart_rate h JOIN hc_exercise e ON h.time_ms BETWEEN e.start_ms AND e.end_ms
+     WHERE e.end_ms >= ? AND e.end_ms - e.start_ms < ? AND e.exercise_type IN (${types.map(() => '?').join(', ')})
+     ORDER BY h.time_ms`,
+    sinceMs,
+    SETTINGS.load.sessionMinMinutes * 60_000,
+    ...types,
+  );
 }
 
 /** Fusions de séances qui se chevauchent depuis `sinceMs` (Contrôle des données). */

@@ -1091,7 +1091,10 @@ Maquettes : canevas « Aube – Lot 7, Programme » (valeurs fictives). Rien n'e
 - « À compléter » (`infoText`) : montée, note d'effort ou séries manquantes. « Passée » (neutre) : plus de 2 jours après
   le jour prévu ; la sortie longue reste « À faire » jusqu'à dimanche.
 - Verdict et cibles seulement une fois le programme commencé ; pas de verdict avant une semaine complète, ni pendant une
-  période (« Programme en pause »). « Autres activités de la semaine » : celles qui ne servent aucune séance prévue.
+  période (« Programme en pause »).
+- Séance faite en plus (elle ne sert aucune séance prévue) : dans la même liste, à sa date, pastille « En plus » ; le
+  compte dit « N en plus ». Sous la liste, une phrase `mid` si elle met des jambes la veille de la sortie longue, ou si
+  elle fait passer plus d'un quart de l'endurance en intense.
 - Accueil : une ligne dans « Ton plan du jour » (montagne, but, durée, coche si faite), seulement s'il y a une séance ce
   jour-là. Si la récupération est basse ou la cible d'effort dépassée, elle rappelle que la cible passe d'abord.
 
@@ -1203,6 +1206,28 @@ Bilans sportifs (F15). Valeurs des maquettes fictives ; textes et règles dans d
 - Bilan du mois : la même section, après les progrès ; absente si la comparaison est impossible.
 
 
+## Écrans du lot 9
+Maquettes : canevas « Aube – Lot 9, zone travaillée et remplacement » (valeurs fictives). Règles : F16.
+
+### Zone travaillée (étape 1)
+- « Ta séance » et « Note ta séance » : carte « Zone travaillée » au-dessus de l'effort, trois choix égaux de 56 px
+  (« Haut », « Bas », « Complet »), sélection comme le sélecteur 1 à 5. Dessous, en petit, d'où vient la proposition et
+  « Facultatif ». Un second toucher retire la réponse. Absente pour les autres activités.
+- La même carte est en tête de « Corriger l’activité » (liste des activités de « Ta semaine ») : une séance déjà notée
+  peut ainsi recevoir ou changer sa zone ; « Enregistrer » la garde.
+
+### Remplacer une séance (étape 2)
+- Séance pas encore faite : bouton secondaire « Remplacer cette séance » (absent si elle ne se remplace pas).
+- Écran « Remplacer la séance » : la séance prévue en une phrase, « Par quoi ? » (6 activités fréquentes et « Voir tous les
+  types »), « Intensité » (« Douce », « Intense »), puis « Ce que ça vaut » : pastille « Équivalent » `good`, « En partie »
+  `mid`, « Pas équivalent » neutre, une phrase, la durée à viser. « Remplacer » (principal), « Garder la séance prévue ».
+- Onglet Programme : la ligne de la séance dit « à la place : cross training », et « Revenir à la séance prévue » dans
+  l'analyse.
+
+### Rééquilibrer la semaine (étape 3)
+- Un constat, puis les choix en cartes à un seul choix (deux au plus, et « La laisser passer »), « Valider ». Rien n'est
+  changé sans ce toucher. Alerte du quart : une phrase en `mid` sous le verdict.
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.
@@ -1282,3 +1307,10 @@ action. Français, tutoiement.
 | Bons points de la semaine : récupération 64 sur 100 en moyenne, zone 2 : 45 min pour 90 visées. | Ta récupération a tenu à *64 en moyenne*. En revanche, l'endurance douce manque : *45 min sur les 90 visées*. |
 | Installé · prêt | Le coach est *prêt*. |
 | L'enregistrement a échoué : <erreur technique> | Pas enregistré. *Réessaie dans un instant.* |
+
+## Marche du quotidien (27 décembre 2026)
+
+Courtes activités (« Autre entraînement » ou « Marche » : moins de 15 min, ou moins de 45 min au cœur calme). Détail de la semaine, liste des
+activités : une seule ligne « Marche du quotidien », « N fois · durée », après les autres ; un toucher la déplie. Une
+phrase `small` dit qu'elles comptent dans la charge, pas dans les bilans. Sur « Corriger l'activité », elles portent ce
+nom ; « Enregistrer » les fait compter de nouveau, même sans changer le type.

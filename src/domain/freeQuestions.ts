@@ -74,7 +74,7 @@ function valueOn(data: FreeData, metric: Exclude<Metric, 'sport'>, date: string,
 function averageOver(data: FreeData, metric: Metric, from: string, to: string, settings: Settings): number | null {
   if (metric === 'sport') {
     const days = nightsBetween(data.nights, from, to).length;
-    const minutes = data.sessions.filter((s) => s.date >= from && s.date <= to).reduce((sum, s) => sum + s.minutes, 0);
+    const minutes = data.sessions.filter((s) => !s.daily && s.date >= from && s.date <= to).reduce((sum, s) => sum + s.minutes, 0);
     return days >= 5 ? (minutes / days) * 7 : null;
   }
   const values = nightsBetween(withoutTaggedNights(data.nights, data.periods), from, to)
@@ -142,7 +142,7 @@ function onDay(text: string, { data, now }: FreeInput, settings: Settings): AppA
   if (named >= 0) while (weekday(date) !== named) date = addDays(date, -1);
   const day = weekday(date);
   if (metric === 'sport') {
-    const list = data.sessions.filter((s) => s.date === date);
+    const list = data.sessions.filter((s) => !s.daily && s.date === date);
     return { text: FREE.day.sport(list.reduce((sum, s) => sum + s.minutes, 0), list.length, day), facts: [] };
   }
   // La nuit « de mardi » est celle de mardi soir : elle est datée du mercredi matin. « Cette nuit » : ce matin.

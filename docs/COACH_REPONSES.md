@@ -25,6 +25,11 @@ Textes relus et acceptés le 22 décembre 2026, présents dans l’app (`src/dom
 - **Sous la durée visée** : Oui. Il compte pour un quart de ton score de récupération ; ta HRV compte pour la moitié et ta FC au repos pour le dernier quart. Cette semaine, il le tire vers le bas : 6 h 40 par nuit en moyenne, pour 7 h 30 visées. → Couche-toi vers 22 h 45 ce soir.
 - **Durée atteinte** : Oui. Il compte pour un quart de ton score de récupération ; ta HRV compte pour la moitié et ta FC au repos pour le dernier quart. Cette semaine, il joue en ta faveur : 7 h 45 par nuit en moyenne. → Garde tes horaires de coucher actuels.
 
+### Mon coucher est-il régulier ? (ajoutée le 27 décembre 2026)
+- **Écart de plus de 1 h 30 sur 7 jours** : Pas vraiment. Sur les 7 nuits mesurées ces 7 derniers jours, il y a 2 h 10 d’écart entre ton coucher le plus tôt et le plus tard. Tu te couches d’habitude vers 23 h ; le plus éloigné : vendredi soir, à 1 h. → Couche-toi vers 23 h ce soir.
+- **Dans la limite** : Oui. Sur les 7 nuits mesurées ces 7 derniers jours, il y a 40 min d’écart entre ton coucher le plus tôt et le plus tard, dans la limite de 1 h 30. Tu te couches d’habitude vers 23 h. → Garde tes horaires de coucher actuels.
+- **Moins de 5 nuits** : Je ne peux pas encore te répondre : il manque des mesures récentes sur ce sujet.
+
 ### 5. Pourquoi cette heure de coucher ?
 - **Avec une dette** : Je pars de ton réveil habituel, 6 h 45 pour demain. J’enlève 7 h 30 de sommeil visé, 15 minutes pour t’endormir et 15 minutes pour rattraper ta dette. → Couche-toi vers 22 h 45 ce soir.
 - **Sans dette** : Je pars de ton réveil habituel, 6 h 45 pour demain. J’enlève 7 h 30 de sommeil visé et 15 minutes pour t’endormir. → Couche-toi vers 23 h ce soir.

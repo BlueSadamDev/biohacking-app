@@ -55,6 +55,24 @@ export function PlannedRow({ session, onPress }: { session: PlannedState; onPres
   );
 }
 
+/** Séance faite en plus du programme : même ligne, avec « En plus ». */
+export function ExtraRow({ title, detail, onPress }: { title: string; detail: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${detail}, ${PROGRAM_WEEK.extra}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.planned, pressed && { opacity: 0.7 }]}>
+      <View style={styles.flex}>
+        <AppText style={styles.plannedTitle}>{title}</AppText>
+        <AppText variant="small">{detail}</AppText>
+      </View>
+      <Pill text={PROGRAM_WEEK.extra} color={colors.infoText} />
+      <ChevronIcon size={18} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
 /** « Mes cibles de la phase » : jauges `info`, valeur sur cible à droite. */
 export function TargetsCard({ targets }: { targets: PhaseTargets }) {
   const rows = targetRows(targets);

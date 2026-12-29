@@ -115,6 +115,8 @@ export const REVIEW = {
     const parts = [`endurance ${percent(endurance)}`, `musculation ${percent(strength)}`, ...(others ? [`autres ${others} %`] : [])];
     return `${cap(joinList(parts))} de ton temps de séance.`;
   },
+  zoneBalance: (upper: number, lower: number, full: number) =>
+    `Musculation et cross training notés : ${upper} du haut, ${lower} du bas, ${countOf(full, 'complète')}.`,
   workedSessions: (target: number, n: number, of: number) => `Ta cible de ${countOf(target, 'séance')} par semaine est tenue *${countOf(n, 'semaine')} sur ${of}*.`,
   workedZone2: (n: number, of: number) => `Ta cible d’endurance douce (zone 2) est atteinte *${countOf(n, 'semaine')} sur ${of}*.`,
   workedSleep: (minutes: number) => `Ton sommeil atteint la durée visée : *${hoursMinutes(Math.round(minutes))}* par nuit en moyenne.`,
@@ -200,8 +202,8 @@ export function weekTotalsText(now: Totals, usual: number | null): string {
 }
 
 /** En bref, dans l'onglet Programme : séances faites, ce qui progresse, et la sortie longue si elle a sauté. */
-export function synthesisHeadline(done: number, planned: number, up: readonly ProgressLine[], longMissed: boolean): string {
-  const count = `*${countOf(done, 'séance')} sur ${planned}*.`;
+export function synthesisHeadline(done: number, planned: number, up: readonly ProgressLine[], longMissed: boolean, extra = 0): string {
+  const count = `*${countOf(done, 'séance')} sur ${planned}*${extra ? `, plus ${extra} en plus` : ''}.`;
   const first = up[0];
   const progress = first && (first.measure === 'oneRm' ? `${cap(LIFT[first.key as Exercise].yours)} progresse` : first.measure === 'pace' ? 'Ta course progresse' : 'Ta montée progresse');
   if (progress && longMissed) return `${count} ${progress}, mais ta sortie longue a sauté.`;

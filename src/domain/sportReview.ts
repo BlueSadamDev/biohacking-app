@@ -37,6 +37,7 @@ import {
   type ImprovementText,
   type ReviewRow,
 } from './texts/sportReview';
+import { hasWorkZone, type WorkZone } from './workZone';
 
 export type ReviewKind = 'month' | 'quarter' | 'year';
 /** Du plus long au plus court : ordre d'affichage quand plusieurs bilans arrivent le même jour. */
@@ -176,7 +177,7 @@ export function figures(data: ReviewData, period: Range, settings: Settings): { 
 
 /** Records de la période, puis mois le plus et le moins actif. */
 function highlights(data: ReviewData, period: Range, settings: Settings): ReviewRow[] {
-  const inside = data.sessions.filter((s) => s.date >= period.from && s.date <= period.to);
+  const inside = data.sessions.filter((s) => !s.daily && s.date >= period.from && s.date <= period.to);
   const p = settings.sportReview.progress;
   const top = <T>(list: T[], value: (x: T) => number): T | null => (list.length ? list.reduce((a, b) => (value(b) > value(a) ? b : a)) : null);
   const run = top(inside.filter((s) => p.runTypes.includes(s.exerciseType)), (s) => s.minutes);
@@ -209,6 +210,14 @@ function balance(data: ReviewData, period: Range, settings: Settings): string | 
   const strength = totalMinutes(sessions.filter((s) => isStrength(s, settings))) / total;
   const endurance = totalMinutes(sessions.filter((s) => !isStrength(s, settings) && isEndurance(s, settings))) / total;
   return REVIEW.balance(endurance, strength);
+}
+
+/** Nombre de séances du haut, du bas et complètes (lot 9) ; aucun jugement, rien sous le minimum noté. */
+function zoneBalance(data: ReviewData, period: Range, settings: Settings): string | null {
+  const zones = activitiesIn(data, period).flatMap((s) => (s.workZone && hasWorkZone(s.exerciseType, settings) ? [s.workZone] : []));
+  if (zones.length < settings.workZone.reviewMinSessions) return null;
+  const count = (zone: WorkZone) => zones.filter((z) => z === zone).length;
+  return REVIEW.zoneBalance(count('upper'), count('lower'), count('full'));
 }
 
 /** Actions du trimestre ou de l'année : encore vraies à la fin, celles qui reviennent le plus de mois d'abord. */
@@ -335,7 +344,7 @@ export function buildReview(
       fitness: fitness && REVIEW.fitness(fitness),
       highlightsTitle: long ? REVIEW.highlightsTitle(kind) : null,
       highlights: long ? highlights(data, period, settings) : [],
-      balance: long ? balance(data, period, settings) : null,
+      balance: [long ? balance(data, period, settings) : null, zoneBalance(data, period, settings)].filter(Boolean).join(' ') || null,
       worked: partial ? [] : workedPoints(data, period, weeks, settings),
       improve,
       actionsSummary: long && finished.length ? REVIEW.actionsSummary(finished.filter((t) => t.outcome!.result === 'done').length, finished.length) : null,

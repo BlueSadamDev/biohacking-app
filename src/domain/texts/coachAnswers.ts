@@ -16,6 +16,7 @@ export type AnswerId =
   | 'sleep-improve'
   | 'sleep-training'
   | 'sleep-recovery'
+  | 'bedtime-regular'
   | 'bedtime-why'
   | 'sleep-debt'
   | 'screen-bedtime'
@@ -196,6 +197,22 @@ export function writtenAnswer(id: AnswerId, context: CoachContext, settings: Set
       return sleepShort
         ? say(`${weights} Cette semaine, il le tire vers le bas : ${perNight}, pour ${sleepTarget} visées.`, goToBed)
         : say(`${weights} Cette semaine, il joue en ta faveur : ${perNight}.`, KEEP_BEDTIME);
+    }
+
+    case 'bedtime-regular': {
+      const nights = num('sleep', 'bedNights');
+      const spread = num('sleep', 'bedSpreadMinutes');
+      const usual = num('sleep', 'bedUsualMinutes');
+      const far = num('sleep', 'bedFarMinutes');
+      const farDay = str('sleep', 'bedFarDay');
+      if (nights === null || nights < settings.alerts.bedtimeMinNights || spread === null || usual === null || far === null || !farDay) return null;
+      const limit = settings.alerts.bedtimeSpreadMinutes;
+      const facts = `Sur les ${nights} nuits mesurées ces ${settings.alerts.bedtimeWindowNights} derniers jours, il y a ${hoursMinutes(spread)} d’écart entre ton coucher le plus tôt et le plus tard`;
+      const habit = `Tu te couches d’habitude vers ${clock(usual)}`;
+      const usualBed = `couche-toi vers ${clock(bed ?? usual)} ce soir.`;
+      return spread > limit
+        ? say(`Pas vraiment. ${facts}. ${habit} ; le plus éloigné : ${farDay} soir, à ${clock(far)}.`, usualBed)
+        : say(`Oui. ${facts}, dans la limite de ${hoursMinutes(limit)}. ${habit}.`, sleepShort ? usualBed : KEEP_BEDTIME);
     }
 
     case 'bedtime-why': {
@@ -662,7 +679,8 @@ export function writtenAnswer(id: AnswerId, context: CoachContext, settings: Set
       const verdict = str('program', 'verdict');
       const done = num('program', 'done') ?? 0;
       const planned = num('program', 'planned') ?? 0;
-      const week = planned === 0 ? ' Rien n’est prévu cette semaine.' : ` Cette semaine, tu as fait ${countOf(done, 'séance')} sur ${planned}.`;
+      const extra = num('program', 'extra') ?? 0;
+      const week = planned === 0 ? ' Rien n’est prévu cette semaine.' : ` Cette semaine, tu as fait ${countOf(done, 'séance')} sur ${planned}${extra ? `, plus ${extra} en plus` : ''}.`;
       const next = str('program', 'next');
       return say(
         `${place} ${verdict ? `Avancement : ${verdict.toLowerCase()}.` : 'Il me faut une semaine complète pour juger ton avancement.'}${week}`,

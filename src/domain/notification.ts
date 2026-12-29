@@ -50,6 +50,10 @@ export type RecapExtras = {
   bedtimeLine?: string | null;
   /** Lot 6 : « Pense à mesurer ton tour de taille ce mois-ci. » quand la dernière mesure a plus de 30 jours. */
   waistLine?: string | null;
+  /** Lot 10 : « Pouls au repos et HRV un peu inhabituels cette nuit. » */
+  fatigueLine?: string | null;
+  /** Lot 10 : record de force d'hier, ou semaine du programme réussie. */
+  goodNewsLine?: string | null;
 };
 
 /** Texte de la notification pour le récap d'un jour (null = nuit pas encore connue). */
@@ -72,6 +76,8 @@ export function notificationText(
   } else {
     body = NOTIFICATION.score(recap.recovery.score, recap.recommendation.status, action);
   }
+  if (extras.fatigueLine) body += ` ${extras.fatigueLine}`;
+  if (extras.goodNewsLine) body += ` ${extras.goodNewsLine}`;
   if (extras.experimentLine) body += ` ${extras.experimentLine}`;
   if (extras.effortTargetLine) body += ` ${extras.effortTargetLine}`;
   if (extras.bedtimeLine) body += ` ${extras.bedtimeLine}`;

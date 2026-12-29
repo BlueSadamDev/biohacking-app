@@ -1089,6 +1089,12 @@ export const SETTINGS = {
     sessionsTime: { hour: 12, minute: 30 },
     reviewWeekday: 0,
     reviewTime: { hour: 18, minute: 0 },
+    /** Fatigue légère : FC au repos au moins N bpm au-dessus de la moyenne 30 j, la nuit d'une HRV sous la norme. */
+    fatigueRestingHrDeltaBpm: 3,
+    /** Alertes qui disent déjà la même chose : la phrase de fatigue se tait. */
+    fatigueAlerts: ['overload', 'illness-or-stress', 'hrv-low', 'resting-hr-high'],
+    /** Record de force : au moins N saisies du même exercice avant. */
+    recordMinPrevious: 2,
   },
 
   /** Export CSV : séparateur adapté à Excel en français. */

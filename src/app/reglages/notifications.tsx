@@ -21,7 +21,7 @@ import { loadPeriods } from '@/db/periods';
 import { currentLevels, type AdjustedAlert, type TuningKind, type TuningProposal } from '@/domain/alertTuning';
 import { dayKey } from '@/domain/dates';
 import { BACKUP_SETTING } from '@/domain/texts/backup';
-import { REMINDER_SETTINGS } from '@/domain/texts/reminders';
+import { RECAP_SETTINGS, REMINDER_SETTINGS } from '@/domain/texts/reminders';
 import { experimentSchedule } from '@/domain/experiments';
 import { reminderTime, runningExperiment } from '@/domain/experimentView';
 import { formatTime, shiftTime, type TimeOfDay } from '@/domain/notification';
@@ -187,6 +187,15 @@ export default function NotificationSettingsScreen() {
             onMinus={() => shift('quietEnd', -1)}
             onPlus={() => shift('quietEnd', 1)}
           />
+        </SettingRow>
+      </SettingsGroup>
+
+      <SettingsGroup title={RECAP_SETTINGS.group}>
+        <SettingRow label={RECAP_SETTINGS.fatigue.label} hint={RECAP_SETTINGS.fatigue.help}>
+          <Switch label={RECAP_SETTINGS.fatigue.label} value={user.fatigueLineEnabled} onChange={(v) => save('fatigueLineEnabled', v)} />
+        </SettingRow>
+        <SettingRow label={RECAP_SETTINGS.goodNews.label} hint={RECAP_SETTINGS.goodNews.help}>
+          <Switch label={RECAP_SETTINGS.goodNews.label} value={user.goodNewsLineEnabled} onChange={(v) => save('goodNewsLineEnabled', v)} />
         </SettingRow>
       </SettingsGroup>
 

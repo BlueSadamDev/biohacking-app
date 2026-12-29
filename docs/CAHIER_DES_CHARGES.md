@@ -923,9 +923,23 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     d'une séance par une autre activité et rééquilibrage de la semaine. Détaillé en F16 (section 4). Après le test
     et la fusion du lot 8 ; documents et maquettes d'abord.
 
+19. **Lot 10 – Sauvegarde automatique et notifications** (décidé le 29 décembre 2026, à détailler avant
+    tout code). Sauvegarde automatique : un dossier choisi une fois, une sauvegarde par semaine, les 4
+    dernières gardées, alerte seulement si elle échoue depuis plus de deux semaines ; fichiers non chiffrés,
+    et un dossier du téléphone ne protège pas d'une perte (elle complètera la sauvegarde manuelle).
+    Notifications, chacune désactivable : bracelet silencieux ; protéines manquantes en début de soirée ;
+    séances du programme restantes dans la semaine ; signes de fatigue légers (HRV et pouls au repos, sans
+    diagnostic, seuils à fixer) ; bonne nouvelle (record de force, semaine du programme réussie) ; bilan de
+    la semaine prêt ; sauvegarde ancienne ou en échec. Quand l'information peut attendre, une phrase dans le
+    récap du matin est préférée à une notification de plus. L'heure exacte n'est pas garantie.
+20. **Lot 11 – Gêne et prochains jours** (à détailler) : suivi d'une gêne dans le journal du matin, prise en
+    compte par le programme ; effet d'une séance ou d'un repos sur la charge des prochains jours.
+
 **Corrections hors lot** (16 décembre 2026, avant la condition de passage du lot 5e) : ouverture pendant une synchro déjà en cours (section 4, F5), une seule lecture des séances et de leur FC dans l'onglet Sport, nombre de repas regroupés (F12, avancé du lot 6). Le 18 décembre 2026, coach (F6) : une question sur une notion que l'app ne calcule pas encore (dette de sommeil) reçoit une réponse de l'app, sans le modèle, avec les chiffres du sommeil ; une réponse à une question ou à un « Pourquoi ? » sans ligne « Action : » est refusée (nouvel essai, puis conseil de repli) ; « sommeil stable » ou « pas de dette » sont refusés quand le sommeil est sous la durée visée ; le « Oui » ou « Non » de tête est retiré quand la question n'attend ni oui ni non ; les chiffres utilisés s'affichent ouverts quand la question demande une valeur (« combien », « quelle est »). Le 22 décembre 2026, toutes les questions proposées par l’app, et les questions tapées de même sens, reçoivent une réponse écrite par l’app, sans le modèle, choisie d’après les verdicts du moment (textes relus : `docs/COACH_REPONSES.md`). Les autres questions tapées restent au modèle, qui reçoit une courte fiche par sujet ; s’il échoue, l’app affiche la réponse écrite la plus proche. Pendant une période « Malade » ou « Blessure », aucune réponse ne pousse à s’entraîner davantage. Coach (F6), décembre 2026 : le texte n'apparaît qu'une fois validé (plus de brouillon affiché puis effacé), et le bilan garde la synthèse du modèle quand seules ses actions sont refusées (actions de l'app à la place).
 
-**Plus tard** (backlog : non planifié, à cadrer avant tout développement) : heure d'entraînement idéale ; rapport mensuel en PDF (remis dans le backlog le 29 décembre 2026).
+**En mars 2027 au plus tôt** : score de récupération ajusté à mon ressenti (lot 6b, étape 3) et prévision de la VFC du lendemain.
+
+**Plus tard** (backlog : non planifié, à cadrer avant tout développement) : courbe d'énergie de la journée avec heure d'entraînement idéale ; séries par muscle et par semaine ; mes propres exercices de force ; stress de fond sur un mois ; rapport mensuel en PDF.
 
 **Écartés** : voir la liste « Points écartés » de la section 8.
 

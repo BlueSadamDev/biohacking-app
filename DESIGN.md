@@ -1266,6 +1266,41 @@ NOTIFICATIONS
 - Toucher une notification ouvre l’écran utile : bracelet silencieux → Sources de données ; protéines →
   accueil ; séances → Programme ; bilan → Coach ; sauvegarde → Mes données.
 
+## Écrans du lot 11
+Règles : F18. Aucun nouvel écran. Valeurs fictives.
+
+### Journal du matin (étape 1)
+Carte « Gêne » sous le ressenti, facultative :
+
+```
+UNE GÊNE QUELQUE PART ?
+  [ Genou ] [ Pied ou cheville ] [ Hanche ]
+  [ Dos ]   [ Épaule ]           [ Autre ]
+  Genou      [ Légère ] [ Forte ]
+```
+- Zones : pastilles de choix, plusieurs possibles ; un second toucher retire la zone.
+- Gêne de la veille : « Genou, depuis 4 jours » et deux choix égaux « Toujours là » et « Partie ».
+- « Enregistrer » le journal enregistre la gêne.
+
+### Programme (étape 2)
+- Ligne d’une séance concernée : pastille « Genou » en `mid` à côté de « À faire ».
+- Au-dessus de la liste, une seule carte : « Ton genou te gêne depuis 4 jours. » ; gêne légère : « *Reste doux*
+  sur les séances signalées. » ; forte ou depuis 3 jours : bouton « Voir le remplacement » (écran « Remplacer
+  la séance » du lot 9, avec « Garder la séance prévue ») ; depuis 14 jours : « Parles-en à un professionnel de
+  santé. »
+
+### « Ton effort » : les prochains jours (étape 3)
+```
+LES PROCHAINS JOURS
+  Si demain tu…               Dans 3 jours, ta charge sera
+  te reposes                  plus légère que d’habitude
+  fais une séance douce       proche de ton rythme habituel
+  fais une séance habituelle  un peu au-dessus de ton rythme
+  Avec ton programme : proche de ton rythme dimanche.
+  C’est un repère de charge, pas une prévision de ta forme.
+```
+- Charge non fiable ou trop peu de séances : une phrase à la place du tableau.
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.

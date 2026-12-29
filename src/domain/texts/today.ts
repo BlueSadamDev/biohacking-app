@@ -40,6 +40,7 @@ export const DAY_ADVICE = {
     enough: '*Tu as bien bougé* aujourd’hui.',
     far: '*Il est temps de bouger* : tu es loin de ta cible.',
     almost: '*Tu y es presque* : une petite séance modérée suffit.',
+    pain: 'Tu as noté une gêne forte : *bouge seulement si elle ne se réveille pas*.',
   },
 } as const;
 

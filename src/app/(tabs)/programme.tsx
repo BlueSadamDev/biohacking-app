@@ -10,19 +10,25 @@ import { ChevronRow, PrimaryButton, SecondaryButton } from '@/components/Buttons
 import { Card, Pill } from '@/components/Card';
 import { formatDateTime } from '@/components/format';
 import { ListRow, RowGroup, Section } from '@/components/ListRows';
+import { PainProgramCard } from '@/components/PainProgramCard';
 import { ExtraRow, PlannedRow, TargetsCard } from '@/components/ProgramViews';
 import { RichText } from '@/components/RichText';
 import { Screen } from '@/components/Screen';
 import { colors, radius, tint } from '@/components/theme';
 import { usePrograms, type ProgramsView } from '@/components/usePrograms';
+import { loadActivePains } from '@/db/pain';
 import { deleteDraft, saveDraft, type StoredProgram } from '@/db/program';
 import { loadBaseline } from '@/db/programData';
 import { loadProgramSynthesis, type LoadedSynthesis } from '@/db/sportReviewData';
+import { dayKey } from '@/domain/dates';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
+import type { ActivePain } from '@/domain/pain';
 import { goalOf, milestoneState, prepItems, programNow, suggestedHours } from '@/domain/program';
+import { programPain } from '@/domain/programPain';
 import { extraWarning, weekRows } from '@/domain/programWeek';
 import { sessionMinutes } from '@/domain/sessionEffort';
 import { ERRORS } from '@/domain/texts/common';
+import { PAIN_ZONE_NAMES } from '@/domain/texts/pain';
 import { fullDate, milestoneText, PROGRAM } from '@/domain/texts/program';
 import { ADJUST, adjustReason, ORGANIZE } from '@/domain/texts/programAdjust';
 import { REVIEW } from '@/domain/texts/sportReview';
@@ -119,13 +125,20 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
   const warning = week ? extraWarningText(extraWarning(week.current)) : null;
   // Synthèse de la semaine finie (lot 8) : recalculée à chaque ouverture, absente en cas d'échec.
   const [last, setLast] = useState<LoadedSynthesis | null>(null);
+  // Gênes en cours (lot 11), relues à chaque retour : le journal a pu changer.
+  const [pains, setPains] = useState<ActivePain[]>([]);
   useFocusEffect(
     useCallback(() => {
+      loadActivePains(dayKey(new Date()))
+        .then(setPains)
+        .catch(() => setPains([]));
       loadProgramSynthesis()
         .then(setLast)
         .catch(() => setLast(null));
     }, []),
   );
+
+  const pain = week && pains.length > 0 && !week.paused && now.state !== 'goal-day' ? programPain(week.current.sessions, pains, view.today) : null;
 
   return (
     <>
@@ -167,6 +180,7 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
           <ChevronRow label={REVIEW.synthesisOpen} onPress={() => router.push('/programme-bilan')} />
         </Card>
       )}
+      {pain && <PainProgramCard pain={pain} onReplace={(planned) => router.push({ pathname: '/programme-remplacer', params: { planned, pain: '1' } })} />}
       {week && now.state !== 'goal-day' && (
         <Card style={styles.card}>
           <View style={styles.row}>
@@ -181,6 +195,7 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
               <PlannedRow
                 key={row.session.id}
                 session={row.session}
+                pain={pain?.flagged.has(row.session.id) ? PAIN_ZONE_NAMES[pain.flagged.get(row.session.id)!] : undefined}
                 onPress={() =>
                   router.push({ pathname: '/programme-seance', params: row.session.activity ? { id: row.session.activity.id } : { planned: row.session.id } })
                 }

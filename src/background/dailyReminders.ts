@@ -6,6 +6,7 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 
 import { getUserSettings } from '@/db/appSettings';
+import { loadActivePains } from '@/db/pain';
 import { loadPeriods } from '@/db/periods';
 import { loadPrograms } from '@/db/program';
 import { loadNutritionView } from '@/db/nutritionData';
@@ -15,6 +16,7 @@ import { isQuietTime } from '@/domain/alerts';
 import { dayKey } from '@/domain/dates';
 import { notificationId } from '@/domain/notificationIds';
 import { isTaggedDay } from '@/domain/periods';
+import { hasStrongPain } from '@/domain/programPain';
 import type { UserSettings } from '@/domain/profile';
 import { inWindow, isBraceletSilent, missingProtein, remainingSessions } from '@/domain/reminders';
 import { SETTINGS } from '@/domain/settings';
@@ -58,6 +60,8 @@ async function protein(now: Date, today: string): Promise<void> {
 async function sessions(now: Date, today: string): Promise<void> {
   const r = SETTINGS.reminders;
   if (!inWindow(now, r.sessionsTime, r.sessionsWeekday) || (await getNotifiedDay('sessions')) === today) return;
+  // Gêne forte (lot 11) : pas de rappel des séances restantes.
+  if (hasStrongPain(await loadActivePains(today))) return;
   const { active } = await loadPrograms(today);
   if (!active || today < active.plan.start) return;
   const loaded = await loadProgramWeek(active, today, now);

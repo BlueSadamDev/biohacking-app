@@ -1101,6 +1101,22 @@ export const SETTINGS = {
   pain: {
     /** Sans confirmation pendant N jours, la gêne est considérée comme terminée. */
     lapseDays: 3,
+    /** Proposer de remplacer les séances : gêne forte, ou présente depuis N jours ; au-delà, un professionnel. */
+    replaceDays: 3,
+    professionalDays: 14,
+    /** Séances du programme qui sollicitent la zone (la force suit `program.strength.painExcludes`). */
+    sessions: {
+      knee: ['climb', 'legs', 'long', 'run', 'intensity'],
+      foot: ['climb', 'legs', 'long', 'run', 'intensity'],
+      hip: ['climb', 'legs', 'long', 'run', 'intensity'],
+      back: ['climb', 'legs', 'long'],
+      shoulder: [],
+      other: [],
+    } as Record<'knee' | 'foot' | 'hip' | 'back' | 'shoulder' | 'other', readonly string[]>,
+    /** Endurance sans impact : vélo, vélo d'appartement, elliptique, natation. */
+    noImpactTypes: [8, 9, 25, 73, 74] as readonly number[],
+    /** Type proposé d'avance sur l'écran « Remplacer la séance ». */
+    suggestedType: 8,
   },
 
   /** Export CSV : séparateur adapté à Excel en français. */

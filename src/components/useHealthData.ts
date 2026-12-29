@@ -31,6 +31,8 @@ import type { SyncOrigin, SyncStep } from '@/domain/syncRuns';
 import type { NutritionDayView } from '@/domain/nutrition';
 import { dayKey } from '@/domain/dates';
 import { withDayAdvice } from '@/domain/dayAdvice';
+import { loadActivePains } from '@/db/pain';
+import { hasStrongPain } from '@/domain/programPain';
 import { buildEffortTarget, type EffortTarget } from '@/domain/effortTarget';
 import { buildLoadSummary, type LoadSummary } from '@/domain/load';
 import type { NightValue } from '@/domain/nightly';
@@ -129,13 +131,14 @@ export async function reloadFromDb(): Promise<void> {
     const load = loadInputs ? safely(() => buildLoadSummary(loadInputs)) : null;
     const effortTarget = loadInputs ? safely(() => buildEffortTarget(loadInputs, recap)) : null;
     const wakePlan = await loadWakePlan().catch(() => NO_WAKE_PLAN);
+    const strongPain = hasStrongPain(await loadActivePains(today).catch(() => []));
     const sleepPrep = safely(() => buildSleepPrep(nights, today, periods, user?.sleepNeedMinutes, SETTINGS, wakePlan));
     const reminderAt = sleepPrep && (user?.bedtimeReminderEnabled ?? true) ? bedtimeReminderAt(sleepPrep, now.getTime()) : null;
     setState({
       nights,
       periods,
       // Un seul conseil : la nuit, la semaine et l'effort déjà fait réunis.
-      recap: withDayAdvice(recap, effortTarget),
+      recap: withDayAdvice(recap, effortTarget, SETTINGS, strongPain),
       load,
       effortTarget,
       sleepPrep,

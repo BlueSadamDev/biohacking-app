@@ -37,18 +37,19 @@ export const MATCH_COLOR: Record<MatchVerdict, string | undefined> = {
 };
 
 /** Séance prévue de la semaine : but, durée, jour, et pastille. La ligne ouvre l'analyse. */
-export function PlannedRow({ session, onPress }: { session: PlannedState; onPress: () => void }) {
+export function PlannedRow({ session, pain, onPress }: { session: PlannedState; pain?: string; onPress: () => void }) {
   const pill = plannedPill(session);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${plannedTitle(session)}, ${plannedDetail(session)}, ${pill}`}
+      accessibilityLabel={[plannedTitle(session), plannedDetail(session), pill, pain].filter(Boolean).join(', ')}
       onPress={onPress}
       style={({ pressed }) => [styles.planned, pressed && { opacity: 0.7 }]}>
       <View style={styles.flex}>
         <AppText style={styles.plannedTitle}>{plannedTitle(session)}</AppText>
         <AppText variant="small">{plannedDetail(session)}</AppText>
       </View>
+      {pain && <Pill text={pain} color={colors.mid} />}
       <Pill text={pill} color={session.match ? MATCH_COLOR[session.match.verdict] : undefined} />
       <ChevronIcon size={18} color={colors.textMuted} />
     </Pressable>

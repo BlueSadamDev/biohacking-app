@@ -24,6 +24,9 @@ import { loadPeriods } from '@/db/periods';
 import { filledJournalDates } from '@/sources/manualEntry';
 import { addDays, dayKey, startOfWeek } from '@/domain/dates';
 import { withDayAdvice } from '@/domain/dayAdvice';
+import { loadPainEntries } from '@/db/pain';
+import { activePains } from '@/domain/pain';
+import { hasStrongPain } from '@/domain/programPain';
 import { waistTrend } from '@/domain/bodyMeasures';
 import { buildEffortTarget, type EffortTarget } from '@/domain/effortTarget';
 import { experimentSchedule } from '@/domain/experiments';
@@ -122,6 +125,8 @@ async function schedule(now: Date): Promise<void> {
     await Notifications.cancelScheduledNotificationAsync(id);
   }
   const wakePlan = await loadWakePlan().catch(() => NO_WAKE_PLAN);
+  // Lot 11 : une gêne forte fait taire les encouragements à bouger.
+  const painEntries = await loadPainEntries(today).catch(() => []);
   for (const date of mornings) {
     const key = dayKey(date);
     // Une période en cours couvre aussi les matins à venir : texte « en pause » jusqu'à sa fin.
@@ -137,7 +142,7 @@ async function schedule(now: Date): Promise<void> {
       yesterday <= today ? await loadNutritionView(yesterday, today, now).catch(() => null) : null;
     await Notifications.scheduleNotificationAsync({
       identifier: notificationId('recap', key),
-      content: notificationText(withDayAdvice(recap, effortTarget), {
+      content: notificationText(withDayAdvice(recap, effortTarget, SETTINGS, hasStrongPain(activePains(painEntries, key))), {
         watchAlerts,
         nutritionReminder: nutrition ? nutritionReminder(nutrition) : null,
         journalMissing: !filled.has(key),

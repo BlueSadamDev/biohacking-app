@@ -21,6 +21,7 @@ import { canReplace, missesGoal, needsZone, replaceVerdict, tooMuchIntense, type
 import { rebalanceChoices, type PlannedState, type WeekState } from '@/domain/programWeek';
 import { SETTINGS } from '@/domain/settings';
 import { ERRORS } from '@/domain/texts/common';
+import { PAIN_PROGRAM } from '@/domain/texts/pain';
 import { REPLACE, REPLACE_COLOR_KEY, replaceAim, replaceIntro, replaceText } from '@/domain/texts/programReplace';
 import type { WorkZone } from '@/domain/workZone';
 
@@ -30,7 +31,7 @@ const ALL_TYPES = Object.keys(EXERCISE_TYPE_LABEL)
 
 export default function ReplaceSessionScreen() {
   const router = useRouter();
-  const { planned: plannedId } = useLocalSearchParams<{ planned: string }>();
+  const { planned: plannedId, pain } = useLocalSearchParams<{ planned: string; pain?: string }>();
   const [data, setData] = useState<{ program: StoredProgram; week: WeekState; session: PlannedState } | null | undefined>(undefined);
   const [type, setType] = useState<number | null>(null);
   const [intense, setIntense] = useState(false);
@@ -46,11 +47,11 @@ export default function ReplaceSessionScreen() {
         const session = loaded?.view.current.sessions.find((s) => s.id === plannedId);
         if (!active || !loaded || !session || session.activity || !canReplace(session)) return setData(null);
         setData({ program: active, week: loaded.view.current, session });
-        setType((current) => current ?? session.replacement?.type ?? null);
+        setType((current) => current ?? session.replacement?.type ?? (pain ? SETTINGS.pain.suggestedType : null));
         setIntense(session.replacement?.intense ?? false);
         setZone(session.replacement?.zone ?? null);
       })().catch(() => setError(REPLACE.loadError));
-    }, [plannedId]),
+    }, [plannedId, pain]),
   );
 
   const session = data?.session;
@@ -65,7 +66,8 @@ export default function ReplaceSessionScreen() {
     if (!data || !choice) return;
     setError(null);
     const { program, week, session: target } = data;
-    const rebalance = missesGoal(replaceVerdict(target, choice)) && rebalanceChoices(program.plan, week, target.id, dayKey(new Date())).length > 0;
+    // Venu d'une gêne : on ne reporte pas ailleurs l'effort qu'on cherche à éviter.
+    const rebalance = !pain && missesGoal(replaceVerdict(target, choice)) && rebalanceChoices(program.plan, week, target.id, dayKey(new Date())).length > 0;
     saveReplacement(program.id, target.id, choice)
       .then(() => (rebalance ? router.replace({ pathname: '/programme-reequilibrer', params: { planned: target.id } }) : router.back()))
       .catch(() => setError(ERRORS.save));
@@ -79,6 +81,7 @@ export default function ReplaceSessionScreen() {
       {session && (
         <>
           <RichText variant="bodySmall" text={replaceIntro(session)} />
+          {pain && <RichText variant="bodySmall" text={PAIN_PROGRAM.replaceHint} />}
           <Card style={styles.card}>
             <AppText variant="label">{REPLACE.what}</AppText>
             <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={REPLACE.what}>

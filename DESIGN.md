@@ -1228,6 +1228,44 @@ Maquettes : canevas « Aube – Lot 9, zone travaillée et remplacement » (vale
 - Un constat, puis les choix en cartes à un seul choix (deux au plus, et « La laisser passer »), « Valider ». Rien n'est
   changé sans ce toucher. Alerte du quart : une phrase en `mid` sous le verdict.
 
+## Écrans du lot 10
+Règles : F17. Aucun nouvel écran : deux écrans des Réglages gagnent des lignes. Valeurs fictives.
+
+### Réglages > Mes données (étape 1)
+Nouveau groupe « Sauvegarde automatique », au-dessus de « Tes données » :
+
+```
+SAUVEGARDE AUTOMATIQUE
+  Sauvegarde chaque semaine            [ activée ]
+  Dossier                              Choisir ›
+  Dernière sauvegarde : dimanche 3 janvier
+  Fichiers non chiffrés. Un dossier du téléphone ne protège pas
+  d’une perte : copie-le aussi ailleurs.
+```
+- Sans dossier : interrupteur inactif, « Choisis d’abord un dossier. »
+- Échec : la ligne de date devient, en `mid`, « La dernière sauvegarde a échoué. Choisis de nouveau le dossier. »
+
+### Réglages > Notifications (étapes 1 à 4)
+Trois groupes remplacent le groupe « Rappels » ; les lignes existantes ne changent pas de texte.
+
+```
+HEURES
+  Heure du récap · Début des heures de silence · Fin
+RÉCAP DU MATIN
+  Fatigue légère                       [ activée ]
+  Bonne nouvelle                       [ activée ]
+NOTIFICATIONS
+  Alertes · Cible d’effort · Expérience · Coucher
+  Bracelet silencieux                  [ activée ]
+  Protéines du soir                    [ activée ]
+  Séances restantes                    [ activée ]
+  Bilan de la semaine prêt             [ activée ]
+  Sauvegarde                           [ activée ]
+```
+- Chaque nouvelle ligne a une phrase d’aide qui dit quand elle part.
+- Toucher une notification ouvre l’écran utile : bracelet silencieux → Sources de données ; protéines →
+  accueil ; séances → Programme ; bilan → Coach ; sauvegarde → Mes données.
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.

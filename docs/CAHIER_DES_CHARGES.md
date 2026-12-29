@@ -748,6 +748,58 @@ Décidé le 27 décembre 2026, **à coder après le test et la fusion du lot 8**
 
 *Condition de passage : la zone notée sur 6 séances et un remplacement dont je juge le verdict juste.*
 
+### F17 – Sauvegarde automatique et notifications (lot 10, plan validé le 29 décembre 2026)
+
+**Sauvegarde automatique**
+
+- Réglages > Mes données : un dossier choisi une fois, puis un interrupteur « Sauvegarde automatique »
+  (éteint tant qu'aucun dossier n'est choisi). La première sauvegarde est faite tout de suite.
+- Ensuite, au plus une tous les 7 jours, à la première occasion (tâche de fond ou ouverture de l'app) :
+  un sous-dossier `Aube-sauvegarde-AAAA-MM-JJ` avec les mêmes fichiers CSV que l'export manuel.
+- Les 4 sauvegardes les plus récentes sont gardées. L'app ne supprime que ses propres sous-dossiers, et
+  seulement après la réussite d'une nouvelle sauvegarde.
+- L'écran affiche la date de la dernière sauvegarde réussie, ou l'échec avec l'action à faire (choisir de
+  nouveau le dossier). La restauration ne change pas ; la sauvegarde manuelle reste.
+- Les fichiers ne sont pas chiffrés, et un dossier du téléphone ne protège pas d'une perte ou d'une casse :
+  l'écran le dit. Aucun appel réseau : la copie ailleurs est l'affaire de l'appli choisie par l'utilisateur.
+
+**Notifications** (chacune désactivable, toutes actives au départ, aucune pendant les heures de silence)
+
+| Nom | Quand | Texte |
+| --- | --- | --- |
+| Bracelet silencieux | Rien reçu de Zepp depuis 24 h, puis au plus tous les 3 jours | « Aucune donnée du bracelet depuis hier. Ouvre Zepp pour synchroniser. » |
+| Protéines du soir | Vers 19 h, s'il manque au moins 30 g, avec au moins un repas noté ce jour | « Il te reste environ 40 g de protéines à prendre aujourd'hui. » (arrondi à 5 g) |
+| Séances restantes | Vendredi vers 12 h 30, programme en cours, au moins une séance pas faite | « Il te reste 2 séances cette semaine, dont la sortie longue. » |
+| Bilan prêt | Dimanche vers 18 h | « Ton bilan de la semaine est prêt. » |
+| Sauvegarde | Automatique en échec depuis 14 jours, ou aucune sauvegarde (automatique ou manuelle) depuis 30 jours ; au plus une par semaine | « Ta dernière sauvegarde date de plus d'un mois. » ou « La sauvegarde automatique échoue. Choisis de nouveau le dossier. » |
+
+**Phrases du récap du matin** (pas de notification en plus)
+
+| Nom | Condition | Texte |
+| --- | --- | --- |
+| Fatigue légère | La même nuit : FC au repos au moins 3 battements au-dessus de la moyenne sur 30 jours **et** HRV sous la norme ; après la calibration ; pas si une alerte HRV ou FC au repos part déjà | « Pouls au repos et HRV un peu inhabituels cette nuit. » |
+| Bonne nouvelle | Meilleure force estimée d'un exercice clé notée la veille (avec au moins 2 saisies avant), ou toutes les séances de la semaine du programme faites (récap du lundi) | « Nouveau record au squat hier. » ou « Semaine du programme réussie. » |
+
+**Règles communes**
+
+- Pendant une période étiquetée : ni fatigue légère, ni protéines, ni séances restantes, ni bonne nouvelle.
+  Le bracelet silencieux, le bilan et la sauvegarde restent.
+- Les heures sont approximatives : Android peut retarder la tâche de fond. Une notification dont le moment
+  est passé de plus de 3 h n'est pas envoyée.
+- Rien n'est présenté comme un diagnostic. Aucune nouvelle dépendance ni permission.
+- Seuils et heures dans `src/domain/settings.ts`.
+
+**Découpage** (une PR par étape ; un seul APK à la fin du lot)
+
+0. Documents et maquettes des réglages (DESIGN.md, « Écrans du lot 10 »).
+1. Sauvegarde automatique et son rappel.
+2. Bracelet silencieux, séances restantes, bilan prêt.
+3. Protéines du soir.
+4. Phrases du récap.
+
+*Condition de passage : une sauvegarde automatique restaurée avec succès, et une semaine d'usage sans
+notification jugée inutile ou en double.*
+
 ## 5. Indicateurs et règles de calcul
 
 Tous les indicateurs se comparent à ma propre norme : une valeur n'est « mauvaise » que si elle sort de ma plage habituelle. Il faut donc environ 3 à 4 semaines de données avant d'activer les alertes (phase de calibration). Les seuils ci-dessous sont des valeurs de départ, tous réglables.
@@ -813,7 +865,7 @@ Application Expo (React Native, TypeScript), 100 % locale, développée avec Cla
 
 - Aucune donnée ne quitte le téléphone : l'APK de production n'a pas la permission Internet, ce qui le garantit techniquement (le build de développement en a besoin pour se recharger depuis l'ordinateur).
 - Base de données locale chiffrée. Accès à l'app protégé par empreinte ou code (option).
-- Sauvegarde et restauration uniquement manuelles, par fichier (export CSV, rechargé à la demande de l'utilisateur).
+- Sauvegarde par fichier (export CSV) : manuelle, ou automatique dans un dossier choisi par l'utilisateur (lot 10, F17). La restauration reste manuelle.
 - Coach IA : le modèle tourne sur le téléphone, aucune donnée n'est envoyée à un service en ligne. Le fichier du modèle n'est jamais mis dans le dépôt.
 
 **Stack technique proposée**
@@ -923,15 +975,9 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
     d'une séance par une autre activité et rééquilibrage de la semaine. Détaillé en F16 (section 4). Après le test
     et la fusion du lot 8 ; documents et maquettes d'abord.
 
-19. **Lot 10 – Sauvegarde automatique et notifications** (décidé le 29 décembre 2026, à détailler avant
-    tout code). Sauvegarde automatique : un dossier choisi une fois, une sauvegarde par semaine, les 4
-    dernières gardées, alerte seulement si elle échoue depuis plus de deux semaines ; fichiers non chiffrés,
-    et un dossier du téléphone ne protège pas d'une perte (elle complètera la sauvegarde manuelle).
-    Notifications, chacune désactivable : bracelet silencieux ; protéines manquantes en début de soirée ;
-    séances du programme restantes dans la semaine ; signes de fatigue légers (HRV et pouls au repos, sans
-    diagnostic, seuils à fixer) ; bonne nouvelle (record de force, semaine du programme réussie) ; bilan de
-    la semaine prêt ; sauvegarde ancienne ou en échec. Quand l'information peut attendre, une phrase dans le
-    récap du matin est préférée à une notification de plus. L'heure exacte n'est pas garantie.
+19. **Lot 10 – Sauvegarde automatique et notifications** (plan validé le 29 décembre 2026) : sauvegarde
+    hebdomadaire dans un dossier choisi, nouvelles notifications et deux phrases de plus au récap. Détaillé
+    en F17 (section 4). Documents et maquettes d'abord.
 20. **Lot 11 – Gêne et prochains jours** (à détailler) : suivi d'une gêne dans le journal du matin, prise en
     compte par le programme ; effet d'une séance ou d'un repos sur la charge des prochains jours.
 

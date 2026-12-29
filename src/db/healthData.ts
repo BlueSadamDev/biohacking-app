@@ -254,12 +254,19 @@ export async function loadSteps(sinceMs: number): Promise<StepsRecord[]> {
   );
 }
 
+/**
+ * Mesures de FC pendant les séances. `CROSS JOIN` oblige SQLite à partir des séances, puis à chercher leurs
+ * mesures par l'heure : sans lui, il parcourait toutes les mesures de l'année (des secondes à chaque lecture).
+ */
+export const HEART_RATE_DURING_EXERCISE =
+  'FROM hc_exercise e CROSS JOIN hc_heart_rate h ON h.time_ms BETWEEN e.start_ms AND e.end_ms';
+
 /** Mesures de FC prises pendant une séance terminée après `sinceMs`. */
 export async function loadExerciseHeartRate(sinceMs: number): Promise<Sample[]> {
   const db = await getDb();
   return db.getAllAsync<Sample>(
     `SELECT DISTINCT h.time_ms AS time, h.bpm AS value, h.origin AS origin
-     FROM hc_heart_rate h JOIN hc_exercise e ON h.time_ms BETWEEN e.start_ms AND e.end_ms
+     ${HEART_RATE_DURING_EXERCISE}
      WHERE e.end_ms >= ? ORDER BY h.time_ms`,
     sinceMs,
   );
@@ -297,7 +304,7 @@ async function loadShortCalmHeartRate(sinceMs: number): Promise<Sample[]> {
   const { types } = SETTINGS.dailyWalk;
   return db.getAllAsync<Sample>(
     `SELECT DISTINCT h.time_ms AS time, h.bpm AS value, h.origin AS origin
-     FROM hc_heart_rate h JOIN hc_exercise e ON h.time_ms BETWEEN e.start_ms AND e.end_ms
+     ${HEART_RATE_DURING_EXERCISE}
      WHERE e.end_ms >= ? AND e.end_ms - e.start_ms < ? AND e.exercise_type IN (${types.map(() => '?').join(', ')})
      ORDER BY h.time_ms`,
     sinceMs,

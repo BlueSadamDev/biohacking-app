@@ -20,6 +20,7 @@ import { loadNights } from '@/db/healthData';
 import { loadPeriods } from '@/db/periods';
 import { currentLevels, type AdjustedAlert, type TuningKind, type TuningProposal } from '@/domain/alertTuning';
 import { dayKey } from '@/domain/dates';
+import { BACKUP_SETTING } from '@/domain/texts/backup';
 import { experimentSchedule } from '@/domain/experiments';
 import { reminderTime, runningExperiment } from '@/domain/experimentView';
 import { formatTime, shiftTime, type TimeOfDay } from '@/domain/notification';
@@ -161,7 +162,7 @@ export default function NotificationSettingsScreen() {
     <Screen bottomInset>
       <BackHeader title={SETTINGS_ROWS.notifications} onBack={() => router.back()} />
 
-      <SettingsGroup title="Rappels" footer={tuningMessage ?? undefined}>
+      <SettingsGroup title="Heures">
         <SettingRow label="Heure du récap">
           <TimeStepper
             label="Heure du récap"
@@ -186,6 +187,9 @@ export default function NotificationSettingsScreen() {
             onPlus={() => shift('quietEnd', 1)}
           />
         </SettingRow>
+      </SettingsGroup>
+
+      <SettingsGroup title="Notifications" footer={tuningMessage ?? undefined}>
         <SettingRow label="Alertes">
           <Switch label="Alertes" value={user.alertsEnabled} onChange={(v) => save('alertsEnabled', v)} />
         </SettingRow>
@@ -212,6 +216,13 @@ export default function NotificationSettingsScreen() {
             label={BEDTIME_REMINDER_SETTING.a11y}
             value={user.bedtimeReminderEnabled}
             onChange={(v) => save('bedtimeReminderEnabled', v)}
+          />
+        </SettingRow>
+        <SettingRow label={BACKUP_SETTING.label} hint={BACKUP_SETTING.help}>
+          <Switch
+            label={BACKUP_SETTING.label}
+            value={user.backupReminderEnabled}
+            onChange={(v) => save('backupReminderEnabled', v)}
           />
         </SettingRow>
       </SettingsGroup>

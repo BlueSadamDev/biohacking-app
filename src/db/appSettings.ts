@@ -30,6 +30,7 @@ const KEYS: Record<keyof UserSettings, string> = {
   sleepNeedMinutes: 'sleep_need_minutes',
   bedtimeReminderEnabled: 'bedtime_reminder_enabled',
   effortReachedEnabled: 'effort_reached_enabled',
+  backupReminderEnabled: 'remind_backup',
   cityId: 'city_id',
 };
 
@@ -82,6 +83,9 @@ export async function getUserSettings(): Promise<UserSettings> {
     effortReachedEnabled: raw.has(KEYS.effortReachedEnabled)
       ? raw.get(KEYS.effortReachedEnabled) === '1'
       : d.effortReachedEnabled,
+    backupReminderEnabled: raw.has(KEYS.backupReminderEnabled)
+      ? raw.get(KEYS.backupReminderEnabled) === '1'
+      : d.backupReminderEnabled,
     cityId: cityById(raw.get(KEYS.cityId), SETTINGS).id,
   };
 }

@@ -1055,6 +1055,21 @@ export const SETTINGS = {
     stepMinutes: 30,
   },
 
+  /** Sauvegarde automatique et son rappel (lot 10, F17). */
+  backup: {
+    /** Au plus une sauvegarde tous les N jours. */
+    everyDays: 7,
+    /** Sauvegardes automatiques gardées dans le dossier. */
+    keep: 4,
+    /** Notification quand la sauvegarde automatique échoue depuis N jours. */
+    failingDays: 14,
+    /** Notification quand aucune sauvegarde (automatique ou manuelle) depuis N jours. */
+    staleDays: 30,
+    /** Au plus une notification de sauvegarde tous les N jours. */
+    remindEveryDays: 7,
+    folderPrefix: 'Aube-sauvegarde-',
+  },
+
   /** Export CSV : séparateur adapté à Excel en français. */
   csv: { separator: ';', decimalComma: true },
 

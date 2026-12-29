@@ -13,6 +13,7 @@ import { SETTINGS } from '@/domain/settings';
 import { getStatus, syncHealthConnect } from '@/sources/healthConnect';
 
 import { runAlertEngine } from './alertEngine';
+import { runAutoBackup, runBackupReminder } from './autoBackup';
 import { runDailyAnalyses } from './analysisEngine';
 import { runEffortReachedReminder } from './effortReachedReminder';
 import { runEffortReminder } from './effortReminder';
@@ -47,6 +48,9 @@ TaskManager.defineTask(SYNC_TASK, async () => {
     await settleWithin(scheduleMorningNotifications(), SETTINGS.sync.runFinishWaitSeconds);
     // Analyses du jour (lot 5b), une fois par jour ; leur erreur n'empêche jamais la synchro.
     await runDailyAnalyses().catch(() => undefined);
+    // Lot 10 : sauvegarde de la semaine, puis son rappel.
+    await runAutoBackup().catch(() => undefined);
+    await runBackupReminder().catch(() => undefined);
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch {
     // Pas de détail dans les logs : il pourrait contenir des données de santé.

@@ -36,6 +36,8 @@ export type UserSettings = {
   bedtimeReminderEnabled: boolean;
   /** Notification « cible d'effort du jour atteinte ». */
   effortReachedEnabled: boolean;
+  /** Notification « sauvegarde » (lot 10) : échec qui dure ou sauvegarde trop ancienne. */
+  backupReminderEnabled: boolean;
   /** Ville du calcul du soleil (lot 6, étape 4) : identifiant de la liste de `settings.daylight.cities`. */
   cityId: string;
 };
@@ -59,6 +61,7 @@ export function defaultUserSettings(settings: Settings = SETTINGS): UserSettings
     sleepNeedMinutes: settings.sleepPrep.needDefaultMinutes,
     bedtimeReminderEnabled: true,
     effortReachedEnabled: true,
+    backupReminderEnabled: true,
     cityId: settings.daylight.defaultCity,
   };
 }

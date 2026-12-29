@@ -1,20 +1,25 @@
 // Réglages > Mes données (refonte des écrans, étape 4) : sources, périodes, export, restauration, effacement.
 
+import { Directory } from 'expo-file-system';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 
+import { runAutoBackup } from '@/background/autoBackup';
 import { scheduleMorningNotifications } from '@/background/morningNotification';
 import { dateFromKey } from '@/components/format';
 import { BackHeader, Screen } from '@/components/Screen';
-import { SettingLink, SettingsGroup } from '@/components/SettingsControls';
+import { SettingLink, SettingRow, SettingsGroup, Switch } from '@/components/SettingsControls';
 import { colors } from '@/components/theme';
 import { reloadFromDb, syncNow } from '@/components/useHealthData';
 import { deleteActivityRule, loadActivityRules } from '@/db/activityCorrection';
 import { applyRestore, prepareRestore, restoreRowCount, type PreparedRestore } from '@/db/backupRestore';
+import { loadBackupState, saveBackupState } from '@/db/backupState';
 import { eraseAllData, exportAllToCsv } from '@/db/dataAdmin';
+import { NO_BACKUP, type BackupState } from '@/domain/backupPlan';
 import type { ActivityRule } from '@/domain/activityCorrection';
 import type { RestoreProblem } from '@/domain/backupRestore';
+import { BACKUP } from '@/domain/texts/backup';
 import { ACTIVITY } from '@/domain/texts/activities';
 import { ERRORS } from '@/domain/texts/common';
 import { plainText } from '@/domain/texts/markup';
@@ -26,6 +31,61 @@ export default function DataSettingsScreen() {
   const [busy, setBusy] = useState<'export' | 'restore' | 'erase' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [rules, setRules] = useState<ActivityRule[]>([]);
+
+  const [backup, setBackup] = useState<BackupState>(NO_BACKUP);
+  const [backupNote, setBackupNote] = useState<string | null>(null);
+
+  const refreshBackup = useCallback(() => {
+    loadBackupState()
+      .then(setBackup)
+      .catch(() => setBackup(NO_BACKUP));
+  }, []);
+
+  /** Sauvegarde tout de suite, après l'activation ou le choix d'un dossier. */
+  async function backupNow() {
+    setBackupNote(BACKUP.running);
+    const result = await runAutoBackup(new Date(), true).catch(() => 'failed' as const);
+    setBackupNote(result === 'empty' ? BACKUP.empty : null);
+    refreshBackup();
+  }
+
+  async function chooseFolder() {
+    let dir: Directory;
+    try {
+      dir = await Directory.pickDirectoryAsync();
+    } catch {
+      return; // sélection annulée
+    }
+    try {
+      // Nouveau dossier : les sauvegardes de l'ancien restent, l'app ne les retirera pas.
+      const changed = dir.uri !== backup.folderUri;
+      await saveBackupState({ folderUri: dir.uri, enabled: true, failingSince: null, ...(changed ? { folders: [] } : {}) });
+      await backupNow();
+    } catch {
+      setBackupNote(plainText(ERRORS.save));
+    }
+  }
+
+  async function toggleBackup(enabled: boolean) {
+    if (enabled && backup.folderUri === null) {
+      setBackupNote(BACKUP.needFolder);
+      return;
+    }
+    try {
+      await saveBackupState({ enabled, failingSince: null });
+      setBackupNote(null);
+      if (enabled) await backupNow();
+      else refreshBackup();
+    } catch {
+      setBackupNote(plainText(ERRORS.save));
+    }
+  }
+
+  function backupStatus(): string {
+    if (backupNote) return backupNote;
+    if (backup.enabled && backup.failingSince) return BACKUP.failed;
+    return backup.lastSuccess ? BACKUP.last(backupDate(backup.lastSuccess)) : BACKUP.never;
+  }
 
   async function exportCsv() {
     setBusy('export');
@@ -45,7 +105,8 @@ export default function DataSettingsScreen() {
       loadActivityRules()
         .then(setRules)
         .catch(() => setRules([]));
-    }, []),
+      refreshBackup();
+    }, [refreshBackup]),
   );
 
   function confirmStopRule(rule: ActivityRule) {
@@ -124,7 +185,7 @@ export default function DataSettingsScreen() {
   function confirmErase() {
     Alert.alert(
       'Effacer toutes les données ?',
-      'Tes saisies (journal du matin, poids, ressenti, musculation, périodes, programme), les bilans et la conversation du coach, et les ajustements d’alertes seront perdus définitivement. Les données de Health Connect seront relues à la prochaine synchro. Tes réglages sont conservés.',
+      'Tes saisies (journal du matin, poids, ressenti, musculation, périodes, programme), les bilans et la conversation du coach, et les ajustements d’alertes seront perdus définitivement. Les données de Health Connect seront relues à la prochaine synchro. Tes réglages sont conservés, mais la sauvegarde automatique est désactivée.',
       [
         { text: 'Annuler', style: 'cancel' },
         {
@@ -135,6 +196,7 @@ export default function DataSettingsScreen() {
             try {
               await eraseAllData();
               await reloadFromDb();
+              refreshBackup();
               setMessage('Données effacées.');
             } catch {
               setMessage(REGLAGES.eraseFailed);
@@ -150,6 +212,13 @@ export default function DataSettingsScreen() {
   return (
     <Screen bottomInset>
       <BackHeader title={SETTINGS_ROWS.data} onBack={() => router.back()} />
+
+      <SettingsGroup title={BACKUP.group} footer={`${backupStatus()} ${BACKUP.warning}`}>
+        <SettingRow label={BACKUP.toggle}>
+          <Switch label={BACKUP.toggle} value={backup.enabled} onChange={toggleBackup} />
+        </SettingRow>
+        <SettingLink label={backup.folderUri ? BACKUP.change : BACKUP.choose} onPress={chooseFolder} />
+      </SettingsGroup>
 
       <SettingsGroup title="Tes données" footer={message ?? undefined}>
         <SettingLink label="Sources de données" onPress={() => router.push('/sources')} />

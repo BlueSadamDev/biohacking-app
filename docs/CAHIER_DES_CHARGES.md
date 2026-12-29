@@ -800,6 +800,57 @@ Décidé le 27 décembre 2026, **à coder après le test et la fusion du lot 8**
 *Condition de passage : une sauvegarde automatique restaurée avec succès, et une semaine d'usage sans
 notification jugée inutile ou en double.*
 
+### F18 – Gêne et prochains jours (lot 11, plan validé le 29 décembre 2026)
+
+**Suivi d'une gêne**
+
+- Journal du matin : « Une gêne quelque part ? ». Zones : genou, pied ou cheville, hanche, dos, épaule,
+  autre ; intensité « Légère » ou « Forte ». Plusieurs zones possibles. Facultatif.
+- Les jours suivants, la gêne est proposée d'avance : « Toujours là » (même intensité, modifiable) ou
+  « Partie ». Sans confirmation pendant 3 jours, elle est considérée comme terminée : rien n'est supposé.
+- « Depuis N jours » compte à partir du premier jour de la gêne.
+- Séances concernées (séances du programme pas encore faites) :
+
+| Zone | Séances |
+| --- | --- |
+| Genou, pied ou cheville, hanche | Montée, force des jambes, sortie longue, course, intensité, force sur un exercice que la douleur exclut (`painExcludes`) |
+| Dos | Montée, force des jambes, sortie longue, force sur un exercice exclu |
+| Épaule | Force sur un exercice exclu (développé couché, soulevé de terre) |
+| Autre | Aucune : avertissement seulement |
+
+| Situation | Effet |
+| --- | --- |
+| Gêne légère (1 ou 2 jours) | Les séances concernées sont signalées : « reste doux » |
+| Gêne forte, ou présente depuis 3 jours | Proposition de remplacer chaque séance concernée par une endurance douce sans impact, ou de la laisser passer (mécanisme de F16). Rien ne change sans mon accord |
+| Présente depuis 14 jours | Ajoute « Parles-en à un professionnel de santé. » |
+
+- Une gêne forte fait taire les encouragements à bouger (accueil, récap). Scores, normes et alertes ne
+  changent pas : pour les mettre en pause, la période « Blessure » existe.
+- L'app note ce que je ressens, sans nommer de cause ni de blessure.
+- Table des gênes incluse dans l'export, la sauvegarde, la restauration et l'effacement.
+
+**Les prochains jours**
+
+- Carte dans « Ton effort » : pour demain, trois choix (repos, séance douce, séance habituelle) et, pour
+  chacun, la charge dans 3 jours, en mots (mêmes paliers que la charge du jour). Les deux jours qui suivent
+  demain sont supposés à ma charge quotidienne moyenne des 28 derniers jours ; aujourd'hui compte avec ce
+  qui est déjà fait.
+- Séance habituelle : charge médiane de mes séances mesurées des 28 derniers jours ; séance douce :
+  médiane de la moitié la moins chargée. Il en faut au moins 4.
+- Avec un programme en cours : une ligne dit où sera la charge dimanche si les séances prévues sont
+  faites (minutes prévues × ma charge médiane par minute ; moitié la moins chargée pour l'endurance, la
+  montée et la sortie longue).
+- Charge non fiable, profil incomplet ou moins de 4 séances : la carte le dit, sans estimation.
+- C'est un repère de charge, jamais une prévision de récupération ni de HRV. Aucune période en cours.
+
+Aucune nouvelle dépendance ni permission. Seuils dans `src/domain/settings.ts`.
+
+**Découpage** : 0. documents et maquettes ; 1. saisie de la gêne ; 2. gêne dans le programme ;
+3. carte « Les prochains jours ». Un seul APK à la fin du lot.
+
+*Condition de passage : une gêne suivie jusqu'à « Partie » avec une proposition que je juge juste, et une
+semaine où la carte des prochains jours me paraît cohérente.*
+
 ## 5. Indicateurs et règles de calcul
 
 Tous les indicateurs se comparent à ma propre norme : une valeur n'est « mauvaise » que si elle sort de ma plage habituelle. Il faut donc environ 3 à 4 semaines de données avant d'activer les alertes (phase de calibration). Les seuils ci-dessous sont des valeurs de départ, tous réglables.
@@ -978,8 +1029,9 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
 19. **Lot 10 – Sauvegarde automatique et notifications** (plan validé le 29 décembre 2026) : sauvegarde
     hebdomadaire dans un dossier choisi, nouvelles notifications et deux phrases de plus au récap. Détaillé
     en F17 (section 4). Documents et maquettes d'abord.
-20. **Lot 11 – Gêne et prochains jours** (à détailler) : suivi d'une gêne dans le journal du matin, prise en
-    compte par le programme ; effet d'une séance ou d'un repos sur la charge des prochains jours.
+20. **Lot 11 – Gêne et prochains jours** (plan validé le 29 décembre 2026) : suivi d'une gêne dans le
+    journal du matin, prise en compte par le programme ; effet du repos ou d'une séance sur la charge des
+    prochains jours. Détaillé en F18 (section 4).
 
 **Corrections hors lot** (16 décembre 2026, avant la condition de passage du lot 5e) : ouverture pendant une synchro déjà en cours (section 4, F5), une seule lecture des séances et de leur FC dans l'onglet Sport, nombre de repas regroupés (F12, avancé du lot 6). Le 18 décembre 2026, coach (F6) : une question sur une notion que l'app ne calcule pas encore (dette de sommeil) reçoit une réponse de l'app, sans le modèle, avec les chiffres du sommeil ; une réponse à une question ou à un « Pourquoi ? » sans ligne « Action : » est refusée (nouvel essai, puis conseil de repli) ; « sommeil stable » ou « pas de dette » sont refusés quand le sommeil est sous la durée visée ; le « Oui » ou « Non » de tête est retiré quand la question n'attend ni oui ni non ; les chiffres utilisés s'affichent ouverts quand la question demande une valeur (« combien », « quelle est »). Le 22 décembre 2026, toutes les questions proposées par l’app, et les questions tapées de même sens, reçoivent une réponse écrite par l’app, sans le modèle, choisie d’après les verdicts du moment (textes relus : `docs/COACH_REPONSES.md`). Les autres questions tapées restent au modèle, qui reçoit une courte fiche par sujet ; s’il échoue, l’app affiche la réponse écrite la plus proche. Pendant une période « Malade » ou « Blessure », aucune réponse ne pousse à s’entraîner davantage. Coach (F6), décembre 2026 : le texte n'apparaît qu'une fois validé (plus de brouillon affiché puis effacé), et le bilan garde la synthèse du modèle quand seules ses actions sont refusées (actions de l'app à la place).
 

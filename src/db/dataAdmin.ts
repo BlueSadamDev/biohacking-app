@@ -22,6 +22,8 @@ export const EXPORT_TABLES: { table: string; file: string }[] = [
   { table: 'hc_steps', file: 'pas' },
   { table: 'weight', file: 'poids' },
   { table: 'morning_entry', file: 'ressenti' },
+  // Lot 11 : gênes notées au journal.
+  { table: 'pain_entry', file: 'genes' },
   { table: 'behavior', file: 'comportements' },
   { table: 'behavior_entry', file: 'journal-comportements' },
   { table: 'period', file: 'periodes' },
@@ -76,6 +78,7 @@ export const ERASE_TABLES = [
   'hc_steps',
   'weight',
   'morning_entry',
+  'pain_entry',
   // Lot 5a : la liste des comportements est recréée (liste par défaut) au prochain usage.
   'behavior',
   'behavior_entry',

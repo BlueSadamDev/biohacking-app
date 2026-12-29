@@ -18,6 +18,7 @@ import { PrimaryButton } from '@/components/Buttons';
 import { RatingSelector } from '@/components/Controls';
 import { ExperimentQuestion } from '@/components/ExperimentViews';
 import { dateFromKey, formatDecimal } from '@/components/format';
+import { PainCard, type PainAnswers } from '@/components/PainCard';
 import { BehaviorChips, ChoiceChips, DayPicker, journalDayLabel } from '@/components/JournalViews';
 import { RichText } from '@/components/RichText';
 import { BackHeader, Screen } from '@/components/Screen';
@@ -28,6 +29,7 @@ import { recordWriteError } from '@/db/writeErrors';
 import { loadBehaviors } from '@/db/behaviors';
 import { loadPrefillData, type PrefillData } from '@/db/experimentData';
 import { loadExperimentDays, loadExperiments, saveExperimentAnswer } from '@/db/experiments';
+import { loadPainEntries, savePainDay } from '@/db/pain';
 import { loadPeriods } from '@/db/periods';
 import { parseBodyFat } from '@/domain/bodyMeasures';
 import { parseWeight } from '@/domain/daily';
@@ -35,6 +37,7 @@ import { addDays, dayKey } from '@/domain/dates';
 import type { Arm, DayAnswer, Experiment } from '@/domain/experiments';
 import { armOn, deduceFromJournal, runningExperiment } from '@/domain/experimentView';
 import { behaviorDayOf, editableJournalDates, type Behavior } from '@/domain/journal';
+import { activePains, type ActivePain } from '@/domain/pain';
 import { SETTINGS } from '@/domain/settings';
 import { ERRORS } from '@/domain/texts/common';
 import { JOURNAL_EXPERIMENT, type PrefillSource } from '@/domain/texts/experiments';
@@ -78,6 +81,8 @@ export default function JournalScreen() {
   const [bodyFat, setBodyFat] = useState('');
   const [ratings, setRatings] = useState<Ratings>({ energy: null, soreness: null, mood: null });
   const [note, setNote] = useState('');
+  /** Lot 11 : gênes en cours avant le jour choisi, et réponses de ce jour ; null tant que non relues. */
+  const [pain, setPain] = useState<{ date: string; carried: ActivePain[]; answers: PainAnswers } | null>(null);
   /** Lot 5e : consigne de la veille, et réponse choisie à la main (null : pas touchée). */
   const [experimentDay, setExperimentDay] = useState<ExperimentDay | null>(null);
   const [manualAnswer, setManualAnswer] = useState<{ value: boolean | null } | null>(null);
@@ -122,6 +127,16 @@ export default function JournalScreen() {
       .finally(() => {
         if (active) setJournalLoaded(true);
       });
+    loadPainEntries(date)
+      .then((entries) => {
+        if (!active) return;
+        setPain({
+          date,
+          carried: activePains(entries.filter((e) => e.day < date), date),
+          answers: Object.fromEntries(entries.filter((e) => e.day === date).map((e) => [e.zone, e.level])),
+        });
+      })
+      .catch(() => undefined);
     // Lot 5d : mesure du temps d'écran des derniers soirs, en parallèle ; le formulaire ne l'attend pas.
     captureEveningScreenTime()
       .catch(() => undefined)
@@ -177,6 +192,8 @@ export default function JournalScreen() {
     const write = async () => {
       const visible = behaviors.filter((b) => b.visible);
       await saveJournal({ date, weightKg: kg, bodyFatPct: fat, ...ratings, note }, visible, checked, screenTouched ? screen : undefined);
+      // Lot 11 : seulement si les gênes du jour ont été relues (sinon on effacerait une saisie).
+      if (pain && pain.date === date) await savePainDay(date, pain.answers, Date.now());
       // Réponse effacée à la main : enregistrée vide (le jour compte alors comme « pas de réponse »).
       if (experimentDay && (answer.value !== null || answer.manual)) {
         await saveExperimentAnswer(experimentDay.experiment.id, experimentDay.day, experimentDay.arm, answer.value, answer.manual ? 'manual' : 'deduced');
@@ -374,6 +391,14 @@ export default function JournalScreen() {
             {f.hint ? <AppText variant="small">{f.hint}</AppText> : null}
           </View>
         ))}
+
+        {pain && pain.date === date && (
+          <PainCard
+            carried={pain.carried}
+            answers={pain.answers}
+            onChange={edit((answers: PainAnswers) => setPain({ ...pain, answers }))}
+          />
+        )}
 
         <View style={styles.field}>
           <AppText variant="label">{JOURNAL.noteLabel}</AppText>

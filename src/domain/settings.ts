@@ -1097,6 +1097,12 @@ export const SETTINGS = {
     recordMinPrevious: 2,
   },
 
+  /** Suivi d'une gêne (lot 11, F18). */
+  pain: {
+    /** Sans confirmation pendant N jours, la gêne est considérée comme terminée. */
+    lapseDays: 3,
+  },
+
   /** Export CSV : séparateur adapté à Excel en français. */
   csv: { separator: ';', decimalComma: true },
 

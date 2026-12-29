@@ -9,6 +9,7 @@ import { toCsv, type Row } from '@/domain/csv';
 import { dayKey } from '@/domain/dates';
 import { plainText } from '@/domain/texts/markup';
 
+import { BACKUP_KEY_PREFIX, saveBackupState } from './backupState';
 import { getDb, writeTransaction } from './database';
 import { invalidateNights } from './healthData';
 
@@ -140,12 +141,21 @@ export async function exportAllToCsv(now: Date = new Date()): Promise<number | n
   } catch {
     return null; // sélection annulée
   }
+  const count = await writeCsvFiles(dir, now);
+  await saveBackupState({ manualDay: dayKey(now) });
+  return count;
+}
+
+/** Un fichier CSV par table dans `dir` (export manuel et sauvegarde automatique). Renvoie leur nombre. */
+export async function writeCsvFiles(dir: Directory, now: Date): Promise<number> {
   const db = await getDb();
   const stamp = dayKey(now);
   for (const { table, file } of EXPORT_TABLES) {
     const raw = await db.getAllAsync<Row>(`SELECT * FROM ${table}`);
     // Lot 5a.1 : le texte des alertes porte le balisage du relief (*…*) ; le fichier exporté n'en a pas.
-    const rows = table === 'alert' ? raw.map(withoutEmphasis) : raw;
+    let rows = table === 'alert' ? raw.map(withoutEmphasis) : raw;
+    // Lot 10 : l'état de la sauvegarde (dossier choisi, dates) reste propre à ce téléphone.
+    if (table === 'app_setting') rows = raw.filter((r) => !String(r.key).startsWith(BACKUP_KEY_PREFIX));
     const csv = toCsv(rows, await tableColumns(table));
     const out = dir.createFile(`aube-${stamp}-${file}.csv`, 'text/csv');
     // BOM UTF-8 : Excel affiche alors correctement les accents.
@@ -160,6 +170,8 @@ export async function eraseAllData(): Promise<void> {
     for (const table of ERASE_TABLES) await tx.execAsync(`DELETE FROM ${table}`);
     // Les réglages sont gardés, sauf la date de restauration : il n'y a plus de données à protéger.
     await tx.runAsync('DELETE FROM app_setting WHERE key = ?', RESTORE_FLOOR_KEY);
+    // Lot 10 : sinon les sauvegardes des données effacées remplaceraient peu à peu les complètes.
+    await tx.runAsync("UPDATE app_setting SET value = '0' WHERE key = 'backup_enabled'");
   });
   invalidateNights();
 }

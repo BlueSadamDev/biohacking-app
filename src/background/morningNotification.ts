@@ -12,6 +12,9 @@ import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notificat
 
 import { loadAlerts } from '@/db/alerts';
 import { loadExperiments } from '@/db/experiments';
+import { loadPrograms } from '@/db/program';
+import { loadProgramWeek } from '@/db/programData';
+import { loadStrengthHistory } from '@/db/strength';
 import { getNotificationTime, getUserSettings } from '@/db/appSettings';
 import { loadBodyMeasures } from '@/db/bodyMeasures';
 import { loadNights } from '@/db/healthData';
@@ -19,7 +22,7 @@ import { loadLoadInputs } from '@/db/loadData';
 import { loadNutritionView } from '@/db/nutritionData';
 import { loadPeriods } from '@/db/periods';
 import { filledJournalDates } from '@/sources/manualEntry';
-import { addDays, dayKey } from '@/domain/dates';
+import { addDays, dayKey, startOfWeek } from '@/domain/dates';
 import { withDayAdvice } from '@/domain/dayAdvice';
 import { waistTrend } from '@/domain/bodyMeasures';
 import { buildEffortTarget, type EffortTarget } from '@/domain/effortTarget';
@@ -28,6 +31,10 @@ import { runningExperiment } from '@/domain/experimentView';
 import { nextOccurrences, notificationText } from '@/domain/notification';
 import { idsToCancel, notificationId } from '@/domain/notificationIds';
 import { nutritionReminder } from '@/domain/nutrition';
+import { withoutTaggedNights } from '@/domain/periods';
+import { lightFatigue, strengthRecord, weekSucceeded } from '@/domain/recapHighlights';
+import type { StrengthEntry } from '@/domain/strength';
+import { RECAP_LINES } from '@/domain/texts/reminders';
 import { buildRecap } from '@/domain/recap';
 import { buildSleepPrep } from '@/domain/sleepPrep';
 import { SETTINGS } from '@/domain/settings';
@@ -105,6 +112,8 @@ async function schedule(now: Date): Promise<void> {
   // Lot 6 : mesures du corps pour le rappel du tour de taille (une ligne dans le récap, pas de notification en plus).
   const measures = await loadBodyMeasures(addDays(today, -400)).catch(() => []);
   const mornings = nextOccurrences(now, time, SETTINGS.notification.daysAhead);
+  // Lot 10 : saisies de force (record d'hier) et programme en cours (semaine réussie, le lundi).
+  const strength = user.goodNewsLineEnabled ? await loadStrengthHistory(now).catch(() => []) : [];
   // Journal du matin déjà rempli (on reprogramme aussi après chaque enregistrement du journal).
   const filled = await filledJournalDates(mornings.map((d) => dayKey(d))).catch(() => new Set<string>());
   // N'annule que les récaps : les autres notifications programmées (notes de séance…) restent.
@@ -134,6 +143,12 @@ async function schedule(now: Date): Promise<void> {
         journalMissing: !filled.has(key),
         experimentLine: experimentLine(experiment, periods, key),
         effortTargetLine: effortTargetRecapLine(effortTarget),
+        fatigueLine:
+          user.fatigueLineEnabled && recap.night && !recap.period && recap.calibration.done &&
+          lightFatigue(withoutTaggedNights(nights, periods, key), key, alerts.filter((a) => a.date === key).map((a) => a.rule))
+            ? RECAP_LINES.fatigue
+            : null,
+        goodNewsLine: user.goodNewsLineEnabled && !recap.period ? await goodNews(strength, key, today, now) : null,
         // Lot 6 : l'heure de coucher du soir, une fois la nuit de ce matin-là connue.
         waistLine: waistTrend(measures, key).reminderDue ? BODY_MEASURES.recapWaist : null,
         bedtimeLine: recap.night ? bedtimeRecapLine(buildSleepPrep(nights, key, periods, user.sleepNeedMinutes, SETTINGS, wakePlan)) : null,
@@ -143,6 +158,24 @@ async function schedule(now: Date): Promise<void> {
   }
   // Lot 6 : le rappel du coucher suit les mêmes moments (synchro, période, réglages).
   await runBedtimeReminder(now).catch(() => undefined);
+}
+
+/** Bonne nouvelle du matin `day` : record de force de la veille, sinon (le lundi) semaine du programme réussie. */
+async function goodNews(strength: StrengthEntry[], day: string, today: string, now: Date): Promise<string | null> {
+  const yesterday = addDays(day, -1);
+  // La veille n'est connue que pour aujourd'hui et demain.
+  if (yesterday > today) return null;
+  const exercise = strengthRecord(strength, day);
+  if (exercise) return RECAP_LINES.record(exercise);
+  if (startOfWeek(day) !== day) return null; // lundi seulement
+  try {
+    const { active } = await loadPrograms(today);
+    if (!active || yesterday < active.plan.start) return null;
+    const loaded = await loadProgramWeek(active, yesterday, now);
+    return loaded && weekSucceeded(loaded.view.current.sessions) ? RECAP_LINES.week : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Ligne « Expérience : … » du récap du matin `day` (null : pas de consigne ce jour-là). */

@@ -20,6 +20,8 @@ import { loadNights } from '@/db/healthData';
 import { loadPeriods } from '@/db/periods';
 import { currentLevels, type AdjustedAlert, type TuningKind, type TuningProposal } from '@/domain/alertTuning';
 import { dayKey } from '@/domain/dates';
+import { BACKUP_SETTING } from '@/domain/texts/backup';
+import { RECAP_SETTINGS, REMINDER_SETTINGS } from '@/domain/texts/reminders';
 import { experimentSchedule } from '@/domain/experiments';
 import { reminderTime, runningExperiment } from '@/domain/experimentView';
 import { formatTime, shiftTime, type TimeOfDay } from '@/domain/notification';
@@ -161,7 +163,7 @@ export default function NotificationSettingsScreen() {
     <Screen bottomInset>
       <BackHeader title={SETTINGS_ROWS.notifications} onBack={() => router.back()} />
 
-      <SettingsGroup title="Rappels" footer={tuningMessage ?? undefined}>
+      <SettingsGroup title="Heures">
         <SettingRow label="Heure du récap">
           <TimeStepper
             label="Heure du récap"
@@ -186,6 +188,18 @@ export default function NotificationSettingsScreen() {
             onPlus={() => shift('quietEnd', 1)}
           />
         </SettingRow>
+      </SettingsGroup>
+
+      <SettingsGroup title={RECAP_SETTINGS.group}>
+        <SettingRow label={RECAP_SETTINGS.fatigue.label} hint={RECAP_SETTINGS.fatigue.help}>
+          <Switch label={RECAP_SETTINGS.fatigue.label} value={user.fatigueLineEnabled} onChange={(v) => save('fatigueLineEnabled', v)} />
+        </SettingRow>
+        <SettingRow label={RECAP_SETTINGS.goodNews.label} hint={RECAP_SETTINGS.goodNews.help}>
+          <Switch label={RECAP_SETTINGS.goodNews.label} value={user.goodNewsLineEnabled} onChange={(v) => save('goodNewsLineEnabled', v)} />
+        </SettingRow>
+      </SettingsGroup>
+
+      <SettingsGroup title="Notifications" footer={tuningMessage ?? undefined}>
         <SettingRow label="Alertes">
           <Switch label="Alertes" value={user.alertsEnabled} onChange={(v) => save('alertsEnabled', v)} />
         </SettingRow>
@@ -212,6 +226,25 @@ export default function NotificationSettingsScreen() {
             label={BEDTIME_REMINDER_SETTING.a11y}
             value={user.bedtimeReminderEnabled}
             onChange={(v) => save('bedtimeReminderEnabled', v)}
+          />
+        </SettingRow>
+        <SettingRow label={REMINDER_SETTINGS.bracelet.label} hint={REMINDER_SETTINGS.bracelet.help}>
+          <Switch label={REMINDER_SETTINGS.bracelet.label} value={user.braceletReminderEnabled} onChange={(v) => save('braceletReminderEnabled', v)} />
+        </SettingRow>
+        <SettingRow label={REMINDER_SETTINGS.protein.label} hint={REMINDER_SETTINGS.protein.help}>
+          <Switch label={REMINDER_SETTINGS.protein.label} value={user.proteinReminderEnabled} onChange={(v) => save('proteinReminderEnabled', v)} />
+        </SettingRow>
+        <SettingRow label={REMINDER_SETTINGS.sessions.label} hint={REMINDER_SETTINGS.sessions.help}>
+          <Switch label={REMINDER_SETTINGS.sessions.label} value={user.sessionsReminderEnabled} onChange={(v) => save('sessionsReminderEnabled', v)} />
+        </SettingRow>
+        <SettingRow label={REMINDER_SETTINGS.review.label} hint={REMINDER_SETTINGS.review.help}>
+          <Switch label={REMINDER_SETTINGS.review.label} value={user.reviewReminderEnabled} onChange={(v) => save('reviewReminderEnabled', v)} />
+        </SettingRow>
+        <SettingRow label={BACKUP_SETTING.label} hint={BACKUP_SETTING.help}>
+          <Switch
+            label={BACKUP_SETTING.label}
+            value={user.backupReminderEnabled}
+            onChange={(v) => save('backupReminderEnabled', v)}
           />
         </SettingRow>
       </SettingsGroup>

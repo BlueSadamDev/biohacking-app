@@ -1055,6 +1055,48 @@ export const SETTINGS = {
     stepMinutes: 30,
   },
 
+  /** Sauvegarde automatique et son rappel (lot 10, F17). */
+  backup: {
+    /** Au plus une sauvegarde tous les N jours. */
+    everyDays: 7,
+    /** Sauvegardes automatiques gardées dans le dossier. */
+    keep: 4,
+    /** Notification quand la sauvegarde automatique échoue depuis N jours. */
+    failingDays: 14,
+    /** Notification quand aucune sauvegarde (automatique ou manuelle) depuis N jours. */
+    staleDays: 30,
+    /** Au plus une notification de sauvegarde tous les N jours. */
+    remindEveryDays: 7,
+    folderPrefix: 'Aube-sauvegarde-',
+  },
+
+  /** Notifications du lot 10 (F17). */
+  reminders: {
+    /** Appli qui écrit les données du bracelet dans Health Connect. */
+    braceletOrigin: 'com.huami.watch.hmwatchmanager',
+    /** Bracelet silencieux : rien reçu depuis N heures, puis un nouveau rappel tous les M jours. */
+    silentHours: 24,
+    silentRepeatDays: 3,
+    /** La dernière synchro doit dater de moins de N heures (sinon on ne sait pas si le bracelet se tait). */
+    syncFreshHours: 2,
+    /** Une notification dont l'heure est passée de plus de N minutes n'est pas envoyée. */
+    maxLateMinutes: 180,
+    proteinTime: { hour: 19, minute: 0 },
+    proteinMinMissingG: 30,
+    proteinRoundG: 5,
+    /** Séances restantes : vendredi (0 = dimanche). */
+    sessionsWeekday: 5,
+    sessionsTime: { hour: 12, minute: 30 },
+    reviewWeekday: 0,
+    reviewTime: { hour: 18, minute: 0 },
+    /** Fatigue légère : FC au repos au moins N bpm au-dessus de la moyenne 30 j, la nuit d'une HRV sous la norme. */
+    fatigueRestingHrDeltaBpm: 3,
+    /** Alertes qui disent déjà la même chose : la phrase de fatigue se tait. */
+    fatigueAlerts: ['overload', 'illness-or-stress', 'hrv-low', 'resting-hr-high'],
+    /** Record de force : au moins N saisies du même exercice avant. */
+    recordMinPrevious: 2,
+  },
+
   /** Export CSV : séparateur adapté à Excel en français. */
   csv: { separator: ';', decimalComma: true },
 

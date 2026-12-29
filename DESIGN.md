@@ -1242,8 +1242,8 @@ SAUVEGARDE AUTOMATIQUE
   Fichiers non chiffrés. Un dossier du téléphone ne protège pas
   d’une perte : copie-le aussi ailleurs.
 ```
-- Sans dossier : interrupteur inactif, « Choisis d’abord un dossier. »
-- Échec : la ligne de date devient, en `mid`, « La dernière sauvegarde a échoué. Choisis de nouveau le dossier. »
+- Sans dossier : toucher l’interrupteur affiche « Choisis d’abord un dossier. »
+- Échec : la ligne de date devient « La dernière sauvegarde a échoué. Choisis de nouveau le dossier. »
 
 ### Réglages > Notifications (étapes 1 à 4)
 Trois groupes remplacent le groupe « Rappels » ; les lignes existantes ne changent pas de texte.

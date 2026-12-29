@@ -100,6 +100,10 @@ export function restoreRowCount(restore: PreparedRestore): number {
  */
 export async function applyRestore(restore: PreparedRestore, now: number = Date.now()): Promise<void> {
   await writeTransaction(async (tx) => {
+    // Lot 10 : l'état de la sauvegarde de ce téléphone survit à la restauration des réglages.
+    const backupRows = await tx.getAllAsync<{ key: string; value: string }>(
+      "SELECT key, value FROM app_setting WHERE key LIKE 'backup_%'",
+    );
     for (const table of RESET_WITH_RESTORE) await tx.execAsync(`DELETE FROM ${table}`);
     for (const { table, data } of restore.tables) {
       await tx.execAsync(`DELETE FROM ${table}`);
@@ -112,6 +116,9 @@ export async function applyRestore(restore: PreparedRestore, now: number = Date.
       } finally {
         await statement.finalizeAsync();
       }
+    }
+    for (const { key, value } of backupRows) {
+      await tx.runAsync('INSERT OR REPLACE INTO app_setting (key, value) VALUES (?, ?)', key, value);
     }
     await tx.runAsync('INSERT OR REPLACE INTO app_setting (key, value) VALUES (?, ?)', RESTORE_FLOOR_KEY, String(now));
   });

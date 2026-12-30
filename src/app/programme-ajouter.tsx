@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { scheduleMorningNotifications } from '@/background/morningNotification';
 import { AppText } from '@/components/AppText';
 import { PrimaryButton } from '@/components/Buttons';
 import { Card } from '@/components/Card';
@@ -67,6 +68,7 @@ function Form({ view, programId, week }: { view: ProgramsView; programId: string
     setFailed(false);
     try {
       await saveAdded(programId, { day, type, minutes, intense });
+      scheduleMorningNotifications().catch(() => undefined);
       router.back();
     } catch {
       setFailed(true);

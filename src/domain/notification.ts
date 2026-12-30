@@ -54,6 +54,8 @@ export type RecapExtras = {
   fatigueLine?: string | null;
   /** Lot 10 : record de force d'hier, ou semaine du programme réussie. */
   goodNewsLine?: string | null;
+  /** Lot 12 : « Prévu aujourd'hui : … » d'après le programme. */
+  plannedLine?: string | null;
 };
 
 /** Texte de la notification pour le récap d'un jour (null = nuit pas encore connue). */
@@ -78,6 +80,7 @@ export function notificationText(
   }
   if (extras.fatigueLine) body += ` ${extras.fatigueLine}`;
   if (extras.goodNewsLine) body += ` ${extras.goodNewsLine}`;
+  if (extras.plannedLine) body += ` ${extras.plannedLine}`;
   if (extras.experimentLine) body += ` ${extras.experimentLine}`;
   if (extras.effortTargetLine) body += ` ${extras.effortTargetLine}`;
   if (extras.bedtimeLine) body += ` ${extras.bedtimeLine}`;

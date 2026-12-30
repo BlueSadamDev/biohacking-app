@@ -5,6 +5,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
+import { scheduleMorningNotifications } from '@/background/morningNotification';
 import { AppText } from '@/components/AppText';
 import { ChevronRow, PrimaryButton, SecondaryButton } from '@/components/Buttons';
 import { Card, Pill } from '@/components/Card';
@@ -145,7 +146,14 @@ function ActiveProgram({ program, view, refresh }: { program: StoredProgram; vie
   function confirmRemove(id: string) {
     Alert.alert(ADD_SESSION.removeTitle, undefined, [
       { text: ADD_SESSION.keep, style: 'cancel' },
-      { text: ADD_SESSION.remove, style: 'destructive', onPress: () => removeAdded(id).then(refresh).catch(() => undefined) },
+      { text: ADD_SESSION.remove, style: 'destructive', onPress: () =>
+          removeAdded(id)
+            .then(() => {
+              refresh();
+              return scheduleMorningNotifications();
+            })
+            .catch(() => undefined),
+      },
     ]);
   }
 

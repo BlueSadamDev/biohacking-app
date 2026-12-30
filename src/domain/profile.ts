@@ -50,6 +50,8 @@ export type UserSettings = {
   fatigueLineEnabled: boolean;
   /** Phrase « bonne nouvelle » du récap (lot 10). */
   goodNewsLineEnabled: boolean;
+  /** Lot 12 : « Prévu aujourd'hui » dans le récap. */
+  plannedLineEnabled: boolean;
   /** Ville du calcul du soleil (lot 6, étape 4) : identifiant de la liste de `settings.daylight.cities`. */
   cityId: string;
 };
@@ -80,6 +82,7 @@ export function defaultUserSettings(settings: Settings = SETTINGS): UserSettings
     reviewReminderEnabled: true,
     fatigueLineEnabled: true,
     goodNewsLineEnabled: true,
+    plannedLineEnabled: true,
     cityId: settings.daylight.defaultCity,
   };
 }

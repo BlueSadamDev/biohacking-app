@@ -1,6 +1,7 @@
 // Réglages > Notifications (refonte des écrans, étape 4) : récap, silence, alertes, rappels, et
 // ajustement des seuils d'alerte d'après les avis (lot 5c, étape 4).
 
+import { TODAY_PLAN } from '@/domain/texts/programToday';
 import { EFFORT_REACHED } from '@/domain/texts/effortTarget';
 import { loadWakePlan } from '@/db/wakePlan';
 import { NO_WAKE_PLAN } from '@/domain/wakePlan';
@@ -196,6 +197,9 @@ export default function NotificationSettingsScreen() {
         </SettingRow>
         <SettingRow label={RECAP_SETTINGS.goodNews.label} hint={RECAP_SETTINGS.goodNews.help}>
           <Switch label={RECAP_SETTINGS.goodNews.label} value={user.goodNewsLineEnabled} onChange={(v) => save('goodNewsLineEnabled', v)} />
+        </SettingRow>
+        <SettingRow label={TODAY_PLAN.setting.label} hint={TODAY_PLAN.setting.help}>
+          <Switch label={TODAY_PLAN.setting.label} value={user.plannedLineEnabled} onChange={(v) => save('plannedLineEnabled', v)} />
         </SettingRow>
       </SettingsGroup>
 

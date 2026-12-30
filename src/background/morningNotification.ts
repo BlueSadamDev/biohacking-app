@@ -14,6 +14,8 @@ import { loadAlerts } from '@/db/alerts';
 import { loadExperiments } from '@/db/experiments';
 import { loadPrograms } from '@/db/program';
 import { loadProgramWeek } from '@/db/programData';
+import { todayPlan } from '@/domain/programToday';
+import { TODAY_PLAN } from '@/domain/texts/programToday';
 import { loadStrengthHistory } from '@/db/strength';
 import { getNotificationTime, getUserSettings } from '@/db/appSettings';
 import { loadBodyMeasures } from '@/db/bodyMeasures';
@@ -125,6 +127,8 @@ async function schedule(now: Date): Promise<void> {
     await Notifications.cancelScheduledNotificationAsync(id);
   }
   const wakePlan = await loadWakePlan().catch(() => NO_WAKE_PLAN);
+  // Lot 12 : ce que le programme prévoit chaque matin (rien sans programme en cours).
+  const planned = user.plannedLineEnabled ? await plannedLines(mornings.map((d) => dayKey(d)), today, now).catch(() => new Map<string, string>()) : new Map<string, string>();
   // Lot 11 : une gêne forte fait taire les encouragements à bouger.
   const painEntries = await loadPainEntries(today).catch(() => []);
   for (const date of mornings) {
@@ -154,6 +158,8 @@ async function schedule(now: Date): Promise<void> {
             ? RECAP_LINES.fatigue
             : null,
         goodNewsLine: user.goodNewsLineEnabled && !recap.period ? await goodNews(strength, key, today, now) : null,
+        // Une gêne forte fait taire aussi cette ligne.
+        plannedLine: recap.period || hasStrongPain(activePains(painEntries, key)) ? null : (planned.get(key) ?? null),
         // Lot 6 : l'heure de coucher du soir, une fois la nuit de ce matin-là connue.
         waistLine: waistTrend(measures, key).reminderDue ? BODY_MEASURES.recapWaist : null,
         bedtimeLine: recap.night ? bedtimeRecapLine(buildSleepPrep(nights, key, periods, user.sleepNeedMinutes, SETTINGS, wakePlan)) : null,
@@ -163,6 +169,23 @@ async function schedule(now: Date): Promise<void> {
   }
   // Lot 6 : le rappel du coucher suit les mêmes moments (synchro, période, réglages).
   await runBedtimeReminder(now).catch(() => undefined);
+}
+
+/** « Prévu aujourd'hui » pour chacun des matins à programmer. */
+async function plannedLines(days: readonly string[], today: string, now: Date): Promise<Map<string, string>> {
+  const lines = new Map<string, string>();
+  const { active } = await loadPrograms(today);
+  if (!active) return lines;
+  const weeks = new Map<string, Awaited<ReturnType<typeof loadProgramWeek>>>();
+  for (const day of days) {
+    if (day < active.plan.start) continue;
+    const monday = startOfWeek(day);
+    if (!weeks.has(monday)) weeks.set(monday, await loadProgramWeek(active, day, now));
+    const current = weeks.get(monday)?.view.current;
+    const items = current ? todayPlan(current.sessions, current.added ?? [], day) : [];
+    if (items.length) lines.set(day, TODAY_PLAN.recap(items));
+  }
+  return lines;
 }
 
 /** Bonne nouvelle du matin `day` : record de force de la veille, sinon (le lundi) semaine du programme réussie. */

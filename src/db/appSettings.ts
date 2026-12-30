@@ -37,6 +37,7 @@ const KEYS: Record<keyof UserSettings, string> = {
   reviewReminderEnabled: 'remind_review',
   fatigueLineEnabled: 'recap_fatigue',
   goodNewsLineEnabled: 'recap_good_news',
+  plannedLineEnabled: 'recap_planned',
   cityId: 'city_id',
 };
 
@@ -99,6 +100,7 @@ export async function getUserSettings(): Promise<UserSettings> {
     reviewReminderEnabled: flag('reviewReminderEnabled', d.reviewReminderEnabled),
     fatigueLineEnabled: flag('fatigueLineEnabled', d.fatigueLineEnabled),
     goodNewsLineEnabled: flag('goodNewsLineEnabled', d.goodNewsLineEnabled),
+    plannedLineEnabled: flag('plannedLineEnabled', d.plannedLineEnabled),
     cityId: cityById(raw.get(KEYS.cityId), SETTINGS).id,
   };
 }

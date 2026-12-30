@@ -24,15 +24,19 @@ import { colors, fonts, radius } from '@/components/theme';
 import { reloadFromDb } from '@/components/useHealthData';
 import { cancelEffortReminder } from '@/background/effortReminder';
 import { loadExerciseHeartRate, loadExercises } from '@/db/healthData';
+import { loadPrograms } from '@/db/program';
+import { loadProgramWeek } from '@/db/programData';
 import { loadSessionEfforts, saveSessionEffort } from '@/db/sessionEffort';
 import { loadStrengthHistory, saveStrengthSession, type SetInput } from '@/db/strength';
 import { loadZoneAnswers, saveWorkZone } from '@/db/workZones';
 import { originalTypeOf, type CorrectedSession } from '@/domain/activityCorrection';
 import { dayKey } from '@/domain/dates';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
+import { liftSets, plannedLifts, type PlannedLift } from '@/domain/programToday';
 import { SETTINGS } from '@/domain/settings';
 import { correctRow } from '@/domain/texts/activities';
 import { ERRORS } from '@/domain/texts/common';
+import { TODAY_PLAN } from '@/domain/texts/programToday';
 import { EFFORT, effortLabel, STRENGTH_ENTRY } from '@/domain/texts/sport';
 import {
   bestSet,
@@ -57,6 +61,14 @@ type Detected = { session: CorrectedSession; avgHr: number | null } | null;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const s = SETTINGS.strength;
 
+/** Séries prévues par le programme pour cette séance ; rien sans programme ou si la lecture échoue. */
+async function loadPlanned(day: string, sessionId: string | null): Promise<Partial<Record<Exercise, PlannedLift>>> {
+  const { active } = await loadPrograms(dayKey(new Date()));
+  if (!active || day < active.plan.start) return {};
+  const loaded = await loadProgramWeek(active, day);
+  return loaded ? plannedLifts(loaded.view.current.sessions, day, sessionId) : {};
+}
+
 function sourceText(origin: string): string {
   return origin === 'com.huami.watch.hmwatchmanager' ? 'détectée par le Helio Strap' : `détectée par ${originLabel(origin)}`;
 }
@@ -68,6 +80,7 @@ export default function StrengthEntryScreen() {
   const [history, setHistory] = useState<StrengthEntry[]>([]);
   const [drafts, setDrafts] = useState<Record<Exercise, Draft> | null>(null);
   const [rpe, setRpe] = useState<number | null>(null);
+  const [planned, setPlanned] = useState<Partial<Record<Exercise, PlannedLift>>>({});
   const [answers, setAnswers] = useState<ZoneAnswer[]>([]);
   /** undefined : je n'ai rien touché, la zone gardée ou proposée s'affiche. */
   const [zoneChoice, setZoneChoice] = useState<WorkZone | null | undefined>(undefined);
@@ -92,18 +105,23 @@ export default function StrengthEntryScreen() {
         const hr = samples.filter((p) => p.time >= session.start && p.time <= session.end).map((p) => p.value);
         found = { session, avgHr: hr.length ? hr.reduce((a, b) => a + b, 0) / hr.length : null };
       }
-      // Valeurs de départ : saisie existante de cette séance, sinon la dernière série, sinon les valeurs par défaut.
+      // Valeurs de départ : saisie existante de cette séance, sinon les séries prévues, sinon les dernières faites.
+      const plan = await loadPlanned(session ? dayKey(session.start) : today, session?.id ?? null).catch(() => ({}) as Partial<Record<Exercise, PlannedLift>>);
       const key = sessionKeyOf(session?.id ?? null, today);
       const initial = {} as Record<Exercise, Draft>;
       for (const ex of EXERCISES) {
         const existing = entries.find((e) => e.exercise === ex && sessionKeyOf(e.sessionId, e.date) === key);
         const kept = existing ? setsOf(existing) : [];
         // Rien n'est supposé fait : un exercice n'est compté que si je l'ajoute (ou s'il est déjà enregistré).
+        const last = lastSets(entries, ex);
+        const lift = plan[ex];
+        const usual = last ?? [{ loadKg: s.loadDefaultKg[ex], reps: s.repsDefault }];
         initial[ex] = {
-          sets: kept.length ? kept : (lastSets(entries, ex) ?? [{ loadKg: s.loadDefaultKg[ex], reps: s.repsDefault }]),
+          sets: kept.length ? kept : lift ? liftSets(lift, bestSet(usual).loadKg) : usual,
           skipped: kept.length === 0,
         };
       }
+      setPlanned(plan);
       setHistory(entries);
       setAnswers(zoneAnswers);
       setRpe(session ? (efforts.get(session.id)?.rpe ?? null) : null);
@@ -254,6 +272,11 @@ export default function StrengthEntryScreen() {
                   <AppText style={styles.skipText}>{d.skipped ? STRENGTH_ENTRY.done : STRENGTH_ENTRY.skip}</AppText>
                 </Pressable>
               </View>
+              {planned[ex] && (
+                <AppText variant="bodySmall" style={styles.soft}>
+                  {TODAY_PLAN.planned(planned[ex])}
+                </AppText>
+              )}
               {!d.skipped && (
                 <>
                   {d.sets.map((set, i) => (

@@ -66,7 +66,24 @@ export function dayAdvice(rec: Recommendation, target: EffortTarget | null, sett
   return { ...rec, tempered: true, reason, action: DAY_ADVICE.actions[week] };
 }
 
+/**
+ * Gêne forte (lot 11) : un conseil qui laissait de la place à l'effort devient prudent. Les conseils de
+ * repos, et une cible déjà atteinte, restent tels quels.
+ */
+function quietForPain(rec: Recommendation, target: EffortTarget | null): Recommendation {
+  if (rec.zone === 'neutral' || rec.zone === 'paused') return rec;
+  if (target?.state === 'ok' && target.progress !== 'below') return rec;
+  if (rec.action === DAY_ADVICE.actions.rest) return rec;
+  return { ...rec, tempered: true, action: DAY_ADVICE.actions.pain };
+}
+
 /** Récap du jour avec le conseil unique. */
-export function withDayAdvice(recap: MorningRecap, target: EffortTarget | null, settings: Settings = SETTINGS): MorningRecap {
-  return { ...recap, recommendation: dayAdvice(recap.recommendation, target, settings) };
+export function withDayAdvice(
+  recap: MorningRecap,
+  target: EffortTarget | null,
+  settings: Settings = SETTINGS,
+  strongPain = false,
+): MorningRecap {
+  const recommendation = dayAdvice(recap.recommendation, target, settings);
+  return { ...recap, recommendation: strongPain ? quietForPain(recommendation, target) : recommendation };
 }

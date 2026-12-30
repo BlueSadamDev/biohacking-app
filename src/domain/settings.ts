@@ -1097,6 +1097,38 @@ export const SETTINGS = {
     recordMinPrevious: 2,
   },
 
+  /** Suivi d'une gêne (lot 11, F18). */
+  pain: {
+    /** Sans confirmation pendant N jours, la gêne est considérée comme terminée. */
+    lapseDays: 3,
+    /** Proposer de remplacer les séances : gêne forte, ou présente depuis N jours ; au-delà, un professionnel. */
+    replaceDays: 3,
+    professionalDays: 14,
+    /** Séances du programme qui sollicitent la zone (la force suit `program.strength.painExcludes`). */
+    sessions: {
+      knee: ['climb', 'legs', 'long', 'run', 'intensity'],
+      foot: ['climb', 'legs', 'long', 'run', 'intensity'],
+      hip: ['climb', 'legs', 'long', 'run', 'intensity'],
+      back: ['climb', 'legs', 'long'],
+      shoulder: [],
+      other: [],
+    } as Record<'knee' | 'foot' | 'hip' | 'back' | 'shoulder' | 'other', readonly string[]>,
+    /** Endurance sans impact : vélo, vélo d'appartement, elliptique, natation. */
+    noImpactTypes: [8, 9, 25, 73, 74] as readonly number[],
+    /** Type proposé d'avance sur l'écran « Remplacer la séance ». */
+    suggestedType: 8,
+  },
+
+  /** Carte « Les prochains jours » (lot 11, F18) : repère de charge, jamais une prévision de forme. */
+  nextDays: {
+    /** La charge est regardée N jours après aujourd'hui (demain : le choix ; ensuite : mon rythme moyen). */
+    horizonDays: 3,
+    /** Au moins N séances mesurées sur les 28 derniers jours. */
+    minSessions: 4,
+    /** Séances du programme estimées avec la moitié la moins chargée de mes séances. */
+    easyKinds: ['endurance', 'climb', 'long'] as readonly string[],
+  },
+
   /** Export CSV : séparateur adapté à Excel en français. */
   csv: { separator: ';', decimalComma: true },
 

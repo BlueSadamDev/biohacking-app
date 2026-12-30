@@ -577,6 +577,16 @@ const MIGRATIONS: string[] = [
   ALTER TABLE program_replacement ADD COLUMN rebalance_day TEXT;
   ALTER TABLE program_replacement ADD COLUMN rebalance_target TEXT;
   `,
+  // Lot 11 (étape 1) : gêne notée au journal du matin, une ligne par jour et par zone. Ajout seulement.
+  `
+  CREATE TABLE pain_entry (
+    day TEXT NOT NULL,
+    zone TEXT NOT NULL,
+    level TEXT NOT NULL,
+    saved_ms INTEGER NOT NULL,
+    PRIMARY KEY (day, zone)
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

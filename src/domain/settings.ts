@@ -1133,6 +1133,9 @@ export const SETTINGS = {
     easyKinds: ['endurance', 'climb', 'long'] as readonly string[],
   },
 
+  /** Séance ajoutée à la semaine (lot 12, F19) : durée proposée et bornes (minutes). */
+  programExtra: { defaultMinutes: 45, minMinutes: 15, maxMinutes: 300, stepMinutes: 5 },
+
   /** Export CSV : séparateur adapté à Excel en français. */
   csv: { separator: ';', decimalComma: true },
 

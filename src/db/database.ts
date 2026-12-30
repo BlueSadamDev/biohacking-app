@@ -591,6 +591,18 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE strength_set ADD COLUMN sets_json TEXT;
   `,
+  // Lot 12 (étape 1) : séance ajoutée à la semaine d'un programme. Ajout seulement.
+  `
+  CREATE TABLE program_extra (
+    id TEXT PRIMARY KEY NOT NULL,
+    program_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    exercise_type INTEGER NOT NULL,
+    minutes INTEGER NOT NULL,
+    intense INTEGER NOT NULL,
+    saved_ms INTEGER NOT NULL
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

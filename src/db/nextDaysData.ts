@@ -21,6 +21,10 @@ export async function loadNextDays(now: Date = new Date()): Promise<NextDays> {
     upcoming = (loaded?.view.current.sessions ?? [])
       .filter((s) => !s.activity && !s.movedAway)
       .map((s) => ({ day: s.day, kind: s.kind, minutes: s.minutes, intense: s.replacement?.intense }));
+    // Lot 12 : les séances ajoutées pas encore faites comptent aussi.
+    for (const x of loaded?.view.current.added ?? []) {
+      if (!x.activity) upcoming.push({ day: x.day, kind: 'endurance', minutes: x.minutes, intense: x.intense });
+    }
   }
   return buildNextDays(input, upcoming, isTaggedDay(today, periods));
 }

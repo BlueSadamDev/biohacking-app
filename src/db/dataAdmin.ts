@@ -60,6 +60,8 @@ export const EXPORT_TABLES: { table: string; file: string }[] = [
   { table: 'program_link', file: 'programme-rattachements' },
   { table: 'program_move', file: 'programme-deplacements' },
   { table: 'program_replacement', file: 'programme-remplacements' },
+  // Lot 12 : séances ajoutées à la semaine.
+  { table: 'program_extra', file: 'programme-ajouts' },
   { table: 'program_adjustment', file: 'programme-ajustements' },
   // Lot 8 : bilans sportifs et actions suivies.
   { table: 'sport_review', file: 'bilans-sport' },
@@ -115,6 +117,7 @@ export const ERASE_TABLES = [
   'program_link',
   'program_move',
   'program_replacement',
+  'program_extra',
   'program_adjustment',
   'sport_review',
   'sport_action',

@@ -5,6 +5,7 @@
 // Jamais de pourcentage affiché ; une donnée manquante donne « À compléter », pas un verdict inventé.
 
 import type { CorrectedSession } from './activityCorrection';
+import { claimAdded, type AddedSession, type AddedState } from './programExtra';
 import { addDays, dayKey, daysBetween, startOfWeek } from './dates';
 import { isTaggedDay, type Period } from './periods';
 import {
@@ -342,6 +343,8 @@ export type WeekState = {
   others: CorrectedSession[];
   /** Ce qu'elles apportent à la semaine, dans le même ordre. */
   extras: ExtraWork[];
+  /** Séances que j'ai ajoutées à la semaine (lot 12) ; une activité faite reste aussi dans `others`. */
+  added?: AddedState<CorrectedSession>[];
 };
 export type FactsOf = (s: CorrectedSession) => SessionFacts;
 
@@ -361,6 +364,7 @@ export function weekState(
   moves: ProgramMoves = new Map(),
   settings: Settings = SETTINGS,
   replacements: ProgramReplacements = new Map(),
+  added: readonly AddedSession[] = [],
 ): WeekState {
   const p = settings.programWeek;
   const planned = rebalance(
@@ -392,9 +396,15 @@ export function weekState(
       .sort((a, b) => Math.abs(daysBetween(dayKey(a.start), target.day)) - Math.abs(daysBetween(dayKey(b.start), target.day)))[0];
     if (activity) attach(activity, target, judge(activity, target, factsOf(activity), settings));
   }
+  // Lot 12 : une séance ajoutée prend son activité avant le rattachement automatique.
+  const claimed = claimAdded(
+    added.filter((x) => startOfWeek(x.day) === week.monday),
+    inWeek.filter((s) => !links.has(s.id) && !used.has(s.id)),
+  );
+  const forAdded = new Set(claimed.flatMap((x) => (x.activity ? [x.activity.id] : [])));
   // 3. Les autres, du meilleur accord au moins bon.
   const pairs = inWeek
-    .filter((s) => !links.has(s.id))
+    .filter((s) => !links.has(s.id) && !forAdded.has(s.id))
     .flatMap((activity) =>
       planned.filter((x) => !x.movedAway).map((target) => ({
         activity,
@@ -419,15 +429,21 @@ export function weekState(
       replacement: replacements.get(x.id),
     })),
     others: inWeek.filter((s) => !used.has(s.id)),
+    added: claimed,
     extras: inWeek.filter((s) => !used.has(s.id)).map((s) => extraWork(s, factsOf(s), settings)),
   };
 }
 
 /** « Cette semaine » : séances prévues et séances en plus, dans l'ordre des jours. */
-export function weekRows(state: WeekState): ({ day: string; session: PlannedState } | { day: string; extra: CorrectedSession })[] {
+export function weekRows(
+  state: WeekState,
+): ({ day: string; session: PlannedState } | { day: string; extra: CorrectedSession } | { day: string; added: AddedState<CorrectedSession> })[] {
+  const added = state.added ?? [];
+  const shown = new Set(added.flatMap((x) => (x.activity ? [x.activity.id] : [])));
   return [
     ...state.sessions.map((session) => ({ day: session.day, session })),
-    ...state.others.map((extra) => ({ day: dayKey(extra.start), extra })),
+    ...state.others.filter((s) => !shown.has(s.id)).map((extra) => ({ day: dayKey(extra.start), extra })),
+    ...added.map((x) => ({ day: x.day, added: x })),
   ].sort((a, b) => a.day.localeCompare(b.day));
 }
 
@@ -620,6 +636,8 @@ export type ProgramWeekInputs = {
   workZones?: ReadonlyMap<string, WorkZone>;
   /** Séances remplacées (lot 9). */
   replacements?: ProgramReplacements;
+  /** Séances ajoutées à la main (lot 12). */
+  added?: readonly AddedSession[];
 };
 
 /** Exercices clés notés pour cette séance ; null : rien n'a été saisi. */
@@ -659,7 +677,7 @@ export function programWeekView(plan: Plan, answers: ProgramAnswers, inputs: Pro
     rpe: inputs.efforts.get(s.id) ?? null,
     ...setsOf(s),
   });
-  const stateOf = (x: PlanWeek, facts: FactsOf) => weekState(plan, answers, x, activities, facts, links, today, inputs.moves, settings, inputs.replacements);
+  const stateOf = (x: PlanWeek, facts: FactsOf) => weekState(plan, answers, x, activities, facts, links, today, inputs.moves, settings, inputs.replacements, inputs.added);
   const past = plan.weeks.filter((x) => addDays(x.monday, 6) < today).map((x) => stateOf(x, (s) => ({ ...NO_FACTS, ...setsOf(s) })));
   const current = stateOf(week, factsOf);
   return {

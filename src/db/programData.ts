@@ -10,6 +10,7 @@ import { programWeekView, type ProgramWeekInputs, type ProgramWeekView } from '@
 import { SETTINGS } from '@/domain/settings';
 import { EXERCISES, type StrengthEntry } from '@/domain/strength';
 import type { SportGroup } from '@/domain/sportRecovery';
+import type { AddedSession } from '@/domain/programExtra';
 import type { Rebalance, Replacement } from '@/domain/programReplace';
 import { zoneMap, type WorkZone } from '@/domain/workZone';
 import { sessionZones, type ZoneMinutes } from '@/domain/zones';
@@ -142,6 +143,32 @@ export async function saveRebalance(programId: string, plannedId: string, rebala
   );
 }
 
+/** Séances que j'ai ajoutées à ce programme (lot 12). */
+async function loadAdded(programId: string): Promise<AddedSession[]> {
+  const db = await getDb();
+  return db.getAllAsync<AddedSession>(
+    'SELECT id, day, exercise_type AS type, minutes, intense FROM program_extra WHERE program_id = ?',
+    programId,
+  ).then((rows) => rows.map((r) => ({ ...r, intense: !!r.intense })));
+}
+
+export async function saveAdded(programId: string, session: Omit<AddedSession, 'id'>, now = Date.now()): Promise<void> {
+  await writeSql(
+    'INSERT INTO program_extra (id, program_id, day, exercise_type, minutes, intense, saved_ms) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    `${programId}-${now}`,
+    programId,
+    session.day,
+    session.type,
+    session.minutes,
+    session.intense ? 1 : 0,
+    now,
+  );
+}
+
+export async function removeAdded(id: string): Promise<void> {
+  await writeSql('DELETE FROM program_extra WHERE id = ?', id);
+}
+
 /** Ajustement proposé aujourd'hui, recalculé à chaque lecture ; null s'il n'y a rien à changer. */
 export async function loadAdjustment(program: StoredProgram, loaded: { view: ProgramWeekView; inputs: ProgramWeekInputs }, today: string): Promise<Adjustment | null> {
   const db = await getDb();
@@ -178,7 +205,7 @@ export async function loadProgramWeek(
   const { plan, answers } = program;
   const shown = day < plan.start ? plan.start : day;
   const weekMs = msOf(startOfWeek(shown));
-  const [activities, samples, periods, links, moves, efforts, strength, user, zoneAnswers, replacements] = await Promise.all([
+  const [activities, samples, periods, links, moves, efforts, strength, user, zoneAnswers, replacements, added] = await Promise.all([
     loadPlanSessions(plan),
     loadExerciseHeartRate(weekMs),
     loadPeriods(),
@@ -189,6 +216,7 @@ export async function loadProgramWeek(
     getUserSettings(),
     loadZoneAnswers(),
     loadReplacements(program.id),
+    loadAdded(program.id),
   ]);
   const hrMax = effectiveHrMax(user, now)?.bpm ?? null;
   const zones = new Map<string, ZoneMinutes>();
@@ -198,7 +226,7 @@ export async function loadProgramWeek(
     if (z) zones.set(s.id, z);
   }
   const rated = new Map([...efforts.values()].flatMap((e) => (e.rpe === null ? [] : [[e.sessionId, e.rpe] as const])));
-  const inputs: ProgramWeekInputs = { activities, periods, links, moves, strength, zones, efforts: rated, workZones: zoneMap(zoneAnswers), replacements };
+  const inputs: ProgramWeekInputs = { activities, periods, links, moves, strength, zones, efforts: rated, workZones: zoneMap(zoneAnswers), replacements, added };
   const view = programWeekView(plan, answers, inputs, shown, dayKey(now));
   return view && { view, inputs };
 }

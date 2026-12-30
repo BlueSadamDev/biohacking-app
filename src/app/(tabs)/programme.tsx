@@ -9,6 +9,7 @@ import { AppText } from '@/components/AppText';
 import { ChevronRow, PrimaryButton, SecondaryButton } from '@/components/Buttons';
 import { Card, Pill } from '@/components/Card';
 import { formatDateTime } from '@/components/format';
+import { journalDayLabel } from '@/components/JournalViews';
 import { ListRow, RowGroup, Section } from '@/components/ListRows';
 import { PainProgramCard } from '@/components/PainProgramCard';
 import { ExtraRow, PlannedRow, TargetsCard } from '@/components/ProgramViews';
@@ -18,9 +19,9 @@ import { colors, radius, tint } from '@/components/theme';
 import { usePrograms, type ProgramsView } from '@/components/usePrograms';
 import { loadActivePains } from '@/db/pain';
 import { deleteDraft, saveDraft, type StoredProgram } from '@/db/program';
-import { loadBaseline } from '@/db/programData';
+import { loadBaseline, removeAdded } from '@/db/programData';
 import { loadProgramSynthesis, type LoadedSynthesis } from '@/db/sportReviewData';
-import { dayKey } from '@/domain/dates';
+import { addDays, dayKey } from '@/domain/dates';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
 import type { ActivePain } from '@/domain/pain';
 import { goalOf, milestoneState, prepItems, programNow, suggestedHours } from '@/domain/program';
@@ -29,6 +30,7 @@ import { extraWarning, weekRows } from '@/domain/programWeek';
 import { sessionMinutes } from '@/domain/sessionEffort';
 import { ERRORS } from '@/domain/texts/common';
 import { PAIN_ZONE_NAMES } from '@/domain/texts/pain';
+import { ADD_SESSION } from '@/domain/texts/programExtra';
 import { fullDate, milestoneText, PROGRAM } from '@/domain/texts/program';
 import { ADJUST, adjustReason, ORGANIZE } from '@/domain/texts/programAdjust';
 import { REVIEW } from '@/domain/texts/sportReview';
@@ -72,7 +74,7 @@ export default function ProgramScreen() {
       </AppText>
       {error && !view && <AppText variant="bodySmall">{PROGRAM.loadError}</AppText>}
       {!view && !error && <ActivityIndicator color={colors.text} />}
-      {view?.active && <ActiveProgram program={view.active} view={view} />}
+      {view?.active && <ActiveProgram program={view.active} view={view} refresh={refresh} />}
       {view && !view.active && view.draft && (
         <Card style={styles.card}>
           <AppText variant="label">{PROGRAM.draftTitle}</AppText>
@@ -110,7 +112,7 @@ export default function ProgramScreen() {
 
 const VERDICT_COLOR = { 'on-track': colors.good, late: colors.mid, review: colors.low } as const;
 
-function ActiveProgram({ program, view }: { program: StoredProgram; view: ProgramsView }) {
+function ActiveProgram({ program, view, refresh }: { program: StoredProgram; view: ProgramsView; refresh: () => void }) {
   const router = useRouter();
   const { plan, answers } = program;
   const now = programNow(plan, view.today);
@@ -139,6 +141,13 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
   );
 
   const pain = week && pains.length > 0 && !week.paused && now.state !== 'goal-day' ? programPain(week.current.sessions, pains, view.today) : null;
+
+  function confirmRemove(id: string) {
+    Alert.alert(ADD_SESSION.removeTitle, undefined, [
+      { text: ADD_SESSION.keep, style: 'cancel' },
+      { text: ADD_SESSION.remove, style: 'destructive', onPress: () => removeAdded(id).then(refresh).catch(() => undefined) },
+    ]);
+  }
 
   return (
     <>
@@ -191,7 +200,17 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
           </View>
           <RichText variant="constat" text={weekText(week, view.today)} />
           {weekRows(week.current).map((row) =>
-            'session' in row ? (
+            'added' in row ? (
+              <ExtraRow
+                key={row.added.id}
+                title={exerciseTypeLabel(row.added.type)}
+                detail={`${journalDayLabel(row.added.day, view.today, addDays(view.today, -1))} · ${ADD_SESSION.detail(minutesText(row.added.minutes), row.added.intense)}`}
+                pill={row.added.activity ? ADD_SESSION.done : row.added.day < view.today ? ADD_SESSION.missed : ADD_SESSION.pill}
+                onPress={() =>
+                  row.added.activity ? router.push({ pathname: '/programme-seance', params: { id: row.added.activity.id } }) : confirmRemove(row.added.id)
+                }
+              />
+            ) : 'session' in row ? (
               <PlannedRow
                 key={row.session.id}
                 session={row.session}
@@ -210,6 +229,7 @@ function ActiveProgram({ program, view }: { program: StoredProgram; view: Progra
             ),
           )}
           {warning && <RichText variant="bodySmall" text={warning} style={{ color: colors.mid }} />}
+          {now.state === 'running' && <SecondaryButton title={ADD_SESSION.button} onPress={() => router.push('/programme-ajouter')} />}
         </Card>
       )}
       {now.state === 'running' && week && <TargetsCard targets={week.targets} />}

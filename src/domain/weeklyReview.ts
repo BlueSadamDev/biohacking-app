@@ -4,6 +4,7 @@
 // sur ce qui coince, contrôlées comme tout conseil. Si seules ses actions manquent ou sont refusées : sa
 // synthèse avec les actions de l'app (décembre 2026). En cas d'échec complet : synthèse et actions de l'app.
 
+import { EXERCISE_LABEL, EXERCISES } from './strength';
 import { fr, type CoachContext, type CoachSection } from './coachContext';
 import { weeklyActionCount, type CoachTask } from './coachPrompt';
 import { WEEKLY_ACTION } from './coachGuard';
@@ -113,9 +114,9 @@ function shortFact(s: CoachSection): string | null {
       return `protéines dans la cible ${reached} jour${reached > 1 ? 's' : ''} sur ${v.proteinDaysKnown7d} avec repas`;
     }
     case 'strength': {
-      const parts = (['squat', 'bench', 'deadlift'] as const)
+      const parts = EXERCISES
         .filter((e) => typeof v[`${e}Kg`] === 'number')
-        .map((e) => `${{ squat: 'squat', bench: 'développé couché', deadlift: 'soulevé de terre' }[e]} ${v[`${e}Kg`]} kg`);
+        .map((e) => `${EXERCISE_LABEL[e].toLowerCase()} ${v[`${e}Kg`]} kg`);
       return parts.length ? parts.join(', ') : null;
     }
     default:

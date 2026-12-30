@@ -235,7 +235,7 @@ export function keepText(state: WeekState): string {
 const HOW: Record<SessionKind, string> = {
   endurance: 'Reste à une allure où tu peux *parler sans t’essouffler*.',
   climb: 'Monte d’un *pas régulier*, sans courir. Redescends doucement.',
-  legs: 'Squat ou soulevé de terre d’abord, avec une charge que tu *maîtrises jusqu’au bout*.',
+  legs: 'Squat, presse, soulevé de terre ou hip thrust d’abord, avec une charge que tu *maîtrises jusqu’au bout*.',
   long: 'Pars doucement : *la durée compte plus que l’allure*. Bois et mange en route.',
   run: 'Cours à une allure où tu peux *parler sans t’essouffler*, quitte à marcher un peu.',
   intensity: 'Échauffe-toi 10 minutes, alterne *efforts soutenus et récupération douce*, puis termine tranquillement.',

@@ -35,6 +35,8 @@ const EXERCISE: Record<Exercise, string> = {
   squat: 'au squat',
   bench: 'au développé couché',
   deadlift: 'au soulevé de terre',
+  legpress: 'à la presse à cuisses',
+  hipthrust: 'au hip thrust',
 };
 
 export const RECAP_LINES = {

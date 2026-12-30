@@ -3,10 +3,13 @@
 import { session } from './__fixtures__/exercises';
 import { set, skipped, weeklySets } from './__fixtures__/strength';
 import {
+  bestSet,
   compareSet,
+  EXERCISES,
+  isLegExercise,
   estimateOneRepMax,
   exerciseProgress,
-  lastSet,
+  lastSets,
   pendingStrengthSession,
   shouldRemindStrength,
   stagnantExercises,
@@ -113,10 +116,21 @@ describe('shouldRemindStrength', () => {
   });
 });
 
-describe('lastSet', () => {
-  it('reprend la dernière série saisie pour proposer les mêmes valeurs', () => {
-    const entries = [set('2026-11-05', 'bench', 80, 6), set('2026-10-29', 'bench', 77.5, 8), skipped(TODAY, 'bench')];
-    expect(lastSet(entries, 'bench')).toEqual({ loadKg: 80, reps: 6 });
-    expect(lastSet(entries, 'deadlift')).toBeNull();
+describe('lastSets', () => {
+  it('reprend les séries de la dernière séance faite, dans l’ordre', () => {
+    const sets = [{ loadKg: 60, reps: 10 }, { loadKg: 80, reps: 6 }];
+    const entries = [{ ...set('2026-11-05', 'bench', 80, 6), sets }, set('2026-10-29', 'bench', 77.5, 8), skipped(TODAY, 'bench')];
+    expect(lastSets(entries, 'bench')).toEqual(sets);
+    expect(lastSets([set('2026-10-29', 'bench', 77.5, 8)], 'bench')).toEqual([{ loadKg: 77.5, reps: 8 }]);
+    expect(lastSets(entries, 'deadlift')).toBeNull();
+  });
+});
+
+describe('séries en charges progressives', () => {
+  it('retient la meilleure série d’après le 1RM estimé, pas la dernière ni la plus lourde', () => {
+    expect(bestSet([{ loadKg: 60, reps: 12 }, { loadKg: 90, reps: 8 }, { loadKg: 100, reps: 1 }])).toEqual({ loadKg: 90, reps: 8 });
+  });
+  it('compte la presse et le hip thrust comme des jambes', () => {
+    expect(EXERCISES.filter(isLegExercise)).toEqual(['squat', 'deadlift', 'legpress', 'hipthrust']);
   });
 });

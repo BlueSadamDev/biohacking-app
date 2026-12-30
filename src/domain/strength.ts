@@ -1,6 +1,7 @@
 // Musculation (lot 3, cahier des charges sections 4 F3 et 5). Calcul pur.
-// - 3 exercices clés : squat, développé couché, soulevé de terre.
-// - Après chaque séance, saisie de la meilleure série (charge × répétitions) ou « Pas fait ».
+// - 5 exercices clés : squat, développé couché, soulevé de terre, presse à cuisses, hip thrust.
+// - Après chaque séance, saisie de toutes les séries (charge × répétitions) ou « Pas fait » ; les calculs
+//   retiennent la meilleure.
 // - 1RM estimé par la formule d'Epley : charge × (1 + répétitions / 30) ; 1 répétition = la charge.
 // - Tendance par exercice (hausse, baisse, stagnation sur 6 semaines) et meilleur 1RM par semaine.
 // - Séance « en attente de saisie » : séance de musculation du jour sans saisie liée.
@@ -9,17 +10,24 @@ import { addDays, dayKey, startOfWeek } from './dates';
 import type { ExerciseSession } from './load';
 import { SETTINGS, type Settings } from './settings';
 
-export type Exercise = 'squat' | 'bench' | 'deadlift';
+export type Exercise = 'squat' | 'bench' | 'deadlift' | 'legpress' | 'hipthrust';
 
-export const EXERCISES: readonly Exercise[] = ['squat', 'bench', 'deadlift'];
+export const EXERCISES: readonly Exercise[] = ['squat', 'bench', 'deadlift', 'legpress', 'hipthrust'];
+
+/** Exercices qui travaillent les jambes (zone « bas », séance « Force des jambes » du programme). */
+export const isLegExercise = (e: Exercise): boolean => e !== 'bench';
+
+export type StrengthSet = { loadKg: number; reps: number };
 
 export const EXERCISE_LABEL: Record<Exercise, string> = {
   squat: 'Squat',
   bench: 'Développé couché',
   deadlift: 'Soulevé de terre',
+  legpress: 'Presse à cuisses',
+  hipthrust: 'Hip thrust',
 };
 
-/** Une saisie : meilleure série d'un exercice lors d'une séance, ou « Pas fait ». */
+/** Une saisie : un exercice lors d'une séance (`loadKg` et `reps` : la meilleure série), ou « Pas fait ». */
 export type StrengthEntry = {
   id: string;
   /** Séance Health Connect liée ; null si saisie sans séance détectée. */
@@ -32,12 +40,19 @@ export type StrengthEntry = {
   reps: number | null;
   skipped: boolean;
   createdMs: number;
+  /** Toutes les séries, dans l'ordre ; absentes des saisies d'une seule série d'avant. */
+  sets?: StrengthSet[];
 };
 
 /** 1RM estimé (formule d'Epley). */
 export function estimateOneRepMax(loadKg: number, reps: number): number {
   if (reps <= 1) return loadKg;
   return loadKg * (1 + reps / 30);
+}
+
+/** La série au meilleur 1RM estimé ; `sets` n'est pas vide. */
+export function bestSet(sets: readonly StrengthSet[]): StrengthSet {
+  return sets.reduce((a, b) => (estimateOneRepMax(b.loadKg, b.reps) > estimateOneRepMax(a.loadKg, a.reps) ? b : a));
 }
 
 const oneRm = (e: StrengthEntry) => (e.skipped || e.loadKg === null || e.reps === null ? null : estimateOneRepMax(e.loadKg, e.reps));
@@ -98,7 +113,7 @@ export function exerciseProgress(entries: StrengthEntry[], exercise: Exercise, t
   return { exercise, current, trend, weekly };
 }
 
-/** Progression des 3 exercices clés. */
+/** Progression des exercices clés. */
 export function strengthProgress(entries: StrengthEntry[], today: string, settings: Settings = SETTINGS): ExerciseProgress[] {
   return EXERCISES.map((e) => exerciseProgress(entries, e, today, settings));
 }
@@ -173,11 +188,17 @@ export function shouldRemindStrength(pending: ExerciseSession | null, lastRemind
   return pending !== null && lastReminderDate !== today && !quiet;
 }
 
-/** Dernière charge et répétitions saisies pour un exercice (valeurs proposées par défaut). */
-export function lastSet(entries: StrengthEntry[], exercise: Exercise): { loadKg: number; reps: number } | null {
+/** Séries de la dernière séance où cet exercice a été fait (valeurs proposées par défaut). */
+export function lastSets(entries: StrengthEntry[], exercise: Exercise): StrengthSet[] | null {
   const done = entries
     .filter((e) => e.exercise === exercise && !e.skipped && e.loadKg !== null && e.reps !== null)
     .sort((a, b) => (a.date === b.date ? a.createdMs - b.createdMs : a.date < b.date ? -1 : 1));
   const last = done[done.length - 1];
-  return last ? { loadKg: last.loadKg!, reps: last.reps! } : null;
+  return last ? setsOf(last) : null;
+}
+
+/** Séries d'une saisie ; vide si « Pas fait ». */
+export function setsOf(e: StrengthEntry): StrengthSet[] {
+  if (e.skipped || e.loadKg === null || e.reps === null) return [];
+  return e.sets?.length ? e.sets : [{ loadKg: e.loadKg, reps: e.reps }];
 }

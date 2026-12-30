@@ -82,7 +82,7 @@ Cinq onglets (Aujourd'hui, Tendances, Sport, Programme, Coach), les Réglages ou
 ### F3 – Progression sportive
 
 - Volume et intensité par semaine et par type de sport.
-- Musculation : le bracelet ne voit ni les charges ni les répétitions. Il faut donc une **saisie rapide de 3 exercices clés** : squat, développé couché, soulevé de terre. Après chaque séance de musculation, je saisis seulement la meilleure série de chaque exercice (charge × répétitions), ou « Pas fait ». La force se suit par le 1RM estimé (formule d'Epley).
+- Musculation : le bracelet ne voit ni les charges ni les répétitions. Il faut donc une **saisie rapide de 5 exercices clés** : squat, développé couché, soulevé de terre, presse à cuisses, hip thrust. Après chaque séance de musculation, je saisis les séries de chaque exercice fait (charge × répétitions, charges progressives comprises). La force se suit par le 1RM estimé (formule d'Epley) de la meilleure série.
 - Course : suivie sans GPS, par la FC du Helio Strap : durée, temps passé dans chaque zone cardiaque, temps en zone 2. L'allure à FC donnée et la VO2max sont retirées (aucune source).
 - Composition corporelle : courbe du poids lissée sur 7 jours, croisée avec les calories et les protéines. On verra ainsi si je prends du muscle ou du gras.
 - **Suggestions d'autres sports** pour combler mes manques (par exemple peu d'endurance douce en zone 2, peu de mobilité ou trop de charge sur le haut du corps), choisies parmi des activités faciles à pratiquer à Paris.
@@ -866,7 +866,7 @@ Tous les indicateurs se comparent à ma propre norme : une valeur n'est « mauva
 | Protéines | g/kg/jour depuis les repas Suivi macro (Health Connect) | Sous la cible plus de 3 jours sur 7 |
 | Calories | Total du jour depuis les repas Suivi macro, comparé à la cible des Réglages, qui est un **plafond** : respectée à la cible ou en dessous, dépassée même de peu (décision du 16 novembre 2026) | Pas d'alerte : la veille au-dessus du plafond est signalée dans le récap du matin |
 | Zones cardiaques | Temps passé en zones 1 à 5 par séance et par semaine, à partir de la FC du Helio Strap et de la FC max des Réglages (Z2 = 60 à 70 % de la FC max ; tout ce qui est sous 60 %, échauffement et repos entre les séries compris, compte en zone 1) | Pas d'alerte : temps en zone 2 de la semaine comparé à une cible réglable (minutes par semaine), qui alimente les suggestions de sports |
-| Force (musculation) | 1RM estimé par exercice clé (squat, développé couché, soulevé de terre) à partir de la meilleure série saisie : charge × (1 + répétitions / 30) (formule d'Epley) | Stagnation sur 6 semaines : suggestion de changer de programme |
+| Force (musculation) | 1RM estimé par exercice clé (squat, développé couché, soulevé de terre, presse à cuisses, hip thrust) à partir de la meilleure des séries saisies : charge × (1 + répétitions / 30) (formule d'Epley) | Stagnation sur 6 semaines : suggestion de changer de programme |
 
 **Combinaisons** : les alertes les plus utiles croisent plusieurs signaux. Exemple : HRV basse + FC au repos haute + charge élevée = alerte « surcharge ». HRV basse + FC au repos haute avec une charge normale = alerte « possible début de maladie ou stress ».
 
@@ -1084,7 +1084,7 @@ Le risque HRV est levé : Zepp transmet la HRV. La Suunto, absente de Health Con
 - Le Helio Strap est porté en permanence : il devient la source de référence pour le sommeil, la HRV, la FC au repos, les pas et la FC des séances, lu via Health Connect.
 - Suunto (décision d'origine, **remplacée le 26 décembre 2026** par l'import manuel des fichiers FIT, F14) : pas de Health Connect, abandonnée, hors périmètre. Si un jour une appli passerelle (Health Sync ou FitnessSyncer) écrit les séances Suunto dans Health Connect, elles seront lues comme une source de plus, sans autre changement que la table de fusion (section 3).
 - Course : suivie sans GPS, par la FC du Helio Strap (durée, zones cardiaques, temps en zone 2). L'allure à FC donnée et la VO2max sont retirées (aucune source). Avec un fichier Suunto (F14), l'allure et la montée reviennent comme repères à surveiller ; la VO2max reste retirée.
-- Musculation : 3 exercices clés suivis (squat, développé couché, soulevé de terre). Après chaque séance de musculation, saisie de la meilleure série seulement (charge × répétitions). 1RM estimé par la formule d'Epley.
+- Musculation : 5 exercices clés suivis (squat, développé couché, soulevé de terre ; presse à cuisses et hip thrust ajoutés le 30 décembre 2026, avec plusieurs séries par exercice). Après chaque séance de musculation, saisie des séries (charge × répétitions). 1RM estimé par la formule d'Epley sur la meilleure série. Les deux nouveaux exercices peuvent être visés par le programme Force, avec la même hausse visée (repère non vérifié pour eux).
 - Suggestions d'autres sports : elles comblent mes manques (endurance douce, mobilité…) et sont faciles à pratiquer à Paris. Le manque d'endurance douce se juge sur la zone 2 des 7 derniers jours glissants (et non depuis le lundi), pour éviter une suggestion systématique en début de semaine.
 - Nutrition : lue dans Health Connect, app d'origine Suivi macro. L'import du fichier JSON est abandonné.
 - Poids : la saisie manuelle dans l'app fait foi ; une valeur Zepp (Health Connect) n'est retenue que les jours sans saisie.

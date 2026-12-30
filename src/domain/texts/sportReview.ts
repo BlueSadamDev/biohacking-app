@@ -23,6 +23,8 @@ const LIFT: Record<Exercise, { yours: string; at: string; the: string }> = {
   squat: { yours: 'ton squat', at: 'au squat', the: 'le squat' },
   bench: { yours: 'ton développé couché', at: 'au développé couché', the: 'le développé couché' },
   deadlift: { yours: 'ton soulevé de terre', at: 'au soulevé de terre', the: 'le soulevé de terre' },
+  legpress: { yours: 'ta presse à cuisses', at: 'à la presse à cuisses', the: 'la presse à cuisses' },
+  hipthrust: { yours: 'ton hip thrust', at: 'au hip thrust', the: 'le hip thrust' },
 };
 const GROUP: Record<string, string> = { run: 'Course', ride: 'Vélo', strength: 'Musculation', swim: 'Natation', hike: 'Randonnée', walk: 'Marche' };
 const groupName = (g: SportGroup): string => GROUP[g] ?? exerciseTypeLabel(Number(g.slice('type-'.length)));
@@ -146,7 +148,7 @@ export const REVIEW = {
   ],
 } as const;
 
-const WHERE: Record<string, string> = { run: 'en course', climb: 'en montée', squat: 'au squat', bench: 'au développé couché', deadlift: 'au soulevé de terre' };
+const WHERE: Record<string, string> = { run: 'en course', climb: 'en montée', squat: 'au squat', bench: 'au développé couché', deadlift: 'au soulevé de terre', legpress: 'à la presse à cuisses', hipthrust: 'au hip thrust' };
 const UNIT: Record<ReviewKind, { name: string; plain: string }> = {
   month: { name: 'Un mois', plain: 'mois' },
   quarter: { name: 'Un trimestre', plain: 'trimestre' },

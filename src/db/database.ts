@@ -587,6 +587,10 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (day, zone)
   );
   `,
+  // Plusieurs séries par exercice (JSON) ; `load_kg` et `reps` restent la meilleure série. Ajout seulement.
+  `
+  ALTER TABLE strength_set ADD COLUMN sets_json TEXT;
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

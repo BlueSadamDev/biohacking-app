@@ -29,7 +29,7 @@ import { sessionMinutes } from './sessionEffort';
 import { SETTINGS, type Settings } from './settings';
 import { extrasTooIntense, type ExtraWork, type ProgramReplacements, type Rebalance, type Replacement } from './programReplace';
 import { hasWorkZone, type WorkZone } from './workZone';
-import type { Exercise, StrengthEntry } from './strength';
+import { isLegExercise, type Exercise, type StrengthEntry } from './strength';
 import type { ZoneMinutes } from './zones';
 
 export type PlannedSession = {
@@ -629,9 +629,9 @@ export function exercisesOf(s: CorrectedSession, entries: readonly StrengthEntry
   return mine.length === 0 ? null : mine.filter((e) => !e.skipped).map((e) => e.exercise);
 }
 
-/** Squat ou soulevé de terre notés pour cette séance ; null : rien n'a été saisi. */
+/** Exercice de jambes noté pour cette séance ; null : rien n'a été saisi. */
 export function legsWorked(s: CorrectedSession, entries: readonly StrengthEntry[]): boolean | null {
-  return exercisesOf(s, entries)?.some((e) => e === 'squat' || e === 'deadlift') ?? null;
+  return exercisesOf(s, entries)?.some(isLegExercise) ?? null;
 }
 
 export type ProgramWeekView = {

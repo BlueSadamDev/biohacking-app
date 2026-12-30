@@ -33,7 +33,7 @@ export const SPORT_ROWS = {
   readError: 'Impossible de lire tes données. Reviens en arrière et réessaie.',
   strengthHelp: 'Ta meilleure 1RM des 6 dernières semaines, estimée d’après tes meilleures séries.',
   strengthChart: 'Meilleure 1RM de chaque semaine',
-  strengthEmpty: 'Saisis ta meilleure série après chaque séance pour suivre ta force.',
+  strengthEmpty: 'Saisis tes séries après chaque séance pour suivre ta force.',
   firstWeek: 'Il y a 12 semaines',
   thisWeek: 'Cette semaine',
   curve: 'Poids lissé, 8 semaines',

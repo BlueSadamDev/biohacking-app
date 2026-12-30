@@ -2,7 +2,7 @@
 // Ma réponse est facultative ; l'app propose d'après les séries notées, sinon d'après le même jour de la semaine.
 
 import { SETTINGS, type Settings } from './settings';
-import type { Exercise } from './strength';
+import { isLegExercise, type Exercise } from './strength';
 
 export type WorkZone = 'upper' | 'lower' | 'full';
 
@@ -21,7 +21,7 @@ const weekdayOf = (day: string): number => {
 };
 
 /**
- * Proposition pour une séance. Séries : jambes (squat, soulevé de terre) « bas », développé couché « haut »,
+ * Proposition pour une séance. Séries : jambes (tout sauf le développé couché) « bas », développé couché « haut »,
  * les deux « complet ». Sinon ma dernière réponse pour le même jour de la semaine. Sinon rien.
  */
 export function proposeZone(
@@ -29,7 +29,7 @@ export function proposeZone(
   exercises: readonly Exercise[] | null,
   answers: readonly ZoneAnswer[],
 ): ZoneProposal | null {
-  const legs = !!exercises?.some((e) => e === 'squat' || e === 'deadlift');
+  const legs = !!exercises?.some(isLegExercise);
   const upper = !!exercises?.includes('bench');
   if (legs || upper) return { zone: legs && upper ? 'full' : legs ? 'lower' : 'upper', from: 'sets' };
   const last = answers

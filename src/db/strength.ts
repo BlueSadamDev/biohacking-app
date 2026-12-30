@@ -1,9 +1,9 @@
-// Saisies de musculation (table `strength_set`) : meilleure série de chaque exercice clé par séance.
+// Saisies de musculation (table `strength_set`) : une ligne par exercice clé et par séance (toutes les séries, et la meilleure).
 // Ré-enregistrer la même séance remplace la saisie précédente (identifiant = séance + exercice).
 
 import { addDays, dayKey } from '@/domain/dates';
 import { SETTINGS } from '@/domain/settings';
-import { EXERCISES, sessionKeyOf, type Exercise, type StrengthEntry } from '@/domain/strength';
+import { bestSet, EXERCISES, sessionKeyOf, type Exercise, type StrengthEntry, type StrengthSet } from '@/domain/strength';
 
 import { getDb } from './database';
 import { upsertRows } from './healthData';
@@ -17,7 +17,21 @@ type Row = {
   reps: number | null;
   skipped: number;
   created_ms: number;
+  sets_json: string | null;
 };
+
+/** Séries enregistrées ; undefined pour une saisie ancienne ou illisible (la meilleure série reste). */
+function parseSets(json: string | null): StrengthSet[] | undefined {
+  if (!json) return undefined;
+  try {
+    const value: unknown = JSON.parse(json);
+    return Array.isArray(value) && value.every((s) => typeof s?.loadKg === 'number' && typeof s?.reps === 'number')
+      ? (value as StrengthSet[])
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 const isExercise = (v: string): v is Exercise => (EXERCISES as readonly string[]).includes(v);
 
@@ -36,6 +50,7 @@ export async function loadStrengthEntries(since: string): Promise<StrengthEntry[
       reps: r.reps,
       skipped: r.skipped === 1,
       createdMs: r.created_ms,
+      sets: parseSets(r.sets_json),
     }));
 }
 
@@ -58,23 +73,27 @@ export async function setStrengthReminderDate(date: string): Promise<void> {
   await upsertRows('app_setting', ['key', 'value'], [[REMINDER_KEY, date]]);
 }
 
-export type SetInput = { exercise: Exercise; loadKg: number; reps: number } | { exercise: Exercise; skipped: true };
+export type SetInput = { exercise: Exercise; sets: StrengthSet[] } | { exercise: Exercise; skipped: true };
 
 /** Enregistre la séance (une ligne par exercice clé). */
 export async function saveStrengthSession(sessionId: string | null, date: string, sets: SetInput[], now = Date.now()): Promise<void> {
   const key = sessionKeyOf(sessionId, date);
   await upsertRows(
     'strength_set',
-    ['id', 'session_id', 'date', 'exercise', 'load_kg', 'reps', 'skipped', 'created_ms'],
-    sets.map((s) => [
-      `${key}-${s.exercise}`,
-      sessionId,
-      date,
-      s.exercise,
-      'skipped' in s ? null : s.loadKg,
-      'skipped' in s ? null : s.reps,
-      'skipped' in s ? 1 : 0,
-      now,
-    ]),
+    ['id', 'session_id', 'date', 'exercise', 'load_kg', 'reps', 'skipped', 'created_ms', 'sets_json'],
+    sets.map((s) => {
+      const best = 'skipped' in s ? null : bestSet(s.sets);
+      return [
+        `${key}-${s.exercise}`,
+        sessionId,
+        date,
+        s.exercise,
+        best?.loadKg ?? null,
+        best?.reps ?? null,
+        best ? 0 : 1,
+        now,
+        'skipped' in s ? null : JSON.stringify(s.sets),
+      ];
+    }),
   );
 }

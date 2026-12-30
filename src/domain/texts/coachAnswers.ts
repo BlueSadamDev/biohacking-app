@@ -86,10 +86,12 @@ const LIFTS: readonly [string, string][] = [
   ['squat', 'squat'],
   ['bench', 'développé couché'],
   ['deadlift', 'soulevé de terre'],
+  ['legpress', 'presse à cuisses'],
+  ['hipthrust', 'hip thrust'],
 ];
 
 const say = (explanation: string, action: string) => `${explanation}\nAction : ${action}`;
-const lifts = (names: string[]) => joinList(names.map((n) => `ton ${n}`));
+const lifts = (names: string[]) => joinList(names.map((n) => `${n.startsWith('presse') ? 'ta' : 'ton'} ${n}`));
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Réponse écrite pour une question ; null si les chiffres nécessaires manquent. */
@@ -541,7 +543,7 @@ export function writtenAnswer(id: AnswerId, context: CoachContext, settings: Set
       }
       return say(
         'Je ne vois pas encore de progression nette dans tes séries, ni de stagnation.',
-        'saisis ta meilleure série après chaque séance pour que je suive ta force.',
+        'saisis tes séries après chaque séance pour que je suive ta force.',
       );
     }
 

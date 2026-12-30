@@ -528,7 +528,7 @@ export const SETTINGS = {
         taper: { sets: 2, reps: 3, share: 0.85 },
       },
       stepKg: 2.5,
-      maxKg: 400,
+      maxKg: 600,
       /** Hausse visée du 1RM : « Réaliste » puis « Serré » ; moitié moins après 3 ans de pratique. */
       gain: [0.1, 0.2] as readonly number[],
       experiencedShare: 0.5,
@@ -536,9 +536,11 @@ export const SETTINGS = {
       milestoneShare: 0.98,
       painExcludes: {
         squat: ['knee', 'foot', 'hip', 'back'],
+        legpress: ['knee', 'foot', 'hip', 'back'],
+        hipthrust: ['knee', 'hip', 'back'],
         deadlift: ['knee', 'hip', 'back', 'shoulder'],
         bench: ['shoulder'],
-      } as Record<'squat' | 'bench' | 'deadlift', readonly string[]>,
+      } as Record<'squat' | 'bench' | 'deadlift' | 'legpress' | 'hipthrust', readonly string[]>,
     },
   },
 
@@ -640,9 +642,11 @@ export const SETTINGS = {
     /** Sélecteurs de la saisie : charge (kg) et répétitions. */
     loadStepKg: 2.5,
     loadMinKg: 2.5,
-    loadMaxKg: 400,
-    /** Charge proposée la première fois (barre olympique vide). */
-    loadDefaultKg: 20,
+    loadMaxKg: 600,
+    /** Charge proposée la première fois (barre olympique vide ; machine ou barre déjà chargée ensuite). */
+    loadDefaultKg: { squat: 20, bench: 20, deadlift: 20, legpress: 60, hipthrust: 40 },
+    /** Séries au plus par exercice. */
+    maxSets: 10,
     repsMin: 1,
     repsMax: 12,
     repsDefault: 5,

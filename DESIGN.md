@@ -223,13 +223,17 @@ tant que l'app reste ouverte, les dernières cartes s'affichent tout de suite
 et sont remplacées par la relecture.
 
 ### Saisie de séance de musculation
-Retour + titre « Ta séance » + « Meilleure série de chaque exercice ».
+Retour + titre « Ta séance » + « Tes séries, exercice par exercice ».
 Carte de la séance détectée (type, durée, date, « détectée par le Helio
-Strap », FC moyenne). Puis une carte par exercice clé : nom, bouton
-« Pas fait » (la carte passe à 60 % d'opacité et masque la saisie),
-sélecteurs charge et répétitions côte à côte, puis « 1RM estimé <n> kg »
-avec l'écart à ton niveau (`good` + « record » si au-dessus). Bouton
-« Enregistrer la séance » en bas.
+Strap », FC moyenne). Puis une carte par exercice clé (squat, développé
+couché, soulevé de terre, presse à cuisses, hip thrust) : nom et bouton
+« Je l’ai fait ». Tant qu’il n’est pas touché, la carte reste à 60 %
+d’opacité, sans saisie : rien n’est supposé fait. Ouverte : « Série <n> »
+(avec « Retirer » dès la deuxième), sélecteurs charge et répétitions côte à
+côte, bouton « Ajouter une série » (copie de la précédente), puis
+« Meilleure série, 1RM estimé <n> kg » avec l’écart à ton niveau (`good` +
+« record » si au-dessus) ; « Pas fait » la referme. Les séries proposées
+sont celles de la dernière fois. « Enregistrer la séance » en bas.
 
 ### Tendances (onglet Tendances)
 « Calculé sur tes 90 derniers jours » + titre « Ce que tes données

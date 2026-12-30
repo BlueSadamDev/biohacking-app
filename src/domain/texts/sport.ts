@@ -105,3 +105,15 @@ export const EFFORT_LOAD = {
   comparison: (without: number, withNotes: number) =>
     `Charge des 7 derniers jours : ${decimal(without, 0)} sans les notes, ${decimal(withNotes, 0)} avec.`,
 } as const;
+
+/** Écran « Ta séance » : les séries de chaque exercice. */
+export const STRENGTH_ENTRY = {
+  subtitle: 'Tes séries, exercice par exercice',
+  done: 'Je l’ai fait',
+  skip: 'Pas fait',
+  set: (n: number) => `Série ${n}`,
+  addSet: 'Ajouter une série',
+  removeSet: 'Retirer',
+  removeSetA11y: (n: number, exercise: string) => `Retirer la série ${n}, ${exercise}`,
+  bestOneRm: 'Meilleure série, 1RM estimé',
+};

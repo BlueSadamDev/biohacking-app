@@ -1305,6 +1305,29 @@ LES PROCHAINS JOURS
 ```
 - Charge non fiable ou trop peu de séances : une phrase à la place du tableau.
 
+## Écrans du lot 12
+Règles : F19. Valeurs fictives.
+
+### Ajouter une séance (étape 1)
+Bouton secondaire « Ajouter une séance » sous « Cette semaine ». Écran : type (fréquents, puis « Tous »),
+jour en pastilles (aujourd’hui à dimanche), durée (− / +, pas de 5 min), « Douce » ou « Intense »,
+avertissement en `mid` s’il y en a un, bouton « Ajouter ». Dans la semaine : ligne habituelle avec la
+pastille « Ajoutée » (`infoText`) ; la toucher ouvre « Retirer la séance ».
+
+### « Ta séance » et récap (étape 2)
+- Carte d’exercice fermée : « Prévu : 4 × 5 à 80 kg » (13, `textSoft`) sous le nom.
+- Récap du matin : « Prévu aujourd’hui : force des jambes, 45 min. »
+
+### Séance du jour (étape 3)
+```
+AUJOURD’HUI
+  Nuit courte, et ta séance de force des jambes est exigeante.
+  Je te propose de l’échanger avec jeudi (endurance douce).
+  [ Échanger ]   [ Garder ]
+```
+Carte en teinte `info` en haut de l’onglet Programme. Sans jour possible : « *Fais-la en douceur*, ou
+laisse-la passer. », sans bouton. Accueil : la ligne du programme ajoute « une proposition t’attend ».
+
 ## États à toujours prévoir
 - **Calibration en cours** (< 28 jours) : pas de score coloré ; afficher « Calibration : n / 28 jours » et les valeurs brutes, sans jugement.
 - **Donnée manquante** (nuit non synchronisée, Health Connect absent, permission refusée) : message clair et action proposée, jamais une valeur inventée.

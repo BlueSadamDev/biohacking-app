@@ -851,6 +851,50 @@ Aucune nouvelle dépendance ni permission. Seuils dans `src/domain/settings.ts`.
 *Condition de passage : une gêne suivie jusqu'à « Partie » avec une proposition que je juge juste, et une
 semaine où la carte des prochains jours me paraît cohérente.*
 
+### F19 – Programme au quotidien (lot 12, plan proposé le 30 décembre 2026)
+
+**Ajouter une séance**
+
+- Bouton « Ajouter une séance » sous « Cette semaine » : type d'activité, jour (d'aujourd'hui à dimanche),
+  durée, intensité (douce ou intense). Pas de répétition d'une semaine à l'autre.
+- La séance porte la pastille « Ajoutée » et peut être retirée. Une activité du même type enregistrée ce
+  jour-là la fait passer à « Faite », comptée une seule fois.
+- Non faite, elle disparaît en fin de semaine : ni le verdict ni les cibles n'en dépendent. Elle n'est pas
+  comptée par le rappel des séances restantes.
+- Avertissements (jamais d'interdiction) : deux séances exigeantes de suite, part d'effort intense trop
+  grande. « Les prochains jours » en tient compte.
+
+**Séance du jour selon ma forme**
+
+- Quand le conseil de la nuit est « léger » (zone basse) et que la séance prévue aujourd'hui est exigeante
+  (ni endurance douce ni course facile) et pas encore faite : une carte dans Programme propose de
+  l'**échanger** avec un jour suivant de la semaine, libre ou avec une séance douce, sans créer deux
+  séances exigeantes de suite ni force des jambes la veille de la sortie longue.
+- Aucun jour possible : « Fais-la en douceur, ou laisse-la passer. » Sorties en relief et étapes de
+  contrôle : jamais déplacées automatiquement, seulement ce conseil.
+- Deux boutons : « Échanger » et « Garder ». La réponse vaut pour la journée. Rien ne change sans accord.
+  Pas de proposition pendant une période. La ligne du programme sur l'accueil signale la proposition.
+
+**Charges prévues dans « Ta séance »**
+
+- Quand le programme prévoit un exercice ce jour-là, sa carte affiche « Prévu : séries × répétitions à
+  charge ». « Je l'ai fait » remplit ces séries (au lieu de celles de la dernière fois), à corriger d'après
+  ce qui a été fait. Sans charge prévue : la dernière charge connue. Rien n'est supposé fait.
+
+**Séance du jour dans le récap du matin**
+
+- Une ligne « Prévu aujourd'hui : … » (but et durée) quand le programme ou une séance ajoutée le prévoit.
+  Réglable dans Réglages > Notifications, activée au départ. Absente pendant une période.
+
+Aucune nouvelle dépendance ni permission. Séances ajoutées et réponses incluses dans l'export, la
+sauvegarde, la restauration et l'effacement. Seuils dans `src/domain/settings.ts`.
+
+**Découpage** : 0. documents ; 1. ajouter une séance ; 2. charges prévues et ligne du récap ; 3. séance du
+jour selon la forme. Un seul APK à la fin, après mon accord.
+
+*Condition de passage : une séance ajoutée puis faite comptée une seule fois, et une proposition d'échange
+que je juge juste.*
+
 ## 5. Indicateurs et règles de calcul
 
 Tous les indicateurs se comparent à ma propre norme : une valeur n'est « mauvaise » que si elle sort de ma plage habituelle. Il faut donc environ 3 à 4 semaines de données avant d'activer les alertes (phase de calibration). Les seuils ci-dessous sont des valeurs de départ, tous réglables.
@@ -1032,6 +1076,9 @@ Le MVP correspond au lot 1 : un récap du matin fiable, basé sur des données f
 20. **Lot 11 – Gêne et prochains jours** (plan validé le 29 décembre 2026) : suivi d'une gêne dans le
     journal du matin, prise en compte par le programme ; effet du repos ou d'une séance sur la charge des
     prochains jours. Détaillé en F18 (section 4).
+
+21. **Lot 12 – Programme au quotidien** (plan proposé le 30 décembre 2026) : ajouter une séance, séance du
+    jour selon la forme, charges prévues dans « Ta séance », séance du jour dans le récap. Détaillé en F19.
 
 **Corrections hors lot** (16 décembre 2026, avant la condition de passage du lot 5e) : ouverture pendant une synchro déjà en cours (section 4, F5), une seule lecture des séances et de leur FC dans l'onglet Sport, nombre de repas regroupés (F12, avancé du lot 6). Le 18 décembre 2026, coach (F6) : une question sur une notion que l'app ne calcule pas encore (dette de sommeil) reçoit une réponse de l'app, sans le modèle, avec les chiffres du sommeil ; une réponse à une question ou à un « Pourquoi ? » sans ligne « Action : » est refusée (nouvel essai, puis conseil de repli) ; « sommeil stable » ou « pas de dette » sont refusés quand le sommeil est sous la durée visée ; le « Oui » ou « Non » de tête est retiré quand la question n'attend ni oui ni non ; les chiffres utilisés s'affichent ouverts quand la question demande une valeur (« combien », « quelle est »). Le 22 décembre 2026, toutes les questions proposées par l’app, et les questions tapées de même sens, reçoivent une réponse écrite par l’app, sans le modèle, choisie d’après les verdicts du moment (textes relus : `docs/COACH_REPONSES.md`). Les autres questions tapées restent au modèle, qui reçoit une courte fiche par sujet ; s’il échoue, l’app affiche la réponse écrite la plus proche. Pendant une période « Malade » ou « Blessure », aucune réponse ne pousse à s’entraîner davantage. Coach (F6), décembre 2026 : le texte n'apparaît qu'une fois validé (plus de brouillon affiché puis effacé), et le bilan garde la synthèse du modèle quand seules ses actions sont refusées (actions de l'app à la place).
 

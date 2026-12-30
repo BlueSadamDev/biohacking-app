@@ -140,6 +140,7 @@ Quand une modification change ce que décrit DESIGN.md (couleur, bouton, écran)
   - `.github/workflows/build-apk.yml` : **APK de production** (sans permission Internet), pour l'usage au quotidien.
 - Les APK signés sont publiés comme artifacts téléchargeables (`biohacking-dev-apk` et `biohacking-apk`).
 - Avant chaque build : exécuter les vérifications de la section « Qualité du code ».
+- **Toujours demander mon accord avant de lancer un APK de production** (demande du 30 décembre 2026) : une validation d'étape ou de lot ne vaut pas accord pour le build.
 - **Erreurs connues et correctifs :**
   - `generateInlineModules` (SyntaxError JSON) → ajouter `npm_config_warn: "false"` dans l'env du workflow.
   - `Could not get unknown property 'BIOHACK_...'` → passer les propriétés via `./gradlew -PKEY=VALUE` (pas via `gradle.properties`).

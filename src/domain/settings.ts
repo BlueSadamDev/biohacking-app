@@ -1119,6 +1119,16 @@ export const SETTINGS = {
     suggestedType: 8,
   },
 
+  /** Carte « Les prochains jours » (lot 11, F18) : repère de charge, jamais une prévision de forme. */
+  nextDays: {
+    /** La charge est regardée N jours après aujourd'hui (demain : le choix ; ensuite : mon rythme moyen). */
+    horizonDays: 3,
+    /** Au moins N séances mesurées sur les 28 derniers jours. */
+    minSessions: 4,
+    /** Séances du programme estimées avec la moitié la moins chargée de mes séances. */
+    easyKinds: ['endurance', 'climb', 'long'] as readonly string[],
+  },
+
   /** Export CSV : séparateur adapté à Excel en français. */
   csv: { separator: ';', decimalComma: true },
 

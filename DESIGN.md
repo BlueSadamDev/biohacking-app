@@ -1321,7 +1321,7 @@ pastille « Ajoutée » (`infoText`) ; la toucher ouvre « Retirer la séance »
 ### Séance du jour (étape 3)
 ```
 AUJOURD’HUI
-  Nuit courte, et ta séance de force des jambes est exigeante.
+  Ta nuit conseille d’y aller doucement, et ta séance du jour (force des jambes) est exigeante.
   Je te propose de l’échanger avec jeudi (endurance douce).
   [ Échanger ]   [ Garder ]
 ```

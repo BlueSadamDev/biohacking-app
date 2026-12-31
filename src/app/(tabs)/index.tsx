@@ -16,6 +16,7 @@ import { loadExperiments } from '@/db/experiments';
 import { savePeriod } from '@/db/periods';
 import { loadPrograms } from '@/db/program';
 import { loadProgramWeek } from '@/db/programData';
+import { loadSwapOffer } from '@/db/swapData';
 import { dayKey } from '@/domain/dates';
 import { homeExperiment, reminderTime, type HomeExperiment } from '@/domain/experimentView';
 import { homeMoment } from '@/domain/homeView';
@@ -59,10 +60,13 @@ function ringOf(recap: MorningRecap | null): RingState {
 type ExperimentCardState = { home: HomeExperiment; reminder: number | null } | null;
 
 /** Séance du programme prévue aujourd'hui (lot 7) ; rien sans programme actif. */
-async function loadProgramToday(today: string): Promise<ProgramWeekView | null> {
+async function loadProgramToday(today: string): Promise<{ view: ProgramWeekView; offer: boolean } | null> {
   const { active } = await loadPrograms(today);
   if (!active || today < active.plan.start) return null;
-  return (await loadProgramWeek(active, today))?.view ?? null;
+  const view = (await loadProgramWeek(active, today))?.view;
+  if (!view) return null;
+  // Lot 12 : la ligne signale la proposition d'échange ; illisible, elle reste simplement absente.
+  return { view, offer: !!(await loadSwapOffer(active, view, today).catch(() => null)) };
 }
 
 const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
@@ -83,7 +87,7 @@ export default function HomeScreen() {
   const { loading, syncing, access, recap, nights, periods, effortTarget, sleepPrep, alerts, nutrition, journalFilled, error, sync, syncOnReturn, reload } =
     useHealthData();
   const [experiment, setExperiment] = useState<ExperimentCardState>(null);
-  const [program, setProgram] = useState<ProgramWeekView | null>(null);
+  const [program, setProgram] = useState<{ view: ProgramWeekView; offer: boolean } | null>(null);
   // Heure affichée : relue au retour sur l'accueil et au retour dans l'app (bascule du soir, rappel passé, date).
   const [now, setNow] = useState(() => new Date());
   const today = dayKey(now);
@@ -133,7 +137,7 @@ export default function HomeScreen() {
   const icon = { size: 20, color: colors.textSoft };
 
   const effort = effortRow(effortTarget);
-  const session = program && !period ? todayRow(program, today, effortTarget) : null;
+  const session = program && !period ? todayRow(program.view, today, effortTarget, program.offer) : null;
   const experimentLine = experimentRow(experiment?.home ?? null, experiment?.reminder ?? null, minutesOf(now));
   // Le soir, l'heure de coucher est déjà en tête : pas de ligne en double.
   const bedLine = evening ? null : bedRow(sleepPrep);

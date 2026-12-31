@@ -603,6 +603,16 @@ const MIGRATIONS: string[] = [
     saved_ms INTEGER NOT NULL
   );
   `,
+  // Lot 12 (étape 3) : ma réponse du jour à la proposition d'échange. Ajout seulement.
+  `
+  CREATE TABLE program_swap_answer (
+    program_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    swapped INTEGER NOT NULL,
+    saved_ms INTEGER NOT NULL,
+    PRIMARY KEY (program_id, day)
+  );
+  `,
 ];
 
 /** Évolutions du schéma, exportées pour les tests de migration (base SQLite en mémoire). */

@@ -1,6 +1,7 @@
 // Textes de la semaine du programme et de l'analyse d'une séance (lot 7, étape 4 ; DESIGN.md, « Écrans du lot 7 »).
 
 import { exerciseTypeLabel } from '../exerciseTypes';
+import { SWAP } from './programSwap';
 import type { CorrectedSession } from '../activityCorrection';
 import type { EffortTarget } from '../effortTarget';
 import type { SessionKind } from '../program';
@@ -77,7 +78,7 @@ export const MATCH_TEXT: Record<MatchVerdict, string> = {
 /** Durée courte : « 50 min », « 1 h 30 ». */
 export const minutesText = (minutes: number): string => (Math.round(minutes) < 60 ? `${Math.round(minutes)} min` : hoursMinutes(Math.round(minutes)));
 
-const weekday = (day: string): string => {
+export const weekday = (day: string): string => {
   const [y, m, d] = day.split('-').map(Number);
   return WEEKDAYS[new Date(y, m - 1, d, 12).getDay()];
 };
@@ -255,7 +256,7 @@ export function countsText(s: Pick<PlannedSession, 'kind' | 'fixed' | 'run'>): s
 }
 
 /** Accueil : la séance prévue aujourd'hui, une seule ligne. La cible d'effort garde le dernier mot. */
-export function todayRow(view: ProgramWeekView, today: string, target: EffortTarget | null): HomeRow | null {
+export function todayRow(view: ProgramWeekView, today: string, target: EffortTarget | null, offer = false): HomeRow | null {
   const session = view.paused ? undefined : view.current.sessions.find((s) => s.day === today);
   if (!session) return null;
   const done = isServed(session);
@@ -264,7 +265,9 @@ export function todayRow(view: ProgramWeekView, today: string, target: EffortTar
     title: KIND_TEXT[session.kind],
     value: minutesText(session.minutes),
     done,
-    detail: careful
+    detail: offer
+      ? SWAP.home
+      : careful
       ? PROGRAM_WEEK.effortFirst
       : session.replacement && !done
         ? `À la place : ${exerciseTypeLabel(session.replacement.type).toLowerCase()}`

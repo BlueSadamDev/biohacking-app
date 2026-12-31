@@ -13,6 +13,7 @@ import { formatDateTime } from '@/components/format';
 import { journalDayLabel } from '@/components/JournalViews';
 import { ListRow, RowGroup, Section } from '@/components/ListRows';
 import { PainProgramCard } from '@/components/PainProgramCard';
+import { SwapCard } from '@/components/SwapCard';
 import { ExtraRow, PlannedRow, TargetsCard } from '@/components/ProgramViews';
 import { RichText } from '@/components/RichText';
 import { Screen } from '@/components/Screen';
@@ -22,6 +23,7 @@ import { loadActivePains } from '@/db/pain';
 import { deleteDraft, saveDraft, type StoredProgram } from '@/db/program';
 import { loadBaseline, removeAdded } from '@/db/programData';
 import { loadProgramSynthesis, type LoadedSynthesis } from '@/db/sportReviewData';
+import { answerSwap } from '@/db/swapData';
 import { addDays, dayKey } from '@/domain/dates';
 import { exerciseTypeLabel } from '@/domain/exerciseTypes';
 import type { ActivePain } from '@/domain/pain';
@@ -196,6 +198,19 @@ function ActiveProgram({ program, view, refresh }: { program: StoredProgram; vie
           {last.synthesis.todo && <RichText variant="bodySmall" text={REVIEW.synthesisTodo(last.synthesis.todo)} />}
           <ChevronRow label={REVIEW.synthesisOpen} onPress={() => router.push('/programme-bilan')} />
         </Card>
+      )}
+      {view.swap && (
+        <SwapCard
+          offer={view.swap}
+          onAnswer={(accept) =>
+            answerSwap(program.id, view.swap!, view.today, accept)
+              .then(() => {
+                refresh();
+                return scheduleMorningNotifications();
+              })
+              .catch(() => undefined)
+          }
+        />
       )}
       {pain && <PainProgramCard pain={pain} onReplace={(planned) => router.push({ pathname: '/programme-remplacer', params: { planned, pain: '1' } })} />}
       {week && now.state !== 'goal-day' && (
